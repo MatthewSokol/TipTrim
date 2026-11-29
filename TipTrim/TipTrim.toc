@@ -6,6 +6,7 @@
 ## SavedVariables: TipTrimDB
 ## IconTexture: Interface\AddOns\TipTrim\Media\Icon
 ## X-Website: https://github.com/MatthewSokol/TipTrim
+## X-Curse-Project-ID: 1838986
 ## X-License: MIT
 
 Core.lua
