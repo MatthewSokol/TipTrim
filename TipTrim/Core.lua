@@ -1,22 +1,31 @@
--- TipTrim: shared namespace, saved settings and chat logging. The features live in the files the
--- .toc lists after this one.
+-- TipTrim: shared namespace, saved settings, the key layout and chat logging. The features live in the files
+-- the .toc lists after this one.
 local ADDON_NAME, ns = ...
 ns.ADDON_NAME = ADDON_NAME
 
--- The groups of lines that can wait for a modifier key, and when each one shows.
-ns.GROUPS = { "prices", "alts", "sources" }
-ns.GROUP_LABEL = { prices = "Prices", alts = "Alt counts", sources = "Sources & IDs" }
-ns.MODES = { "always", "shift", "alt", "ctrl", "never" }
-ns.MODE_LABEL = {
-    always = "Always show", shift = "Hold Shift", alt = "Hold Alt", ctrl = "Hold Ctrl", never = "Never show",
+-- Where a block of lines lives: under one of six modifier keys (each side of Ctrl, Alt and Shift on its own),
+-- always shown, or never shown. Rules.lua lists the blocks and the slot each one starts in.
+ns.KEYS = { "ctrl", "alt", "shift" } -- the layout window's rows, top to bottom
+ns.KEY_LABEL = { ctrl = "Ctrl", alt = "Alt", shift = "Shift" }
+ns.SIDES = { ctrl = { "lctrl", "rctrl" }, alt = { "lalt", "ralt" }, shift = { "lshift", "rshift" } }
+ns.SLOTS = { "lctrl", "rctrl", "lalt", "ralt", "lshift", "rshift", "always", "never" }
+ns.SLOT_LABEL = {
+    lctrl = "Left Ctrl", rctrl = "Right Ctrl", lalt = "Left Alt", ralt = "Right Alt",
+    lshift = "Left Shift", rshift = "Right Shift", always = "Always shown", never = "Never shown",
 }
+ns.SLOT_SHORT = { lctrl = "LCtrl", rctrl = "RCtrl", lalt = "LAlt", ralt = "RAlt", lshift = "LShift", rshift = "RShift" }
+ns.KEY_OF = { lctrl = "ctrl", rctrl = "ctrl", lalt = "alt", ralt = "alt", lshift = "shift", rshift = "shift" }
+
+ns.DB_VERSION = 2
 ns.DEFAULTS = {
     enabled = true, -- tidy tooltips at all
     dedupe = true,  -- hide repeated lines (same text, or a second vendor price / item ID)
     blanks = true,  -- merge blank spacer lines
-    hint = true,    -- one grey line naming the keys that show hidden groups
-    modes = { prices = "shift", alts = "alt", sources = "ctrl" },
-    rules = {},     -- your own rules: { group = "prices", text = "lowercase words" }
+    hint = false,   -- grey key names beside the item's name; off, so an untouched tooltip looks like the game's own
+    layout = {},    -- block id -> slot, for each block moved from the slot it starts in
+    linked = { ctrl = false, alt = false, shift = false }, -- the left and right key act as one
+    words = {},     -- block id -> { your own words, lowercase }, checked before TipTrim's own words
+    custom = {},    -- your own blocks, in the order made: { id = "c1", label = "Name" }
 }
 
 function ns.Print(msg) print("|cff33ff99TipTrim|r: " .. msg) end
@@ -53,13 +62,29 @@ end
 
 function ns.DB() return TipTrimDB end
 
--- Is a group's mode open right now (its key held, or "always")?
-function ns.ModeOpen(mode)
-    if mode == "always" or mode == nil then return true end
-    if mode == "shift" then return IsShiftKeyDown() end
-    if mode == "alt" then return IsAltKeyDown() end
-    if mode == "ctrl" then return IsControlKeyDown() end
-    return false -- "never"
+-- Is the key for a slot held right now? A linked key counts either side. Where the client can't tell the
+-- sides apart, either side counts too.
+local KEY_DOWN = { ctrl = IsControlKeyDown, alt = IsAltKeyDown, shift = IsShiftKeyDown }
+local SIDE_DOWN = {
+    lctrl = IsLeftControlKeyDown, rctrl = IsRightControlKeyDown,
+    lalt = IsLeftAltKeyDown, ralt = IsRightAltKeyDown,
+    lshift = IsLeftShiftKeyDown, rshift = IsRightShiftKeyDown,
+}
+function ns.SlotDown(slot)
+    if slot == "always" then return true end
+    local key = ns.KEY_OF[slot]
+    if not key then return false end -- "never"
+    if ns.DB().linked[key] or not SIDE_DOWN[slot] then return KEY_DOWN[key]() and true or false end
+    return SIDE_DOWN[slot]() and true or false
+end
+
+-- The keys that show a slot's blocks, for tooltips and the hint: "Left Ctrl", or "Left or Right Ctrl" when the
+-- two are linked.
+function ns.SlotKeys(slot, short)
+    local key = ns.KEY_OF[slot]
+    if not key then return ns.SLOT_LABEL[slot] end
+    if ns.DB().linked[key] then return short and ns.KEY_LABEL[key] or ("Left or Right " .. ns.KEY_LABEL[key]) end
+    return short and ns.SLOT_SHORT[slot] or ns.SLOT_LABEL[slot]
 end
 
 -- Fill in missing settings without touching the ones already saved.
@@ -74,6 +99,35 @@ local function Merge(dst, src)
     end
 end
 
+-- Version 1 had three groups on Shift, Alt and Ctrl, and the key hint on. Version 2 sorts lines into finer
+-- blocks on six keys and starts with every block hidden, like the game's own tooltip: the old group settings
+-- are dropped, and your own words move to the block that took over their group.
+local V1_GROUP = { prices = "auction", alts = "owned", sources = "sources" }
+local function Migrate(db)
+    if (db.version or 1) >= ns.DB_VERSION then return end
+    if type(db.rules) == "table" then
+        db.words = type(db.words) == "table" and db.words or {}
+        for _, r in ipairs(db.rules) do
+            local id = V1_GROUP[r.group]
+            if r.group == "keep" then -- words you never wanted hidden: a block of their own, always shown
+                db.custom = type(db.custom) == "table" and db.custom or {}
+                db.layout = type(db.layout) == "table" and db.layout or {}
+                if db.layout.kept == nil then
+                    table.insert(db.custom, { id = "kept", label = "Kept lines" })
+                    db.layout.kept = "always"
+                end
+                id = "kept"
+            end
+            if id and type(r.text) == "string" then
+                db.words[id] = db.words[id] or {}
+                table.insert(db.words[id], r.text)
+            end
+        end
+    end
+    db.rules, db.modes, db.hint = nil, nil, nil
+    db.version = ns.DB_VERSION
+end
+
 ns.onLoad = {} -- functions other files add, run once the saved settings are loaded
 local loader = CreateFrame("Frame")
 loader:RegisterEvent("ADDON_LOADED")
@@ -81,6 +135,7 @@ loader:SetScript("OnEvent", function(self, _, name)
     if name ~= ADDON_NAME then return end
     self:UnregisterEvent("ADDON_LOADED")
     TipTrimDB = TipTrimDB or {}
+    Migrate(TipTrimDB)
     Merge(TipTrimDB, ns.DEFAULTS)
     for _, fn in ipairs(ns.onLoad) do fn() end
     ns.Log("basic", "loaded " .. ns.Version() .. ". Type /trim for commands.")
