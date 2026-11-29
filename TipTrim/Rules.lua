@@ -32,7 +32,10 @@ ns.KEEP = { "already known by", "could be learned by", "will be learnable by" }
 -- Kinds that should appear once: a second vendor price or item ID is a repeat even if worded differently.
 ns.SINGLE = { vendor = true, itemid = true }
 
--- First match wins, so the order matters.
+-- First match wins, so the order matters. A rule with section = true is a heading: the unsorted lines under it
+-- (up to the next blank line) join its group, e.g. the list of crafters under "Can be made by". patterns are Lua
+-- patterns on the plain lowercase text. Any line showing money that no word rule claimed is a price, even if it
+-- mentions bags or a total.
 ns.RULES = {
     { group = "prices", kind = "vendor", words = { "vendor", "vendors for", "sell price", "sells for", "vendor each" } },
     { group = "prices", kind = "disenchant", words = { "disenchant", "disenchants into", "enchantrix" } },
@@ -40,16 +43,18 @@ ns.RULES = {
         "auction", "auctions", "buyout", "bid", "market", "median", "mean", "min bid", "min buyout", "deposit", "sold per day",
         "scans that day", "# listed", "craft cost", "profit", "auctionator", "auctioneer", "beancounter",
         "appraiser", "stddev", "undercut", "throw away", "total price", "price", "prices", "auctiondb",
-        "craftprofit",
+        "craftprofit", "individually", "competition", "own scan", "not listed", "stack of", "shift: totals", "updated",
     } },
     { group = "sources", kind = "itemid", words = { "itemid", "item id" } },
+    { group = "sources", section = true, words = { "can be made by", "made by", "drops from", "dropped by" } },
     { group = "sources", words = {
-        "spellid", "iconid", "npcid", "questid", "enchantid", "bonusid", "id:", "source", "sources", "drops from",
-        "dropped by", "drop chance", "sold by", "reward from", "rewarded by", "bis", "best in slot", "atlasloot",
-        "arena", "boss:", "zone:", "instance:", "allthethings",
-    } },
-    { group = "alts", words = {
-        "bags", "bank", "mail", "equipped", "total owned", "guild bank", "reagent bank", "in your bags",
+        "spellid", "iconid", "npcid", "questid", "enchantid", "bonusid", "expansionid", "id:", "source", "sources",
+        "drop chance", "sold by", "reward from", "rewarded by", "bis", "best in slot", "atlasloot", "arena", "boss:",
+        "zone:", "instance:", "allthethings", "att", "added with patch", "stacks in lots of", "class:", "used for:",
+    }, patterns = { "%d+%% %(%d+/%d+%)$" } },
+    { group = "alts", section = true, words = { "inventory" } },
+    { group = "alts", money = false, words = {
+        "bag", "bags", "bank", "mail", "equipped", "total owned", "total", "guild bank", "reagent bank", "in your bags",
         "in the mail", "on alts", "altoholic",
     } },
 }
@@ -68,7 +73,8 @@ end
 local function HasWord(text, word) return find(text, WordPattern(word)) ~= nil end
 
 -- Classify one line from its left and right text (raw, with color codes).
--- Returns group ("prices" | "alts" | "sources" | "keep" | nil), kind (or nil) and the line's plain lowercase key.
+-- Returns group ("prices" | "alts" | "sources" | "keep" | nil), kind (or nil), the line's plain lowercase key,
+-- and true when the line is a heading whose section joins its group.
 function ns.Classify(left, right)
     local raw = (left or "") .. " " .. (right or "")
     local key = lower(ns.Plain(raw))
@@ -82,11 +88,16 @@ function ns.Classify(left, right)
             if r.text and r.text ~= "" and find(key, r.text, 1, true) then return r.group, nil, key end
         end
     end
+    local money = ns.HasMoney(raw, key)
     for _, rule in ipairs(ns.RULES) do
+        if rule.money == false and money then return "prices", nil, key end
         for _, w in ipairs(rule.words) do
-            if HasWord(key, w) then return rule.group, rule.kind, key end
+            if HasWord(key, w) then return rule.group, rule.kind, key, rule.section end
+        end
+        for _, pat in ipairs(rule.patterns or {}) do
+            if find(key, pat) then return rule.group, rule.kind, key, rule.section end
         end
     end
-    if ns.HasMoney(raw, key) then return "prices", nil, key end
+    if money then return "prices", nil, key end
     return nil, nil, key
 end
