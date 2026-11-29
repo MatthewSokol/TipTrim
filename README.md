@@ -27,8 +27,8 @@ own clean item tooltip, and puts everything your addons add one key press away.
   item ID worded differently, shows once.
 - **No wasted space.** Hidden lines leave no gaps, blank spacer lines are merged, and icons or dividers that
   belonged to hidden lines go with them.
-- **Mob tooltips too.** Kill counts, XP, loot and drop lists (MobInfo2), threat and IDs wait for their keys;
-  quest progress stays.
+- **Mob tooltips too.** Kill counts, XP, loot and drop lists (MobInfo2, also its own window), threat and IDs
+  wait for their keys; quest progress stays.
 - **Comparison tooltips too.** The tooltips of the gear you're wearing are trimmed the same way. The game's
   own stat-change lines always stay.
 

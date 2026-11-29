@@ -6,7 +6,7 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ### Added
 
-- Mob tooltips are trimmed the same way; a Mob info block (Alt) holds MobInfo2's stats and drop counts, threat and kill counts.
+- Mob tooltips are trimmed the same way; a Mob info block (Alt) holds MobInfo2's stats and drop counts, threat and kill counts. MobInfo2's own window under the tooltip (its default) follows the same key.
 
 ### Changed
 
