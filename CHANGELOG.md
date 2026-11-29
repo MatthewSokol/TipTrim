@@ -4,6 +4,8 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-29
+
 ### Added
 
 - A Duplicates tab: for each block, the addons seen adding lines to it, with a sample line; untick one to hide its lines in that block (three addons all listing your alts' bags, say). Also `/trim dupes`, `/trim mute` and `/trim unmute`; `/trim dump` names each line's addon.
