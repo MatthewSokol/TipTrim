@@ -1,0 +1,3 @@
+-- TooltipTidy: shared namespace. The features live in the files the .toc lists after this one.
+local ADDON_NAME, ns = ...
+ns.ADDON_NAME = ADDON_NAME

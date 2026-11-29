@@ -1,0 +1,19 @@
+# For the CurseForge / Wago (BigWigs) packager. The addon lives in the TooltipTidy/ subfolder;
+# move-folders makes it the zip's single top-level TooltipTidy/ folder.
+package-as: TooltipTidy
+
+move-folders:
+  TooltipTidy/TooltipTidy: TooltipTidy
+
+ignore:
+  - tools
+  - dist
+  - docs
+  - .devroutine
+  - CLAUDE.md
+  - BACKLOG.md
+  - TESTING.md
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
