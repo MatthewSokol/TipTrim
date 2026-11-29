@@ -22,8 +22,8 @@ local function FS(tip, side, i) return _G[tip:GetName() .. "Text" .. side .. i] 
 -- On this client a hidden font string keeps its height, so each tooltip line below it stays where it was and
 -- a gap is left. The client sizes each line from its font when the tooltip shows (SetHeight doesn't stick), so
 -- a hidden line also gets a 1-pixel font (Relink closes the gap it leaves). The font is put back when the
--- line is restored or the tooltip clears: the client keeps a font string's font for every later tooltip. Icons an addon attached to a hidden line (tip:AddTexture) are
--- hidden with it.
+-- line is restored or the tooltip clears: the client keeps a font string's font for every later tooltip.
+-- Icons an addon attached to a hidden line (tip:AddTexture) are hidden with it.
 local TINY = 1
 local squeezed = {} -- font string -> { font, size, flags, points } as it was before the first squeeze
 
@@ -295,6 +295,28 @@ local function Remember(tip, s, list)
     ns.DB().lastDump = ns.last -- saved at logout or /reload, so it can be read from disk while tuning the rules
 end
 
+-- Where each line ended up once the client laid the tooltip out: anchor, top, bottom, height. Saved with the
+-- dump, to see why a tooltip's box and its lines disagree.
+local function Round(v) return type(v) == "number" and math.floor(v * 10 + 0.5) / 10 or v end
+local function Geometry(tip, last)
+    if not tip:IsShown() or ns.last ~= last then return end
+    local geo = { tip = { Round(tip:GetTop()), Round(tip:GetBottom()), Round(tip:GetHeight()) }, lines = {} }
+    for i = 1, tip:NumLines() do
+        local L = FS(tip, "Left", i)
+        if L then
+            local a = ""
+            for p = 1, L:GetNumPoints() do
+                local point, rel, relPoint, x, y = L:GetPoint(p)
+                a = a .. ("%s>%s.%s %s,%s "):format(point, rel and rel.GetName and (rel:GetName() or "?") or "nil",
+                    relPoint, Round(x), Round(y))
+            end
+            geo.lines[i] = ("%d %s top=%s bottom=%s h=%s %s"):format(i, L:IsShown() and "shown" or "hidden",
+                tostring(Round(L:GetTop())), tostring(Round(L:GetBottom())), tostring(Round(L:GetHeight())), a)
+        end
+    end
+    last.geo = geo
+end
+
 function ns.Tidy(tip)
     local s, db = state[tip], ns.DB()
     if busy or not db or not s or not s.item or not tip:IsShown() then return end
@@ -321,6 +343,8 @@ function ns.Tidy(tip)
         SetHint(tip, s, nil)
     end
     tip:Show() -- resize to the lines still shown
+    local last = ns.last
+    C_Timer.After(0.2, function() Geometry(tip, last) end)
     s.lastN = tip:NumLines()
     busy = false
 end
