@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **5 changes, 46 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **5 changes, 47 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -75,3 +75,4 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 - [ ] 2.5.4 Untick one of them: its count lines are gone from the tooltip, also while holding a key; tick it again and they're back.
 - [ ] 2.5.5 `/trim dupes` lists the same; `/trim mute owned <addon>` and `/trim unmute owned <addon>` do what the tick box does.
 - [ ] 2.5.6 `/trim dump` after hovering an item shows each addon line's addon, e.g. `shown [Owned quantities, Altoholic]`.
+- [ ] 2.5.7 Hover bag items with Shift held (comparison up) for a minute: no frame-rate drop, and the comparison tooltip keeps its size, its stat-change lines inside it.

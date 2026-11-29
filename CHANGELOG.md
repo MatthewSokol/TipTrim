@@ -12,6 +12,8 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 - Errors on mob and player tooltips under the cursor: values the game keeps secret are never compared, and a tooltip with a secret name is left as the game drew it.
 - Comparison tooltips rebuilt while the main tooltip was being tidied waited a frame, which could flicker.
+- Lag while hovering bag items: a tidy pass that would change nothing is skipped, and each line's sort is remembered.
+- The comparison tooltip jumped and had the wrong size for a frame on each rebuild: lines the game adds after the pass now land in place.
 
 ## [0.1.0] - 2026-11-29
 
