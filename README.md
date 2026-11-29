@@ -54,6 +54,8 @@ show more. Every key starts linked, so either side shows the blocks of both:
 - `/trim reset` puts every block back where it starts, with every key linked.
 - `/trim on` / `/trim off`: trim tooltips or leave them alone. There's also a key binding under
   Key Bindings > AddOns > TipTrim.
+- `/trim addons`, or Supported addons in the settings window: the addons TipTrim's words were written for,
+  with their own icons, and the blocks their lines go to.
 - `/trim dump`: lists every line of the last item tooltip, its block and what happened to it, in chat.
 - `/trim hint off`: no grey key hint beside the item's name.
 
