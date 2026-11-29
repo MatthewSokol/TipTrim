@@ -466,13 +466,19 @@ end
 
 -- Dev builds: the last 80 passes (tooltip, what started it, lines, lines hidden), saved with the settings, to see a
 -- tooltip being tidied over and over (flicker) from disk.
-local function LogPass(tip, cause, hidden)
+-- Each line: time, tooltip, what happened (a pass and its cause, "skip" for a Show that changed nothing, "add" for a
+-- line added after the pass), its lines, lines hidden, and the tooltip's height and top left (to see it move).
+local function Num(v) return (Readable(v) and type(v) == "number") and ("%.1f"):format(v) or "?" end
+local function LogPass(tip, what, hidden)
     local db = ns.DB()
     db.passLog = db.passLog or {}
-    table.insert(db.passLog, 1, ("%.2f %s %s lines=%d hidden=%d"):format(GetTime(), tip:GetName(), cause or "show",
-        tip:NumLines(), hidden))
-    for k = #db.passLog, 81, -1 do db.passLog[k] = nil end
+    local ok, h, l, t = pcall(function() return tip:GetHeight(), tip:GetLeft(), tip:GetTop() end)
+    table.insert(db.passLog, 1, ("%.3f %s %s lines=%d hidden=%s h=%s at=%s,%s"):format(GetTime(), tip:GetName(),
+        what or "show", tip:NumLines(), tostring(hidden or "-"), ok and Num(h) or "?", ok and Num(l) or "?",
+        ok and Num(t) or "?"))
+    for k = #db.passLog, 151, -1 do db.passLog[k] = nil end
 end
+ns.LogPass = LogPass
 
 local function Pass(tip, s, db)
     ClearHint(tip, s)
@@ -519,7 +525,10 @@ function ns.Tidy(tip, cause)
     local s, db = state[tip], ns.DB()
     if not db or not s or s.busy or not s.item or not tip:IsShown() then return end
     local sig = Signature(tip, s)
-    if sig == s.lastSig then return end
+    if sig == s.lastSig then
+        if ns.IsDevBuild() then LogPass(tip, "skip " .. (type(cause) == "string" and cause or "show")) end
+        return
+    end
     s.lastSig = sig -- before the pass: lines another addon adds during it make the next one differ
     s.busy = true -- per tooltip: a comparison tooltip rebuilt while the main one is being tidied is tidied too
     local ok, res = pcall(Pass, tip, s, db)
@@ -614,18 +623,32 @@ local function OnShow(tip)
     end
 end
 
--- Lines added to a tooltip already tidied (MobInfo2 adds its rows from the tooltip's per-frame update, then
--- calls AppendText rather than Show): tidy again on the next frame, once however many lines came.
+-- Lines added to a tooltip already tidied (MobInfo2 adds its rows from the tooltip's per-frame update and calls
+-- AppendText rather than Show; the game adds the comparison's stat changes after its pass): tidied again in the
+-- same frame where possible, so the frame is never drawn untidied: right after GameTooltip's own per-frame update
+-- (which refreshes the item and its comparison) and right after the game anchors the comparison. The next frame
+-- catches anything else.
+local dirty = {}
+local function Flush()
+    local list = {} -- taken first: a pass can mark a tooltip again while this runs
+    for tip in pairs(dirty) do list[#list + 1] = tip end
+    wipe(dirty)
+    for _, tip in ipairs(list) do
+        local s = state[tip]
+        if s then s.later = nil end
+        if s and s.item and tip:IsShown() then ns.Tidy(tip, "later") end
+    end
+end
 local function Later(tip)
     local s = state[tip]
-    if not s or not s.item or s.later or s.busy then return end
+    if not s or not s.item or s.busy then return end
+    if ns.IsDevBuild() then LogPass(tip, "add") end
+    if s.later then return end
     s.later = true
-    local gen = s.gen
-    C_Timer.After(0, function()
-        s.later = nil
-        if s.gen == gen and tip:IsShown() then ns.Tidy(tip, "later") end
-    end)
+    dirty[tip] = true
+    C_Timer.After(0, Flush)
 end
+ns.FlushLate = Flush
 
 -- Which addon added a line: the first frame on the call stack in an addon folder other than TipTrim's and the
 -- game's own (Blizzard_*). A library's frame (a Libs folder) counts only when no addon calls it: LibExtraTip in
@@ -684,4 +707,10 @@ table.insert(ns.onLoad, function()
     local f = CreateFrame("Frame")
     f:RegisterEvent("MODIFIER_STATE_CHANGED")
     f:SetScript("OnEvent", ns.RefreshAll)
+    -- Same-frame catch-up for lines added after the pass (Later).
+    GameTooltip:HookScript("OnUpdate", function() if next(dirty) then Flush() end end)
+    local manager = rawget(_G, "TooltipComparisonManager")
+    if type(manager) == "table" and type(manager.AnchorShoppingTooltips) == "function" then
+        hooksecurefunc(manager, "AnchorShoppingTooltips", function() if next(dirty) then Flush() end end)
+    end
 end)
