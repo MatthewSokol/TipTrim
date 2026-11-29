@@ -32,9 +32,35 @@ own clean item tooltip, and puts everything your addons add one key press away.
 - **Comparison tooltips too.** The tooltips of the gear you're wearing are trimmed the same way. The game's
   own stat-change lines always stay.
 
+## What makes TipTrim different
+
+Most tooltip addons add lines or restyle the tooltip. TipTrim takes lines away: it doesn't replace your other
+addons, it decides when their lines show. It sorts every line by its wording, so it works with addons it has never
+heard of, and you choose the key (left or right side) that brings each kind of line back.
+
 ## Screenshots
 
-Screenshots are coming. Every character, guild and realm name in them will be hidden.
+| Without TipTrim | With TipTrim, no key held |
+|---|---|
+| ![The same item tooltip with every addon line](docs/screenshots/before.png) | ![The same tooltip trimmed](docs/screenshots/after.png) |
+
+![Holding Shift shows the price blocks](docs/screenshots/shift.png)
+
+*Holding Shift shows the price blocks.*
+
+![A mob tooltip: basic lines and quest progress](docs/screenshots/mob.png)
+
+*A mob tooltip keeps its basic lines and your quest progress.*
+
+![The settings window](docs/screenshots/settings.png)
+
+*The settings window: drag blocks between keys.*
+
+![The Supported addons tab](docs/screenshots/supported.png)
+
+*The Supported addons tab.*
+
+Character names in the screenshots are blacked out.
 
 ## How to use it
 

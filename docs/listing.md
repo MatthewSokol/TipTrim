@@ -30,7 +30,9 @@ wow-addon, tooltips, wow-forever
 docs/logo.png
 
 ## Screenshots
-- docs/screenshots/before-after.png | The same item tooltip without and with TipTrim.
-- docs/screenshots/shift.png | Holding Left Shift shows the price blocks.
-- docs/screenshots/settings.png | The settings window: drag blocks between left and right keys.
-- docs/screenshots/demo.gif | Hover an item, then hold Ctrl, Alt and Shift in turn.
+- docs/screenshots/before.png | An item tooltip with every addon's lines, without TipTrim.
+- docs/screenshots/after.png | The same tooltip with TipTrim and no key held.
+- docs/screenshots/shift.png | Holding Shift shows the price blocks.
+- docs/screenshots/mob.png | A mob tooltip keeps its basic lines and your quest progress.
+- docs/screenshots/settings.png | The settings window: drag blocks between keys.
+- docs/screenshots/supported.png | The Supported addons tab.
