@@ -250,7 +250,22 @@ local function Match(rule, key)
         if find(key, pat) then return true end
     end
 end
+-- How each line was sorted, by its text, until the settings change: the game refills a bag item's tooltip, and
+-- the comparison beside it, five times a second with the same lines.
+local memo, memoVersion, memoSize = {}, -1, 0
+local Sort
 function ns.Classify(left, right)
+    if memoVersion ~= ns.version or memoSize > 4000 then wipe(memo); memoVersion, memoSize = ns.version, 0 end
+    local k = (left or "") .. "\001" .. (right or "")
+    local r = memo[k]
+    if not r then
+        r = { Sort(left, right) }
+        memo[k] = r
+        memoSize = memoSize + 1
+    end
+    return r[1], r[2], r[3], r[4], r[5]
+end
+Sort = function(left, right)
     local raw = (left or "") .. " " .. (right or "")
     local key = lower(ns.Plain(raw))
     if key == "" then
@@ -284,7 +299,11 @@ end
 
 -- Changing the layout. Each change re-tidies the tooltips showing and tells the settings window (ns.listeners).
 ns.listeners = {}
+-- ns.version counts the changes, so a tooltip pass that would change nothing is skipped (Tidy) and sorted lines
+-- are remembered until the next change (Classify).
+ns.version = 0
 function ns.Changed()
+    ns.version = ns.version + 1
     for _, fn in ipairs(ns.listeners) do fn() end
     ns.RefreshAll()
 end

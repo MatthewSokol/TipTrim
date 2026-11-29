@@ -71,11 +71,34 @@ local function Unlink(s)
     wipe(s.moved)
 end
 
+-- A hidden line itself is parked just under the last shown line, taking no room: a line the game adds after the
+-- pass (the comparison's stat changes, added with no Show after them) then lands in place at once.
+local function Park(L, last, s)
+    local n = L:GetNumPoints()
+    if not Readable(n) then return end
+    local prev, points, hit = nil, {}, false
+    for p = 1, n do
+        points[p] = { L:GetPoint(p) }
+        local rel = points[p][2]
+        if Readable(rel) and Readable(points[p][1]) and type(rel) == "table" and rel ~= last and points[p][1] == "TOP" then
+            hit = true
+        end
+    end
+    if not hit then return end
+    s.moved[L] = points
+    L:ClearAllPoints()
+    for _, pt in ipairs(points) do
+        if Readable(pt[1]) and pt[1] == "TOP" then L:SetPoint("TOP", last, "BOTTOM", pt[4], TINY) else L:SetPoint(unpack(pt)) end
+    end
+end
+
 local function Relink(tip, s)
     local last -- the last shown left text
     for i = 1, tip:NumLines() do
         local L = FS(tip, "Left", i)
-        if L and not s.hidden[i] then
+        if L and s.hidden[i] and last then
+            Park(L, last, s)
+        elseif L and not s.hidden[i] then
             local prev = FS(tip, "Left", i - 1)
             if last and prev ~= last then
                 -- Lines here hang from two points: TOP from the line above's BOTTOM, and LEFT from the tooltip.
@@ -155,7 +178,7 @@ local function Reset(tip, keepOwners)
     for i in pairs(s.hidden) do Unflatten(tip, i) end -- the lines get reused for the next tooltip
     s.item, s.protected, s.sellPrice, s.gameRight, s.hint, s.lastN, s.passes = nil, nil, nil, nil, nil, nil, nil
     s.drawn, s.drawnRight, s.drawnSell, s.again, s.restored = nil, nil, nil, nil, nil
-    s.later = nil
+    s.later, s.lastSig = nil, nil
     s.gen = s.gen + 1
     wipe(s.hidden)
     wipe(s.right)
@@ -482,9 +505,22 @@ local function Pass(tip, s, db)
 end
 
 -- cause: what started the pass, for the pass log (dev builds): show, later, again, defer, refresh, onshow.
+-- What a pass depends on: the fill, its line count, the settings and the keys held. A Show with all of them as
+-- they were (each addon's post call shows the tooltip again; the game refills a bag item's tooltip and its
+-- comparison five times a second) changes nothing, so it is skipped.
+local SIG_SLOTS = { "lctrl", "rctrl", "lalt", "ralt", "lshift", "rshift" }
+local function Signature(tip, s)
+    local keys = ""
+    for _, slot in ipairs(SIG_SLOTS) do keys = keys .. (ns.SlotDown(slot) and "1" or "0") end
+    return s.gen .. ":" .. tip:NumLines() .. ":" .. ns.version .. ":" .. keys
+end
+
 function ns.Tidy(tip, cause)
     local s, db = state[tip], ns.DB()
     if not db or not s or s.busy or not s.item or not tip:IsShown() then return end
+    local sig = Signature(tip, s)
+    if sig == s.lastSig then return end
+    s.lastSig = sig -- before the pass: lines another addon adds during it make the next one differ
     s.busy = true -- per tooltip: a comparison tooltip rebuilt while the main one is being tidied is tidied too
     local ok, res = pcall(Pass, tip, s, db)
     local n = tip:NumLines()
@@ -568,7 +604,7 @@ local function OnHide(tip)
     if not s then return end
     ClearHint(tip, s)
     Restore(tip, s)
-    s.restored = s.item
+    s.restored, s.lastSig = s.item, nil
 end
 local function OnShow(tip)
     local s = state[tip]
