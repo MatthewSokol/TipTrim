@@ -6,7 +6,8 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ### Added
 
-- Mob tooltips are trimmed the same way; a Mob info block (Alt) holds MobInfo2's stats and drop counts, threat and kill counts. MobInfo2's own window under the tooltip (its default) follows the same key.
+- Mob tooltips are trimmed the same way; a Mob info block (Alt) holds MobInfo2's stats and drop counts, threat and kill counts.
+- Advice about other addons' settings: TipTrim offers to switch MobInfo2 to the game's tooltip, which its own window otherwise hides (Switch it, Not now, or Don't ask again; `/trim advice` shows it any time).
 
 ### Changed
 

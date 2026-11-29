@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **4 changes, 37 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **4 changes, 39 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -62,4 +62,6 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 - [ ] 2.4.1 Hover a quest mob with no key: the game's lines and the Questie quest line with its progress ("0/7 Putrid Claw") show; no NpcID, threat, MobInfo2 stats, drop list or AllTheThings lines.
 - [ ] 2.4.2 Hold Alt over the mob: MobInfo2's stats (XP, Loots, Value, Loc) and drop counts, and threat, show. Ctrl shows its IDs.
 - [ ] 2.4.3 A fresh install (or `/trim log` after clearing the saved choice) starts with chat logging off; your saved basic or verbose choice is kept.
-- [ ] 2.4.4 With MobInfo2 on its default settings, target a mob: MobInfo2's window under the tooltip (stats, drops, kill history) stays hidden until you hold Alt, shows while you hold it, and hides again when you let go.
+- [ ] 2.4.4 With MobInfo2 on its default (its own window), about 8 seconds after login TipTrim offers to switch MobInfo2 to the Game-Tooltip. Switch it: the mob tooltip keeps its basic lines and quest progress, and MobInfo2's kills, XP, loot and drops wait for Alt.
+- [ ] 2.4.5 "Don't ask again" stops the login offer (after `/reload` too); `/trim advice` still shows it, and the Supported addons tab notes it under MobInfo2.
+- [ ] 2.4.6 `/trim help` lists `/trim advice`; with nothing to suggest, `/trim advice` says so.

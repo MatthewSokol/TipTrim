@@ -27,7 +27,7 @@ own clean item tooltip, and puts everything your addons add one key press away.
   item ID worded differently, shows once.
 - **No wasted space.** Hidden lines leave no gaps, blank spacer lines are merged, and icons or dividers that
   belonged to hidden lines go with them.
-- **Mob tooltips too.** Kill counts, XP, loot and drop lists (MobInfo2, also its own window), threat and IDs
+- **Mob tooltips too.** Kill counts, XP, loot and drop lists (MobInfo2), threat and IDs
   wait for their keys; quest progress stays.
 - **Comparison tooltips too.** The tooltips of the gear you're wearing are trimmed the same way. The game's
   own stat-change lines always stay.
@@ -61,6 +61,8 @@ show more. Every key starts linked, so either side shows the blocks of both:
   Key Bindings > AddOns > TipTrim.
 - `/trim addons`, or the Supported addons tab in the settings window: the addons TipTrim's words were written for,
   with their own icons, and the blocks their lines go to.
+- `/trim advice`: suggestions for other addons' settings, such as MobInfo2's "use the Game-Tooltip" (TipTrim
+  offers it at login once; "Don't ask again" stops that).
 - `/trim dump`: lists every line of the last item tooltip, its block and what happened to it, in chat.
 - `/trim hint off`: no grey key hint beside the item's name.
 
