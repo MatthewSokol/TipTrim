@@ -11,4 +11,5 @@
 Core.lua
 Rules.lua
 Tidy.lua
+Options.lua
 Slash.lua
