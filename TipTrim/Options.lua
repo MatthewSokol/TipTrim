@@ -700,6 +700,9 @@ function ns.SupportedLines()
         else
             text, rank = Tex(MISSING) .. " |cffbbbbbb" .. label .. "|r" .. where, 3
         end
+        for _, adv in ipairs(ns.ApplicableAdvice and ns.ApplicableAdvice(true) or {}) do
+            if adv.addon == folder then text = text .. "\n      |cffff9900Advice:|r " .. adv.short end
+        end
         rows[#rows + 1] = { rank = rank, label = label:lower(), text = text }
     end
     table.sort(rows, function(x, y) if x.rank ~= y.rank then return x.rank < y.rank end return x.label < y.label end)
@@ -757,3 +760,68 @@ function ns.ShowTab(i)
         Render()
     end
 end
+
+-- Advice: another addon's setting that keeps TipTrim from doing its job well. Offered once a session at login
+-- (Switch it, Not now, or Don't ask again, which is remembered); /trim advice shows it again any time, and the
+-- Supported addons tab notes it under the addon.
+ns.ADVICE = {
+    {
+        id = "mobinfo2-gametooltip", addon = "MobInfo2",
+        applies = function()
+            local c = rawget(_G, "MobInfoConfig")
+            return type(c) == "table" and c.ShowMobInfo == 1 and c.UseGameTT == 0
+        end,
+        text = "MobInfo2 shows mob info in a window of its own and hides the game's tooltip, so TipTrim can't keep "
+            .. "the mob's basic lines and put its kill history and drops on a key.\n\nSwitch MobInfo2 to its option "
+            .. "\"Instead of MobInfo-Tooltip use the Game-Tooltip\"?",
+        short = "turn on MobInfo2's \"Instead of MobInfo-Tooltip use the Game-Tooltip\" (/mi2) so TipTrim can sort its lines.",
+        done = "MobInfo2 now uses the game's tooltip: its lines go to TipTrim's Mob info block (Alt to start with).",
+        fix = function()
+            MobInfoConfig.UseGameTT = 1
+            if MI2_UpdateAnchor then pcall(MI2_UpdateAnchor) end
+            if MI2_TooltipFrame then MI2_TooltipFrame:Hide() end
+        end,
+    },
+}
+
+-- The advice that applies now; with all, also the advice you said not to ask about again.
+function ns.ApplicableAdvice(all)
+    local db, list = ns.DB(), {}
+    for _, a in ipairs(ns.ADVICE) do
+        local ok, yes = pcall(a.applies)
+        if ok and yes and (all or not (db and db.ignoredAdvice[a.id])) then list[#list + 1] = a end
+    end
+    return list
+end
+
+StaticPopupDialogs.TIPTRIM_ADVICE = {
+    text = "|cff33ff99TipTrim|r\n\n%s",
+    button1 = "Switch it",
+    button2 = "Not now",
+    button3 = "Don't ask again",
+    OnAccept = function(_, a)
+        local ok = pcall(a.fix)
+        ns.Print(ok and a.done or "couldn't change that setting; " .. a.short)
+        ns.Changed()
+    end,
+    OnAlt = function(_, a)
+        ns.DB().ignoredAdvice[a.id] = true
+        ns.Print("won't ask about that again. /trim advice shows it any time.")
+    end,
+    timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+}
+
+-- all: also advice you said not to ask about again (/trim advice).
+function ns.ShowAdvice(all)
+    local list = ns.ApplicableAdvice(all)
+    if #list == 0 then return false end
+    local a = list[1]
+    StaticPopup_Show("TIPTRIM_ADVICE", a.text, nil, a)
+    return true
+end
+
+local adviceFrame = CreateFrame("Frame")
+adviceFrame:RegisterEvent("PLAYER_LOGIN")
+adviceFrame:SetScript("OnEvent", function()
+    C_Timer.After(8, function() ns.ShowAdvice(false) end) -- after the login rush of other addons' messages
+end)

@@ -101,6 +101,7 @@ local function Help()
     print("  /trim on || off || toggle  - tidy tooltips or leave them alone (also a key binding)")
     print("  /trim repeats || blanks || hint  on || off  - hide repeated lines, merge blank lines, show the key hint")
     print("  /trim addons  - the supported addons, and the blocks their lines go to")
+    print("  /trim advice  - suggestions for other addons' settings (also the ones you said not to ask about)")
     print("  /trim dump  - how each line of the last item tooltip was sorted (what was hidden and why)")
     print("  /trim log off || basic || verbose  - chat logging; /trim log shows it")
 end
@@ -156,6 +157,8 @@ SlashCmdList.TIPTRIM = function(msg)
         end
         Print(cmd .. " is " .. OnOff(db[FLAGS[cmd]]) .. ".")
     elseif cmd == "dump" then Dump()
+    elseif cmd == "advice" then
+        if not ns.ShowAdvice(true) then Print("no advice: your other addons' settings already suit TipTrim.") end
     elseif cmd == "addons" then
         Print("supported addons (TipTrim sorts any addon's lines; these are the ones its words were written for):")
         for _, l in ipairs(ns.SupportedLines()) do print("  " .. l) end
