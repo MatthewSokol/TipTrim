@@ -8,14 +8,14 @@ own clean item tooltip, and puts everything your addons add one key press away.
 
 ## Features
 
-- **Close to the game's own tooltip, by default.** Out of the box, an item tooltip shows the game's lines and
-  how many you own; every other line your addons add waits until you hold a key. A small grey hint beside the
+- **Close to the game's own tooltip, by default.** Out of the box, an item or mob tooltip shows the game's lines,
+  how many you own and your quest progress; every other line your addons add waits until you hold a key. A small grey hint beside the
   item's name lists the keys that would show more.
 - **Six keys, your layout.** Left and right Ctrl, Alt and Shift each show their own blocks of lines: IDs
   under Ctrl, sources under Alt, prices under Shift, and so on. Drag blocks
   between keys in the settings window.
-- **Fine-grained blocks.** 15 blocks: System IDs, Item details, Upgrade notes, Owned quantities, Quest
-  status, Sources, Collection, ItemTree summary, Auction prices, Vendor prices, Professions, Recipe known by,
+- **Fine-grained blocks.** 16 blocks: System IDs, Item details, Upgrade notes, Owned quantities, Quest
+  status, Mob info, Sources, Collection, ItemTree summary, Auction prices, Vendor prices, Professions, Recipe known by,
   Crafting cost, Disenchanting, and Other lines for anything else.
 - **Link left and right.** Every key starts linked: either side shows both lists. Unlink one to give its
   left and right side different blocks.
@@ -27,6 +27,8 @@ own clean item tooltip, and puts everything your addons add one key press away.
   item ID worded differently, shows once.
 - **No wasted space.** Hidden lines leave no gaps, blank spacer lines are merged, and icons or dividers that
   belonged to hidden lines go with them.
+- **Mob tooltips too.** Kill counts, XP, loot and drop lists (MobInfo2), threat and IDs wait for their keys;
+  quest progress stays.
 - **Comparison tooltips too.** The tooltips of the gear you're wearing are trimmed the same way. The game's
   own stat-change lines always stay.
 
@@ -36,14 +38,15 @@ Screenshots are coming. Every character, guild and realm name in them will be hi
 
 ## How to use it
 
-Install it and hover any item: the tooltip shows the game's own lines and how many you own. Hold a key to
+Install it and hover any item or mob: the tooltip shows the game's own lines, how many you own and your quest
+progress. Hold a key to
 show more. Every key starts linked, so either side shows the blocks of both:
 
 | Key | Shows (to start with) |
 |---|---|
-| Always | Owned quantities |
+| Always | Owned quantities, Quest status |
 | Ctrl | System IDs, Item details, Upgrade notes |
-| Alt | Quest status, Sources, Collection, ItemTree summary, Other lines |
+| Alt | Mob info, Sources, Collection, ItemTree summary, Other lines |
 | Shift | Auction prices, Vendor prices, Professions, Recipe known by, Crafting cost, Disenchanting |
 
 - `/trim` (or `/trim settings`, `/trim options`) opens the settings window; `/trim help` lists the commands. Drag a block to another key; hover a

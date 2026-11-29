@@ -4,6 +4,15 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ## [Unreleased]
 
+### Added
+
+- Mob tooltips are trimmed the same way; a Mob info block (Alt) holds MobInfo2's stats and drop counts, threat and kill counts.
+
+### Changed
+
+- Quest status is always shown by default.
+- Chat logging is off by default on every build.
+
 ## [0.1.0] - 2026-11-29
 
 The first release, a beta.

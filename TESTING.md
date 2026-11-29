@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **3 changes, 33 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **4 changes, 36 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -56,3 +56,9 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 - [ ] 2.3.2 `/trim addons` prints the same list in chat.
 - [ ] 2.3.3 After a full game restart, TipTrim's icon (the scissors and tooltip) shows in the AddOn list, and beside the title of the settings window and the block editor.
 - [ ] 2.3.4 `/trim` alone opens the settings window on the tab you left it on; `/trim help` lists the commands.
+
+### 2.4 Mob tooltips, quest status shown, logging off (#12)
+
+- [ ] 2.4.1 Hover a quest mob with no key: the game's lines and the Questie quest line with its progress ("0/7 Putrid Claw") show; no NpcID, threat, MobInfo2 stats, drop list or AllTheThings lines.
+- [ ] 2.4.2 Hold Alt over the mob: MobInfo2's stats (XP, Loots, Value, Loc) and drop counts, and threat, show. Ctrl shows its IDs.
+- [ ] 2.4.3 A fresh install (or `/trim log` after clearing the saved choice) starts with chat logging off; your saved basic or verbose choice is kept.
