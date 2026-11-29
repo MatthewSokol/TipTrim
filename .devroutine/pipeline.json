@@ -26,10 +26,16 @@
       "node \"{skills}/wow-mod-dev/scripts/check-brackets.js\" TipTrim",
       "node tools/check-toc.js TipTrim"
     ],
-    "package": [],
-    "verifyPackage": []
+    "package": [
+      "powershell -NoProfile -ExecutionPolicy Bypass -File package.ps1 -Version {version}"
+    ],
+    "verifyPackage": [
+      "node tools/check-zip.js dist/TipTrim-{version}.zip"
+    ]
   },
-  "artifacts": [],
+  "artifacts": [
+    "dist/TipTrim-{version}.zip"
+  ],
   "deploy": [
     {
       "title": "Push the release tag",
