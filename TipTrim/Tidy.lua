@@ -598,42 +598,5 @@ table.insert(ns.onLoad, function()
     end
     local f = CreateFrame("Frame")
     f:RegisterEvent("MODIFIER_STATE_CHANGED")
-    f:RegisterEvent("PLAYER_LOGIN")
-    f:SetScript("OnEvent", function(_, event)
-        if event == "PLAYER_LOGIN" then ns.HookMobInfo() return end
-        ns.RefreshAll()
-        ns.SyncMobInfo()
-    end)
-    ns.HookMobInfo()
+    f:SetScript("OnEvent", ns.RefreshAll)
 end)
-
--- MobInfo2, in its default mode, draws its stats, drops and kill history in a window of its own under the mob
--- tooltip rather than in it. That window is part of the Mob info block: hidden while the block's key isn't held,
--- shown again (as MobInfo2 built it) when it is. Hidden, not faded: MobInfo2 fades it itself on a timer.
-local function MobInfoClosed()
-    local db = ns.DB()
-    return db and db.enabled and not ns.BlockOpen("mobinfo")
-end
-function ns.HookMobInfo()
-    local w = _G.MI2_TooltipFrame
-    if not w or w.tipTrimHooked then return end
-    w.tipTrimHooked = true
-    w:HookScript("OnShow", function(self)
-        if MobInfoClosed() then
-            self.tipTrimHidden = true
-            self:Hide()
-        end
-    end)
-    GameTooltip:HookScript("OnHide", function() w.tipTrimHidden = nil end) -- its mob is gone: never bring it back
-end
-function ns.SyncMobInfo()
-    local w = _G.MI2_TooltipFrame
-    if not (w and w.tipTrimHooked) then return end
-    if w:IsShown() and MobInfoClosed() then
-        w.tipTrimHidden = true
-        w:Hide()
-    elseif w.tipTrimHidden and not MobInfoClosed() and GameTooltip:IsShown() then
-        w.tipTrimHidden = nil
-        w:Show()
-    end
-end
