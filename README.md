@@ -14,7 +14,7 @@ so they show what you need at a glance, and keeps the rest one key press away.
   Never show.
 - **No wasted space.** Blank spacer lines are merged, empty headings are dropped, and the tooltip shrinks
   to fit.
-- **A hint line** at the bottom names the keys that would show more.
+- **A small grey hint** beside the item's name lists the keys that would show more.
 - **Nothing important goes missing.** The game's own lines (stats, binding, requirements, sell price) are
   never hidden, and recipe lines such as "Already known by" and "Could be learned by" always stay.
 

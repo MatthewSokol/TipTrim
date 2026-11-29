@@ -22,7 +22,7 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 - [ ] 2.1.2 Hover a bag item that several addons price: no price lines until you hold Shift; holding Shift shows them, releasing hides them again.
 - [ ] 2.1.3 Hover an item your alts also have: no per-character counts until you hold Alt.
 - [ ] 2.1.4 Hover any item: no item ID or drop source lines until you hold Ctrl.
-- [ ] 2.1.5 The grey hint line at the bottom names only the keys that would show something.
+- [ ] 2.1.5 The grey hint beside the item's name lists only the keys that would show something (e.g. "Shift Alt Ctrl").
 - [ ] 2.1.6 Holding Shift, each price kind appears once: one vendor price, no line said twice.
 - [ ] 2.1.7 No double blank lines and no blank line at the bottom of an item tooltip.
 - [ ] 2.1.8 The game's own lines (name, binding, stats, durability, "Requires", sell price) never disappear.
@@ -31,4 +31,4 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 - [ ] 2.1.11 `/trim off` shows the full tooltips again; `/trim on` tidies them. The key binding (Key Bindings > AddOns > TipTrim) does the same.
 - [ ] 2.1.12 `/trim settings` and `/trim options` open the window; each dropdown option has a tooltip, and changing "Prices" to "Hold Ctrl" takes effect on the next hover.
 - [ ] 2.1.13 Settings survive `/reload`.
-- [ ] 2.1.14 Hidden lines leave no gaps, no icon floats where a hidden line was, and the tooltip edge holds still while you hover a bag item for 10 seconds.
+- [ ] 2.1.14 Hidden lines leave no gaps, no icon floats where a hidden line was, and the tooltip edge holds still while you hover a bag item for 10 seconds, also on an item ItemTree adds its Use line to (its divider stays put).
