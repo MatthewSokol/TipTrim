@@ -8,7 +8,6 @@ local _, ns = ...
 local TIPS = { "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2",
     "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2" }
 local state = setmetatable({}, { __mode = "k" }) -- per tooltip: item, protected, hidden, right, faded, hint, gen
-local busy = false
 ns.last = nil -- the last item tooltip tidied, for /trim dump: { lines = { {text, tag}, ... } }
 
 -- Secret values (combat-restricted text) can't be read or compared; such lines are left alone.
@@ -31,9 +30,13 @@ local squeezed = {} -- font string -> { font, size, flags, points } as it was be
 local function Squeeze(fs)
     if not fs or squeezed[fs] then return end
     local ok, font, size, flags = pcall(fs.GetFont, fs)
-    if not (ok and type(font) == "string" and font ~= "" and tonumber(size)) then return end
+    -- Inside the game's secure tooltip code a line's font can be secret: never compared, the line left as it is.
+    if not (ok and Readable(font) and Readable(size) and Readable(flags)) then return end
+    if not (type(font) == "string" and font ~= "" and tonumber(size)) then return end
+    local n = fs:GetNumPoints()
+    if not Readable(n) then return end
     local saved = { font, size, flags, {} }
-    for p = 1, fs:GetNumPoints() do saved[4][p] = { fs:GetPoint(p) } end
+    for p = 1, n do saved[4][p] = { fs:GetPoint(p) } end
     local set_ok, set = pcall(fs.SetFont, fs, font, TINY, flags)
     if not set_ok or set == false then return end
     squeezed[fs] = saved
@@ -77,15 +80,16 @@ local function Relink(tip, s)
             if last and prev ~= last then
                 -- Lines here hang from two points: TOP from the line above's BOTTOM, and LEFT from the tooltip.
                 local points, hit = {}, false
-                for p = 1, L:GetNumPoints() do
+                local n = L:GetNumPoints()
+                for p = 1, Readable(n) and n or 0 do
                     points[p] = { L:GetPoint(p) }
-                    if points[p][2] == prev then hit = true end
+                    if Readable(points[p][2]) and points[p][2] == prev then hit = true end
                 end
                 if hit then
                     s.moved[L] = points
                     L:ClearAllPoints()
                     for _, pt in ipairs(points) do
-                        L:SetPoint(pt[1], pt[2] == prev and last or pt[2], pt[3], pt[4], pt[5])
+                        L:SetPoint(pt[1], (Readable(pt[2]) and pt[2] == prev) and last or pt[2], pt[3], pt[4], pt[5])
                     end
                 end
             end
@@ -417,39 +421,22 @@ local function Remember(tip, s, list)
     ns.DB().lastDump = ns.last -- saved at logout or /reload, so it can be read from disk while tuning the rules
 end
 
--- Dev builds: where each line ended up once the client laid the tooltip out (anchor, top, bottom, height),
--- saved for the last 5 tooltips, to see why a tooltip's box and its lines disagree.
-local function Round(v) return type(v) == "number" and math.floor(v * 10 + 0.5) / 10 or v end
-local function Geometry(tip, s, gen)
-    if not tip:IsShown() or s.gen ~= gen then return end
-    local name = FS(tip, "Left", 1)
-    local moved = 0
-    for _ in pairs(s.moved) do moved = moved + 1 end
-    local geo = { item = name and Readable(name:GetText()) and ns.Plain(name:GetText()) or "?", moved = moved,
-        tip = { Round(tip:GetTop()), Round(tip:GetBottom()), Round(tip:GetHeight()) }, lines = {} }
-    for i = 1, tip:NumLines() do
-        local L = FS(tip, "Left", i)
-        if L then
-            local a = ""
-            for p = 1, L:GetNumPoints() do
-                local point, rel, relPoint, x, y = L:GetPoint(p)
-                a = a .. ("%s>%s.%s %s,%s "):format(point, rel and rel.GetName and (rel:GetName() or "?") or "nil",
-                    relPoint, Round(x), Round(y))
-            end
-            geo.lines[i] = ("%d %s top=%s bottom=%s h=%s %s"):format(i, L:IsShown() and "shown" or "hidden",
-                tostring(Round(L:GetTop())), tostring(Round(L:GetBottom())), tostring(Round(L:GetHeight())), a)
-        end
-    end
+-- Dev builds: the last 80 passes (tooltip, what started it, lines, lines hidden), saved with the settings, to see a
+-- tooltip being tidied over and over (flicker) from disk.
+local function LogPass(tip, cause, hidden)
     local db = ns.DB()
-    db.geoLog = db.geoLog or {}
-    table.insert(db.geoLog, 1, geo) -- the newest first
-    for k = #db.geoLog, 6, -1 do db.geoLog[k] = nil end
+    db.passLog = db.passLog or {}
+    table.insert(db.passLog, 1, ("%.2f %s %s lines=%d hidden=%d"):format(GetTime(), tip:GetName(), cause or "show",
+        tip:NumLines(), hidden))
+    for k = #db.passLog, 81, -1 do db.passLog[k] = nil end
 end
 
 local function Pass(tip, s, db)
     ClearHint(tip, s)
     Restore(tip, s)
-    if not db.enabled then return end
+    if not db.enabled then return 0 end
+    local first = FS(tip, "Left", 1)
+    if first and not Readable(first:GetText()) then return 0 end -- secret (a unit in combat): left as the game drew it
     local list = Classify(tip, s)
     Gate(list)
     if db.dedupe then Dedupe(list, s) end
@@ -470,38 +457,37 @@ local function Pass(tip, s, db)
     s.passes = (s.passes or 0) + 1
     Remember(tip, s, list)
     ns.Log("verbose", ("tidied %s: %d line(s) hidden"):format(tip:GetName(), hiddenCount))
+    return hiddenCount
 end
 
-function ns.Tidy(tip)
+-- cause: what started the pass, for the pass log (dev builds): show, later, again, defer, refresh, onshow.
+function ns.Tidy(tip, cause)
     local s, db = state[tip], ns.DB()
-    if busy or not db or not s or not s.item or not tip:IsShown() then return end
-    busy = true
-    local ok, err = pcall(Pass, tip, s, db)
+    if not db or not s or s.busy or not s.item or not tip:IsShown() then return end
+    s.busy = true -- per tooltip: a comparison tooltip rebuilt while the main one is being tidied is tidied too
+    local ok, res = pcall(Pass, tip, s, db)
     local n = tip:NumLines()
     pcall(tip.Show, tip) -- resize to the lines still shown
-    busy = false
-    if not ok then geterrorhandler()(err) end
+    s.busy = false
+    if not ok then geterrorhandler()(res) end
+    if ns.IsDevBuild() then LogPass(tip, type(cause) == "string" and cause or nil, ok and tonumber(res) or -1) end
     -- Lines another addon's Show hook added during that Show weren't sorted: one more pass, next frame.
     if tip:NumLines() ~= n and not s.again then
         s.again = true
         local gen = s.gen
         C_Timer.After(0, function()
             s.again = nil
-            if s.gen == gen then ns.Tidy(tip) end
+            if s.gen == gen then ns.Tidy(tip, "again") end
         end)
     end
     s.lastN = tip:NumLines()
-    if ns.IsDevBuild() then
-        local gen = s.gen
-        C_Timer.After(0.05, function() Geometry(tip, s, gen) end)
-    end
 end
 
 -- Re-tidy every tooltip showing an item (a setting or a modifier key changed).
 function ns.RefreshAll()
     for _, name in ipairs(TIPS) do
         local tip = _G[name]
-        if tip and state[tip] and state[tip].item and tip:IsShown() then ns.Tidy(tip) end
+        if tip and state[tip] and state[tip].item and tip:IsShown() then ns.Tidy(tip, "refresh") end
     end
 end
 
@@ -517,7 +503,7 @@ local function OnDataLine(tip, line)
     local rt = line.rightText
     s.drawnRight[n] = (type(rt) == "string" and Readable(rt)) and string.lower(ns.Plain(rt)) or ""
     local sell = Enum.TooltipDataLineType and Enum.TooltipDataLineType.SellPrice
-    if sell and line.type == sell then s.drawnSell = true end
+    if sell and Readable(line.type) and line.type == sell then s.drawnSell = true end
 end
 
 -- A new item went into the tooltip: note how many lines are the game's own (and what the game put on their
@@ -550,7 +536,7 @@ local function OnItem(tip, data)
     -- (redoing it on every refresh made the tooltip's edge flicker).
     local gen = s.gen
     C_Timer.After(0, function()
-        if s.gen == gen and tip:NumLines() ~= s.lastN then ns.Tidy(tip) end
+        if s.gen == gen and tip:NumLines() ~= s.lastN then ns.Tidy(tip, "defer") end
     end)
 end
 
@@ -567,7 +553,7 @@ local function OnShow(tip)
     local s = state[tip]
     if s and s.restored then
         s.restored = nil
-        ns.Tidy(tip)
+        ns.Tidy(tip, "onshow")
     end
 end
 
@@ -575,12 +561,12 @@ end
 -- calls AppendText rather than Show): tidy again on the next frame, once however many lines came.
 local function Later(tip)
     local s = state[tip]
-    if not s or not s.item or s.later or busy then return end
+    if not s or not s.item or s.later or s.busy then return end
     s.later = true
     local gen = s.gen
     C_Timer.After(0, function()
         s.later = nil
-        if s.gen == gen and tip:IsShown() then ns.Tidy(tip) end
+        if s.gen == gen and tip:IsShown() then ns.Tidy(tip, "later") end
     end)
 end
 

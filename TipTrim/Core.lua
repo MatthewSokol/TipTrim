@@ -136,6 +136,7 @@ loader:SetScript("OnEvent", function(self, _, name)
     TipTrimDB = TipTrimDB or {}
     Migrate(TipTrimDB)
     Merge(TipTrimDB, ns.DEFAULTS)
+    TipTrimDB.geoLog = nil -- an old dev diagnostic
     for _, fn in ipairs(ns.onLoad) do fn() end
     ns.Log("basic", "loaded " .. ns.Version() .. ". Type /trim for commands.")
 end)
