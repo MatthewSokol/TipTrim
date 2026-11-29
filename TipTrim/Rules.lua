@@ -88,7 +88,8 @@ ns.RULES = {
     { block = "other", words = { "standing orders", "vendorflip" } },
     -- Mob tooltips: MobInfo2's stats ("XP 120", "Loots 11", "Value 22") and drop counts, threat, kill counts.
     { block = "mobinfo", words = { "threat", "# to l", "loots", "killed", "kills", "mobinfo" },
-        patterns = { "^xp %d", "^cloth %d", "^value ", "^loc ", "^items %d", ": %d+ %(%d+%%%)$" } },
+        patterns = { "^xp:? %d", "^cloth:? %d", "^value:? ", "^loc:? ", "^items:? %d", ": %d+ %(%d+%%%)$" },
+        match = function(key) return ns.MobInfoRow(key) end },
     { block = "recipes", section = true, words = { "already known by", "could be learned by", "will be learnable by",
         "learnable by", "known by" } },
     -- AllTheThings paths: "Zone > Kalimdor > Durotar > Quests > ...".
@@ -218,7 +219,30 @@ end
 -- Returns the block id ("game" for the game's own lines, nil if nothing claims it), kind (or nil), the line's
 -- plain lowercase key, true when the line is a heading whose section joins its block, and true when only its
 -- money placed it (so a heading above it decides instead).
+-- MobInfo2's rows in the game's tooltip start with its own labels ("Kills", "XP", "Loc: ..."), in the language
+-- it runs in: read from its globals the first time they're needed.
+local MI2_LABELS = { "MI_TXT_HEALTH", "MI_TXT_MANA", "MI_TXT_KILLS", "MI_TXT_LOOTS", "MI_TXT_COINS", "MI_TXT_ITEMVAL",
+    "MI_TXT_MOBVAL", "MI_TXT_XP", "MI_TXT_TO_LEVEL", "MI_TXT_EMPTY_LOOTS", "MI_TXT_CLOTH_DROP", "MI_TXT_DAMAGE",
+    "MI_TXT_LOCATION", "MI_TXT_QUALITY", "MI_TXT_RESISTS", "MI_TXT_IMMUN" }
+local mi2Labels
+function ns.MobInfoRow(key)
+    if not mi2Labels then
+        mi2Labels = {}
+        for _, name in ipairs(MI2_LABELS) do
+            local t = rawget(_G, name)
+            if type(t) == "string" and t ~= "" then mi2Labels[#mi2Labels + 1] = lower(ns.Plain(t)) end
+        end
+        mi2Labels[#mi2Labels + 1] = "dps"
+    end
+    for _, label in ipairs(mi2Labels) do
+        local n = #label
+        if key:sub(1, n) == label and (key:sub(n + 1, n + 1) == " " or key:sub(n + 1, n + 1) == ":") then return true end
+    end
+    return false
+end
+
 local function Match(rule, key)
+    if rule.match and rule.match(key) then return true end
     for _, w in ipairs(rule.words or {}) do
         if HasWord(key, w) then return true end
     end

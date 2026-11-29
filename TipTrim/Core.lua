@@ -26,6 +26,7 @@ ns.DEFAULTS = {
     linked = { ctrl = true, alt = true, shift = true }, -- the left and right key act as one
     words = {},     -- block id -> { your own words, lowercase }, checked before TipTrim's own words
     custom = {},    -- your own blocks, in the order made: { id = "notes", label = "Notes", slot = "never" }
+    ignoredAdvice = {}, -- advice id -> true: "Don't ask again" on a suggestion about another addon's settings
 }
 
 function ns.Print(msg) print("|cff33ff99TipTrim|r: " .. msg) end
