@@ -6,6 +6,10 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ### Added
 
-- Item tooltips are tidied: repeated lines and extra blank lines are hidden, and prices, alt counts and sources/IDs wait for Shift, Alt and Ctrl (each configurable with `/trim`).
-- `/trim dump` shows how each line of the last item tooltip was sorted; `/trim rule add` teaches it new words.
-- A settings window (`/trim settings` or `/trim options`): on/off switches, a dropdown per group, chat logging, and a button that explains the last tooltip.
+- Item tooltips look like the game's own: every line other addons add is sorted into one of 15 blocks (System IDs, Item details, Upgrade notes, Owned quantities, Quest status, Sources, Collection, ItemTree summary, Other lines, Auction and Vendor prices, Professions, Recipe known by, Crafting cost, Disenchanting) and stays hidden until you hold that block's key.
+- Six keys: left and right Ctrl, Alt and Shift each show their own blocks; link a key's two sides so either shows both lists. Blocks can also be always or never shown.
+- A settings window (`/trim settings` or `/trim options`): drag blocks between keys, hover a block to see which keys show it, right-click it for a menu; switches, chat logging, and a button that explains the last tooltip.
+- Blocks of your own, and extra words for any block: lines containing the words join the block (`/trim new`, `/trim words`, or the settings window).
+- Repeated lines and extra blank lines are hidden; hidden lines leave no gaps, and icons or dividers hung from them go too.
+- Comparison tooltips are trimmed too; the game's stat-change lines always stay.
+- `/trim dump` shows how each line of the last item tooltip was sorted; `/trim blocks`, `move`, `link` and `reset` manage the layout from chat.

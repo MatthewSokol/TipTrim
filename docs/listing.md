@@ -4,7 +4,7 @@
 TipTrim: Cleaner Tooltips
 
 ## Summary
-Cleans up item tooltips crowded by other addons: hides repeats, and shows prices, alt counts and sources only while you hold Shift, Alt or Ctrl.
+Cleans up item tooltips crowded by other addons: they look like the game's own, and each kind of extra line waits for a Ctrl, Alt or Shift key.
 
 ## Keywords
 primary: tooltip
@@ -31,6 +31,6 @@ docs/logo.png
 
 ## Screenshots
 - docs/screenshots/before-after.png | The same item tooltip without and with TipTrim.
-- docs/screenshots/shift.png | Holding Shift shows the price lines.
-- docs/screenshots/settings.png | The settings window: one dropdown per group.
-- docs/screenshots/demo.gif | Hover an item, then hold Shift, Alt and Ctrl in turn.
+- docs/screenshots/shift.png | Holding Left Shift shows the price blocks.
+- docs/screenshots/settings.png | The settings window: drag blocks between left and right keys.
+- docs/screenshots/demo.gif | Hover an item, then hold Ctrl, Alt and Shift in turn.
