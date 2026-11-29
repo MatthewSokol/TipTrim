@@ -34,9 +34,13 @@ own clean item tooltip, and puts everything your addons add one key press away.
 
 ## What makes TipTrim different
 
-Most tooltip addons add lines or restyle the tooltip. TipTrim takes lines away: it doesn't replace your other
-addons, it decides when their lines show. It sorts every line by its wording, so it works with addons it has never
-heard of, and you choose the key (left or right side) that brings each kind of line back.
+Most tooltip addons add lines or restyle the tooltip. TipTrim takes lines away:
+
+- **It keeps your other addons.** It decides when their lines show; it doesn't replace what they calculate.
+- **It works with addons it has never heard of.** Every line is sorted by its wording, not by which addon added it.
+- **Six keys, not three.** Left and right Ctrl, Alt and Shift can each bring back different blocks.
+- **The game's own lines never move.** Stats, binding, requirements, sell price and comparison stat changes stay put.
+- **Blocks of your own.** A few words are enough to make a new block or move lines into an existing one.
 
 ## Screenshots
 
