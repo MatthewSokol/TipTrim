@@ -1,10 +1,21 @@
--- The settings window (/trim settings or /trim options). Every control applies at once, and each one has a
--- slash command that does the same.
+-- The settings window (/trim settings or /trim options). Switches at the top; then the blocks laid out by key,
+-- left and right like the keyboard's Ctrl, Alt and Shift, with Always shown and Never shown at the bottom. Drag
+-- a block to another key, or right-click it for a menu; hover it to see which keys show it. Every control
+-- applies at once, and each one has a slash command that does the same.
 local _, ns = ...
 
-local frame
+local WHITE = "Interface\\Buttons\\WHITE8x8"
+local W, PAD, GAP = 540, 16, 44         -- window width, side margin, room between a left and a right box
+local CELL = (W - 2 * PAD - GAP) / 2    -- one key's box
+local HEAD, CHIP_H, CHIP_GAP, INSET = 22, 20, 4, 6
+local MIN_H = HEAD + CHIP_H + INSET + 4 -- a box with one row of blocks, or none
+local ROW_GAP, FOOTER_H = 8, 74
+
+local frame, menu, ghost, dragging
+local boxes, chips, linkChecks = {}, {}, {}
 local refreshers = {}
 local function Refresh() for _, fn in ipairs(refreshers) do fn() end end
+local Render -- lays the blocks out; defined below
 
 local function Tip(owner, title, text)
     owner:SetScript("OnEnter", function(self)
@@ -18,11 +29,11 @@ end
 
 -- A dropdown: choices is a list of { value, label, tip }; get() -> value; set(value).
 local ddCount = 0
-local function Dropdown(parent, anchorTo, choices, get, set)
+local function Dropdown(parent, anchorTo, x, choices, get, set)
     ddCount = ddCount + 1
     local dd = CreateFrame("Frame", "TipTrimDropDown" .. ddCount, parent, "UIDropDownMenuTemplate")
-    dd:SetPoint("LEFT", anchorTo, "LEFT", 150, -2)
-    UIDropDownMenu_SetWidth(dd, 120)
+    dd:SetPoint("LEFT", anchorTo, "RIGHT", x, -2)
+    UIDropDownMenu_SetWidth(dd, 100)
     local function LabelOf(v) for _, c in ipairs(choices) do if c[1] == v then return c[2] end end return "?" end
     UIDropDownMenu_Initialize(dd, function()
         for _, c in ipairs(choices) do
@@ -40,9 +51,281 @@ local function Dropdown(parent, anchorTo, choices, get, set)
     return dd
 end
 
+-- Each key's color; Always shown and Never shown are grey.
+local KEY_COLOR = {
+    ctrl = { 0.35, 0.6, 1 }, alt = { 1, 0.65, 0.25 }, shift = { 0.45, 0.9, 0.45 },
+    always = { 0.9, 0.9, 0.9 }, never = { 0.55, 0.55, 0.55 },
+}
+local function ColorOf(slot) return KEY_COLOR[ns.KEY_OF[slot] or slot] end
+
+local function WhereText(id)
+    local slot = ns.SlotOf(id)
+    if slot == "always" then return "Always on the tooltip." end
+    if slot == "never" then return "Never on the tooltip." end
+    return "Shown while you hold " .. ns.SlotKeys(slot) .. "."
+end
+
+local function SlotUnderCursor()
+    for _, slot in ipairs(ns.SLOTS) do
+        local box = boxes[slot]
+        if box and box:IsShown() and MouseIsOver(box) then return slot end
+    end
+end
+
+-- A linked pair's box keeps a block on the side it's already on; one from elsewhere goes to the left key.
+local function DropSlot(id, slot)
+    local key = ns.KEY_OF[slot]
+    if key and ns.DB().linked[key] then
+        local cur = ns.SlotOf(id)
+        if ns.KEY_OF[cur] == key then return cur end
+        return ns.SIDES[key][1]
+    end
+    return slot
+end
+
+local function PaintBox(box, slot, hot)
+    local c = ColorOf(slot)
+    local key = ns.KEY_OF[slot]
+    local linked = key and ns.DB().linked[key]
+    box:SetBackdropColor(c[1] * 0.12, c[2] * 0.12, c[3] * 0.12, 0.95)
+    if hot then box:SetBackdropBorderColor(1, 0.82, 0, 1)
+    elseif linked then box:SetBackdropBorderColor(c[1], c[2], c[3], 1)
+    else box:SetBackdropBorderColor(c[1] * 0.55, c[2] * 0.55, c[3] * 0.55, 1) end
+end
+
+-- The label that follows the cursor while a block is dragged; the box under it lights up.
+local function Ghost()
+    if ghost then return ghost end
+    ghost = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    ghost:SetFrameStrata("TOOLTIP")
+    ghost:SetHeight(CHIP_H)
+    ghost:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+    ghost:SetBackdropColor(0.15, 0.15, 0.15, 0.9)
+    ghost:SetBackdropBorderColor(1, 0.82, 0, 1)
+    ghost.text = ghost:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    ghost.text:SetPoint("CENTER")
+    ghost:EnableMouse(false)
+    ghost:Hide()
+    ghost:SetScript("OnUpdate", function(self)
+        local x, y = GetCursorPosition()
+        local scale = UIParent:GetEffectiveScale()
+        self:ClearAllPoints()
+        self:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x / scale, y / scale)
+        local over = SlotUnderCursor()
+        for slot, box in pairs(boxes) do PaintBox(box, slot, slot == over) end
+    end)
+    return ghost
+end
+
+-- The right-click menu of a block: move it to any slot, and what the block editor adds (ns.blockMenu).
+local function OpenMenu(chip)
+    menu = menu or CreateFrame("Frame", "TipTrimBlockMenu", UIParent, "UIDropDownMenuTemplate")
+    local id = chip.id
+    UIDropDownMenu_Initialize(menu, function(_, level)
+        local b = ns.BlockById(id)
+        if not b then return end
+        local info = UIDropDownMenu_CreateInfo()
+        info.text, info.isTitle, info.notCheckable = b.label, true, true
+        UIDropDownMenu_AddButton(info, level)
+        for _, slot in ipairs(ns.SLOTS) do
+            info = UIDropDownMenu_CreateInfo()
+            info.text, info.checked = ns.SLOT_LABEL[slot], ns.SlotOf(id) == slot
+            info.func = function() ns.SetSlot(id, slot) end
+            UIDropDownMenu_AddButton(info, level)
+        end
+        for _, extra in ipairs(ns.blockMenu or {}) do extra(b, level) end
+    end, "MENU")
+    ToggleDropDownMenu(1, nil, menu, "cursor", 0, 0)
+end
+
+local function ChipEnter(self)
+    if dragging then return end
+    local b = ns.BlockById(self.id)
+    if not b then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(b.label, 1, 1, 1)
+    GameTooltip:AddLine(WhereText(b.id), 0.4, 0.8, 1, true)
+    GameTooltip:AddLine(b.tip, nil, nil, nil, true)
+    local words = ns.DB().words[b.id]
+    if words and #words > 0 then
+        GameTooltip:AddLine("Your words: " .. table.concat(words, ", "), 0.6, 1, 0.6, true)
+    end
+    GameTooltip:AddLine("Drag it to another key. Right-click for more.", 0.6, 0.6, 0.6, true)
+    GameTooltip:Show()
+end
+
+local function Chip(n)
+    local c = chips[n]
+    if c then return c end
+    c = CreateFrame("Button", nil, frame, "BackdropTemplate")
+    c:SetHeight(CHIP_H)
+    c:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+    c.text = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    c.text:SetPoint("CENTER")
+    c:RegisterForDrag("LeftButton")
+    c:RegisterForClicks("RightButtonUp")
+    c:SetScript("OnEnter", ChipEnter)
+    c:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    c:SetScript("OnClick", function(self, button) if button == "RightButton" then OpenMenu(self) end end)
+    c:SetScript("OnDragStart", function(self)
+        dragging = self.id
+        GameTooltip:Hide()
+        local g = Ghost()
+        g.text:SetText(self.text:GetText())
+        g:SetWidth(self:GetWidth())
+        g:Show()
+        self:SetAlpha(0.35)
+    end)
+    c:SetScript("OnDragStop", function(self)
+        self:SetAlpha(1)
+        if ghost then ghost:Hide() end
+        local id, slot = dragging, SlotUnderCursor()
+        dragging = nil
+        if id and slot and DropSlot(id, slot) ~= ns.SlotOf(id) then
+            ns.SetSlot(id, DropSlot(id, slot)) -- re-renders through ns.listeners
+        else
+            Render()
+        end
+    end)
+    chips[n] = c
+    return c
+end
+
+-- Lay the blocks out left to right in a box, wrapping at its width. Returns the last chip used and the height
+-- the box needs.
+local function Flow(box, slot, list, width, n)
+    local x, y = INSET, HEAD + 2
+    local c0 = ColorOf(slot)
+    for _, b in ipairs(list) do
+        n = n + 1
+        local c = Chip(n)
+        c.id = b.id
+        c.text:SetText(b.label)
+        if b.custom then c.text:SetTextColor(0.7, 1, 0.7) else c.text:SetTextColor(1, 1, 1) end
+        local w = math.ceil(c.text:GetStringWidth()) + 14
+        c:SetWidth(w)
+        if x > INSET and x + w > width - INSET then x, y = INSET, y + CHIP_H + CHIP_GAP end
+        c:SetParent(box)
+        c:SetFrameLevel(box:GetFrameLevel() + 2)
+        c:ClearAllPoints()
+        c:SetPoint("TOPLEFT", box, "TOPLEFT", x, -y)
+        c:SetBackdropColor(c0[1] * 0.35, c0[2] * 0.35, c0[3] * 0.35, 1)
+        c:SetBackdropBorderColor(c0[1] * 0.9, c0[2] * 0.9, c0[3] * 0.9, 1)
+        c:SetAlpha(1)
+        c:Show()
+        x = x + w + CHIP_GAP
+    end
+    if #list == 0 then box.empty:Show() else box.empty:Hide() end
+    return n, math.max(MIN_H, y + CHIP_H + INSET)
+end
+
+local function Place(box, x, y, w, h)
+    box:ClearAllPoints()
+    box:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -y)
+    box:SetSize(w, h)
+    box:Show()
+end
+
+local function BlocksIn(a, b)
+    local list = {}
+    for _, blk in ipairs(ns.AllBlocks()) do
+        local slot = ns.SlotOf(blk.id)
+        if slot == a or slot == b then list[#list + 1] = blk end
+    end
+    return list
+end
+
+Render = function()
+    if not frame then return end
+    for _, c in ipairs(chips) do c:Hide() end
+    local db, n, y = ns.DB(), 0, frame.layoutTop
+    for _, key in ipairs(ns.KEYS) do
+        local l, r = ns.SIDES[key][1], ns.SIDES[key][2]
+        local bl, br = boxes[l], boxes[r]
+        local h
+        if db.linked[key] then -- one box across both columns, for either key
+            bl.head:SetText(ns.KEY_LABEL[key] .. "  |cff888888(left or right: linked)|r")
+            n, h = Flow(bl, l, BlocksIn(l, r), W - 2 * PAD, n)
+            Place(bl, PAD, y, W - 2 * PAD, h)
+            br:Hide()
+            linkChecks[key].label:Hide()
+        else
+            bl.head:SetText(ns.SLOT_LABEL[l])
+            br.head:SetText(ns.SLOT_LABEL[r])
+            local hl, hr
+            n, hl = Flow(bl, l, BlocksIn(l), CELL, n)
+            n, hr = Flow(br, r, BlocksIn(r), CELL, n)
+            h = math.max(hl, hr)
+            Place(bl, PAD, y, CELL, h)
+            Place(br, PAD + CELL + GAP, y, CELL, h)
+            linkChecks[key].label:Show()
+        end
+        PaintBox(bl, l, false)
+        PaintBox(br, r, false)
+        local check = linkChecks[key]
+        check:ClearAllPoints()
+        check:SetPoint("TOP", frame, "TOPLEFT", PAD + CELL + GAP / 2, -y + 1)
+        check:SetFrameLevel(bl:GetFrameLevel() + 3)
+        check:SetChecked(db.linked[key] and true or false)
+        y = y + h + ROW_GAP
+    end
+    for _, slot in ipairs({ "always", "never" }) do
+        local box, h = boxes[slot], nil
+        box.head:SetText(ns.SLOT_LABEL[slot])
+        n, h = Flow(box, slot, BlocksIn(slot), W - 2 * PAD, n)
+        Place(box, PAD, y, W - 2 * PAD, h)
+        PaintBox(box, slot, false)
+        y = y + h + ROW_GAP
+    end
+    frame.footer:ClearAllPoints()
+    frame.footer:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -y)
+    frame:SetHeight(y + FOOTER_H)
+end
+
+local BOX_TIP = {
+    always = "Always on item tooltips, no key needed.",
+    never = "Never on item tooltips. Your own new blocks start here.",
+}
+local function Box(slot)
+    local b = CreateFrame("Frame", nil, frame, "BackdropTemplate")
+    b:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+    b.head = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    b.head:SetPoint("TOPLEFT", INSET, -5)
+    b.empty = b:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    b.empty:SetPoint("TOPLEFT", INSET, -HEAD - 6)
+    b.empty:SetText("Drop blocks here")
+    b:EnableMouse(true)
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(ns.SLOT_LABEL[slot], 1, 1, 1)
+        GameTooltip:AddLine(BOX_TIP[slot] or ("Hold " .. ns.SlotKeys(slot) .. " over an item to show these blocks."),
+            nil, nil, nil, true)
+        GameTooltip:AddLine("Drag blocks here, or right-click a block and choose a key.", 0.6, 0.6, 0.6, true)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    boxes[slot] = b
+end
+
+-- The link switch between a key's two boxes: on, either side shows both boxes' blocks.
+local function LinkCheck(key)
+    local cb = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
+    cb:SetSize(24, 24)
+    if cb.Text then cb.Text:SetText("") end
+    cb.label = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    cb.label:SetPoint("TOP", cb, "BOTTOM", 0, 2)
+    cb.label:SetText("link")
+    cb:SetScript("OnClick", function(self) ns.SetLinked(key, self:GetChecked()) end)
+    Tip(cb, "Link left and right " .. ns.KEY_LABEL[key],
+        "On: either " .. ns.KEY_LABEL[key] .. " key shows the blocks of both, shown as one box. Off: each side shows its own. Also /trim link "
+        .. key .. " on || off.")
+    linkChecks[key] = cb
+end
+
 local function Build()
     local f = CreateFrame("Frame", "TipTrimOptionsFrame", UIParent, "BackdropTemplate")
-    f:SetSize(380, 360)
+    frame = f
+    f:SetSize(W, 600)
     f:SetPoint("CENTER")
     f:SetFrameStrata("DIALOG")
     f:SetMovable(true)
@@ -52,7 +335,7 @@ local function Build()
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
     f:SetClampedToScreen(true)
     f:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
+        bgFile = WHITE,
         edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
         edgeSize = 14,
         insets = { left = 4, right = 4, top = 4, bottom = 4 },
@@ -61,7 +344,7 @@ local function Build()
     f:SetBackdropBorderColor(0.7, 0.7, 0.7, 1)
     f:Hide()
     tinsert(UISpecialFrames, "TipTrimOptionsFrame") -- Esc closes it
-    f:SetScript("OnShow", Refresh)
+    f:SetScript("OnShow", function() Refresh(); Render() end)
 
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
@@ -69,45 +352,50 @@ local function Build()
     title:SetPoint("TOPLEFT", 16, -14)
     title:SetText("TipTrim")
 
-    local y = -44
-    local function Label(text, tip)
-        local fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        fs:SetPoint("TOPLEFT", 20, y)
-        fs:SetText(text)
-        local hit = CreateFrame("Frame", nil, f)
-        hit:SetAllPoints(fs)
-        Tip(hit, text, tip)
-        return fs
-    end
-    local function Check(label, tip, key)
+    local function Check(label, tip, key, x, y)
         local cb = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
         cb:SetSize(24, 24)
-        cb:SetPoint("TOPLEFT", 16, y)
+        cb:SetPoint("TOPLEFT", x, y)
         if cb.Text then cb.Text:SetText("") end
         local fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         fs:SetPoint("LEFT", cb, "RIGHT", 4, 0)
         fs:SetText(label)
         cb:SetScript("OnClick", function(self)
             ns.DB()[key] = self:GetChecked() and true or false
-            ns.RefreshAll()
+            ns.Changed()
         end)
         Tip(cb, label, tip)
         refreshers[#refreshers + 1] = function() cb:SetChecked(ns.DB()[key] and true or false) end
-        y = y - 26
     end
+    Check("Trim item tooltips", "Off leaves every tooltip as the addons made it. Also /trim on || off and a key binding.",
+        "enabled", 16, -40)
+    Check("Show the key hint", "The keys that would show more, in grey beside the item's name. /trim hint on || off",
+        "hint", 16 + W / 2, -40)
+    Check("Hide repeated lines",
+        "Among the lines shown: the same line twice, or a second vendor price or item ID. /trim repeats on || off",
+        "dedupe", 16, -64)
+    Check("Merge blank lines", "At most one blank line in a row, none at the end. /trim blanks on || off",
+        "blanks", 16 + W / 2, -64)
 
-    Check("Trim item tooltips", "Off leaves every tooltip as the addons made it. Also /trim on || off and a key binding.", "enabled")
-    Check("Hide repeated lines", "The same line twice, or a second vendor price or item ID worded differently. /trim repeats on || off", "dedupe")
-    Check("Merge blank lines", "At most one blank line in a row, none at the end. /trim blanks on || off", "blanks")
-    Check("Show the key hint", "The keys that show hidden blocks, in grey beside the item's name. /trim hint on || off", "hint")
+    local help = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    help:SetPoint("TOPLEFT", PAD, -96)
+    help:SetWidth(W - 2 * PAD)
+    help:SetJustifyH("LEFT")
+    help:SetText("Hold a key over an item to show its blocks. Drag blocks between keys; hover one to see what it holds, right-click it for more.")
+    f.layoutTop = 124
 
-    y = y - 10
-    Label("Blocks: /trim blocks shows which key shows each one,", "Move one with /trim move <block> <key>.")
-    y = y - 18
-    Label("and /trim move changes it.", "Move one with /trim move <block> <key>.")
-    y = y - 22
+    for _, slot in ipairs(ns.SLOTS) do Box(slot) end
+    for _, key in ipairs(ns.KEYS) do LinkCheck(key) end
 
-    y = y - 6
+    local footer = CreateFrame("Frame", nil, f)
+    footer:SetSize(W, FOOTER_H)
+    f.footer = footer
+    local logLabel = footer:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    logLabel:SetPoint("TOPLEFT", PAD + 4, -8)
+    logLabel:SetText("Chat logging")
+    local logHit = CreateFrame("Frame", nil, footer)
+    logHit:SetAllPoints(logLabel)
+    Tip(logHit, "Chat logging", "What TipTrim prints to chat. Also /trim log off || basic || verbose.")
     local logChoices = {
         { "off", "Off", "Only replies to your commands, warnings and errors." },
         { "basic", "Basic", "Also routine lines, such as the loaded message." },
@@ -115,20 +403,35 @@ local function Build()
     if ns.IsDevBuild() or ns.ChatLevel() == "verbose" then
         logChoices[3] = { "verbose", "Verbose", "Also a line for every tooltip tidied (for developers)." }
     end
-    local logLabel = Label("Chat logging", "What TipTrim prints to chat. Also /trim log off || basic || verbose.")
-    Dropdown(f, logLabel, logChoices, ns.ChatLevel, function(v) ns.SetChatLevel(v) end)
-    y = y - 40
+    Dropdown(footer, logLabel, -4, logChoices, ns.ChatLevel, function(v) ns.SetChatLevel(v) end)
 
-    local dump = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
-    dump:SetSize(200, 22)
-    dump:SetPoint("TOPLEFT", 20, y)
-    dump:SetText("Explain the last tooltip")
-    dump:SetScript("OnClick", function() SlashCmdList.TIPTRIM("dump") end)
-    Tip(dump, "Explain the last tooltip", "Lists in chat each line of the last item tooltip and what happened to it. Same as /trim dump.")
-    return f
+    local function Button(text, tip, x, y, width, onClick)
+        local b = CreateFrame("Button", nil, footer, "UIPanelButtonTemplate")
+        b:SetSize(width, 22)
+        b:SetPoint("TOPLEFT", x, y)
+        b:SetText(text)
+        b:SetScript("OnClick", onClick)
+        Tip(b, text, tip)
+        return b
+    end
+    Button("Explain the last tooltip",
+        "Lists in chat each line of the last item tooltip, its block and what happened to it. Same as /trim dump.",
+        PAD, -38, 180, function() SlashCmdList.TIPTRIM("dump") end)
+    Button("Reset layout",
+        "Every block back where it starts, and no key linked. Your own words and blocks stay. Same as /trim reset.",
+        PAD + 188, -38, 120, function() SlashCmdList.TIPTRIM("reset") end)
+    f.footerButton = Button -- the block editor adds its button here
+    for _, fn in ipairs(ns.onBuild or {}) do fn(f) end
 end
 
+table.insert(ns.listeners, function()
+    if frame and frame:IsShown() then
+        Refresh()
+        Render()
+    end
+end)
+
 function ns.OpenOptions()
-    frame = frame or Build()
+    if not frame then Build() end
     frame:Show()
 end
