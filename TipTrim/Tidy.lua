@@ -20,9 +20,13 @@ end
 local function FS(tip, side, i) return _G[tip:GetName() .. "Text" .. side .. i] end
 
 -- On this client a hidden font string keeps its height, so each tooltip line below it stays where it was and
--- a gap is left. A hidden line is therefore also squeezed to (almost) no height; SetHeight(0) gives it back
--- its normal, text-sized height. Icons an addon attached to a hidden line (tip:AddTexture) are hidden with it.
-local FLAT = 0.001
+-- a gap is left. The client sizes each line from its font when the tooltip shows (SetHeight doesn't stick), so
+-- a hidden line gets a 1-pixel font, and its anchor is moved up by the line spacing so the gap above it closes
+-- too. Both are put back when the line is restored or the tooltip clears: the client keeps a font string's
+-- font and anchor for every later tooltip. Icons an addon attached to a hidden line (tip:AddTexture) are
+-- hidden with it.
+local TINY = 1
+local squeezed = {} -- font string -> { font, size, flags, points } as it was before the first squeeze
 
 local function Textures(tip, L)
     local list, name = {}, tip:GetName()
@@ -38,10 +42,37 @@ local function Textures(tip, L)
     return list
 end
 
+local function Squeeze(fs, isLeft)
+    if not fs or squeezed[fs] then return end
+    local ok, font, size, flags = pcall(fs.GetFont, fs)
+    if not (ok and type(font) == "string" and font ~= "" and tonumber(size)) then return end
+    local saved = { font, size, flags, {} }
+    for p = 1, fs:GetNumPoints() do saved[4][p] = { fs:GetPoint(p) } end
+    local set_ok, set = pcall(fs.SetFont, fs, font, TINY, flags)
+    if not set_ok or set == false then return end
+    squeezed[fs] = saved
+    -- The left text hangs below the line above it by a few pixels of spacing: pull it up by that much.
+    local p = saved[4][1]
+    if isLeft and #saved[4] == 1 and p and p[2] and tonumber(p[5]) and p[5] < 0 then
+        fs:ClearAllPoints()
+        fs:SetPoint(p[1], p[2], p[3], p[4], 0)
+    end
+end
+
+local function Unsqueeze(fs)
+    local saved = fs and squeezed[fs]
+    if not saved then return end
+    squeezed[fs] = nil
+    pcall(fs.SetFont, fs, saved[1], saved[2], saved[3])
+    if #saved[4] > 0 then
+        fs:ClearAllPoints()
+        for _, p in ipairs(saved[4]) do fs:SetPoint(unpack(p)) end
+    end
+end
+
 local function Unflatten(tip, i)
-    local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
-    if L then L:SetHeight(0) end
-    if R then R:SetHeight(0) end
+    Unsqueeze(FS(tip, "Left", i))
+    Unsqueeze(FS(tip, "Right", i))
 end
 
 local function Reset(tip)
@@ -69,8 +100,8 @@ end
 
 local function Flatten(tip, i)
     local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
-    if L then L:SetText(""); L:Hide(); L:SetHeight(FLAT) end
-    if R then R:SetText(""); R:Hide(); R:SetHeight(FLAT) end
+    if L then L:SetText(""); L:Hide(); Squeeze(L, true) end
+    if R then R:SetText(""); R:Hide(); Squeeze(R, false) end
 end
 
 local function HideLine(tip, s, i)
