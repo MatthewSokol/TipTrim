@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **4 changes, 40 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **5 changes, 46 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -66,3 +66,12 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 - [ ] 2.4.5 "Don't ask again" stops the login offer (after `/reload` too); `/trim advice` still shows it, and the Supported addons tab notes it under MobInfo2.
 - [ ] 2.4.6 `/trim help` lists `/trim advice`; with nothing to suggest, `/trim advice` says so.
 - [ ] 2.4.7 With MobInfo2 on the Game-Tooltip, hover a mob for a few seconds with no key: its kills, XP, loot and drop rows never appear; hold Alt and they do.
+
+### 2.5 Duplicates tab, secret values, comparison flicker (#16, #17)
+
+- [ ] 2.5.1 Hover mobs and players under the cursor, also in combat, for a minute: no Lua errors from TipTrim (`/reload`, then BugSack). *auto validated (BugGrabber)*
+- [ ] 2.5.2 Hold Shift over gear for 10 seconds: the comparison tooltips hold still (no flicker).
+- [ ] 2.5.3 Hover a few items, then `/trim`, Duplicates tab: Owned quantities lists each addon that adds counts (Altoholic, Syndicator, ForeverPlus...) with its icon and a sample line.
+- [ ] 2.5.4 Untick one of them: its count lines are gone from the tooltip, also while holding a key; tick it again and they're back.
+- [ ] 2.5.5 `/trim dupes` lists the same; `/trim mute owned <addon>` and `/trim unmute owned <addon>` do what the tick box does.
+- [ ] 2.5.6 `/trim dump` after hovering an item shows each addon line's addon, e.g. `shown [Owned quantities, Altoholic]`.

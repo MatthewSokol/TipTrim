@@ -4,6 +4,15 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ## [Unreleased]
 
+### Added
+
+- A Duplicates tab: for each block, the addons seen adding lines to it, with a sample line; untick one to hide its lines in that block (three addons all listing your alts' bags, say). Also `/trim dupes`, `/trim mute` and `/trim unmute`; `/trim dump` names each line's addon.
+
+### Fixed
+
+- Errors on mob and player tooltips under the cursor: values the game keeps secret are never compared, and a tooltip with a secret name is left as the game drew it.
+- Comparison tooltips rebuilt while the main tooltip was being tidied waited a frame, which could flicker.
+
 ## [0.1.0] - 2026-11-29
 
 The first release, a beta.

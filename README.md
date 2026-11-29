@@ -23,6 +23,8 @@ own clean item tooltip, and puts everything your addons add one key press away.
   hide it for good.
 - **Blocks of your own.** Make a block, give it a few words, and the lines containing them move into it.
   Built-in blocks take extra words too.
+- **Duplicates, your call.** The Duplicates tab shows which addons add lines to each block; untick one to hide
+  its lines there (three addons all listing your alts' bags, say).
 - **No more repeats.** Among the lines you show, a line two addons both add, or a second vendor price or
   item ID worded differently, shows once.
 - **No wasted space.** Hidden lines leave no gaps, blank spacer lines are merged, and icons or dividers that
@@ -93,6 +95,8 @@ show more. Every key starts linked, so either side shows the blocks of both:
   with their own icons, and the blocks their lines go to.
 - `/trim advice`: suggestions for other addons' settings, such as MobInfo2's "use the Game-Tooltip" (TipTrim
   offers it at login once; "Don't ask again" stops that).
+- `/trim dupes`: which addons add lines to each block; `/trim mute <block> <addon>` hides one addon's lines in a
+  block (`/trim unmute` shows them again).
 - `/trim dump`: lists every line of the last item tooltip, its block and what happened to it, in chat.
 - `/trim hint off`: no grey key hint beside the item's name.
 
