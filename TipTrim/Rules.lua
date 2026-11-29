@@ -366,6 +366,15 @@ function ns.DeleteBlock(id)
     return false
 end
 
+-- Hide (or show again) one addon's lines in one block (the Duplicates tab, /trim mute).
+function ns.SetMuted(block, addon, muted)
+    local db = ns.DB()
+    db.muted[block] = db.muted[block] or {}
+    db.muted[block][addon] = muted and true or nil
+    if not next(db.muted[block]) then db.muted[block] = nil end
+    ns.Changed()
+end
+
 -- Every block back where it starts, and the keys linked as they start. Your words and blocks stay.
 function ns.ResetLayout()
     local db = ns.DB()

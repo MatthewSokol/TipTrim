@@ -145,9 +145,11 @@ local function Fade(tip, s)
     for _, r in ipairs(inner) do Try(r) end
 end
 
-local function Reset(tip)
+-- keepOwners: the post call (OnItem) resets after other addons' post calls added their lines; who added them stays.
+local function Reset(tip, keepOwners)
     local s = state[tip]
     if not s then return end
+    if keepOwners ~= true then wipe(s.owner) end
     Unlink(s)
     Unfade(s)
     for i in pairs(s.hidden) do Unflatten(tip, i) end -- the lines get reused for the next tooltip
@@ -237,7 +239,7 @@ local function Classify(tip, s)
         local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
         local lt = L and L:IsShown() and L:GetText() or nil
         local rt = R and R:IsShown() and R:GetText() or nil
-        local e = { i = i, text = "" }
+        local e = { i = i, text = "", owner = s.owner[i] }
         if Readable(lt) and Readable(rt) then
             local opens, weak
             e.group, e.kind, e.text, opens, weak = ns.Classify(lt, rt)
@@ -284,10 +286,27 @@ end
 
 -- Hide each block whose key isn't held. A blank line belongs to no block, except inside a block that lays
 -- itself out.
-local function Gate(list)
+-- An addon you unticked for a block (the Duplicates tab) has its lines in that block hidden whatever key is held.
+local function Gate(list, db)
     for _, e in ipairs(list) do
-        if not e.game and e.group ~= "game" and (e.region or not e.blank) and not ns.BlockOpen(e.group) then
-            e.why = e.group
+        if not e.game and e.group ~= "game" and (e.region or not e.blank) then
+            local muted = e.owner and not e.region and db.muted[e.group]
+            if muted and muted[e.owner] then
+                e.why = "muted"
+            elseif not ns.BlockOpen(e.group) then
+                e.why = e.group
+            end
+        end
+    end
+end
+
+-- Which addons add lines to which block, for the Duplicates tab: one sample line each, kept in the settings.
+local function Learn(list, db)
+    for _, e in ipairs(list) do
+        if e.owner and e.group and e.group ~= "game" and not e.game and not e.blank and not e.locked then
+            local seen = db.seen[e.group]
+            if not seen then seen = {}; db.seen[e.group] = seen end
+            if not seen[e.owner] then seen[e.owner] = { sample = e.text:sub(1, 80) } end
         end
     end
 end
@@ -393,7 +412,8 @@ end
 -- What /trim dump says about a line.
 local function Tag(e)
     if e.game then return "game" end
-    local block = e.group and ns.BlockLabel(e.group) or "?"
+    local block = (e.group and ns.BlockLabel(e.group) or "?") .. (e.owner and (", " .. e.owner) or "")
+    if e.why == "muted" then return "hidden: unticked [" .. block .. "]" end
     local side = e.right and " (right side)" or ""
     if e.why == "blank" or e.why == "heading" then return "hidden: " .. e.why end
     if e.why == "repeat" then return "hidden: repeat [" .. block .. "]" .. side end
@@ -438,7 +458,8 @@ local function Pass(tip, s, db)
     local first = FS(tip, "Left", 1)
     if first and not Readable(first:GetText()) then return 0 end -- secret (a unit in combat): left as the game drew it
     local list = Classify(tip, s)
-    Gate(list)
+    Gate(list, db)
+    Learn(list, db)
     if db.dedupe then Dedupe(list, s) end
     HideOrphanHeaders(list)
     if db.blanks then MergeBlanks(list) end
@@ -513,7 +534,7 @@ local function OnItem(tip, data)
     local s = state[tip]
     if not s then return end
     local drawn, drawnRight, drawnSell = s.drawn, s.drawnRight, s.drawnSell
-    Reset(tip) -- the tooltip was cleared and refilled: what we hid before is gone
+    Reset(tip, true) -- the tooltip was cleared and refilled: what we hid before is gone
     s.item = true
     local lines = data and data.lines
     if drawn then -- counted as the game drew them (OnDataLine)
@@ -570,12 +591,37 @@ local function Later(tip)
     end)
 end
 
-local function Track(tip)
-    state[tip] = { hidden = {}, right = {}, faded = {}, moved = {}, gen = 0 }
-    hooksecurefunc(tip, "Show", ns.Tidy)
-    for _, method in ipairs({ "AddLine", "AddDoubleLine", "AppendText" }) do
-        if tip[method] then hooksecurefunc(tip, method, Later) end
+-- Which addon added a line: the first frame on the call stack in an addon folder other than TipTrim's and the
+-- game's own (Blizzard_*). A library's frame (a Libs folder) counts only when no addon calls it: LibExtraTip in
+-- Auctioneer's folder adds Enchantrix's lines, and those are Enchantrix's.
+local function Caller()
+    local stack = debugstack and debugstack(2, 20, 0)
+    if type(stack) ~= "string" then return nil end
+    local host
+    for folder, rest in stack:gmatch('AddOns[/\\]([^/\\%]"]+)[/\\]([^:%]"\n]*)') do
+        if folder ~= "TipTrim" and not folder:find("^Blizzard_") then
+            if rest:lower():find("libs?[/\\]") then host = host or folder else return folder end
+        end
     end
+    return host
+end
+
+local function Added(tip)
+    local s = state[tip]
+    if s and not s.busy then
+        local n = tip:NumLines()
+        if not s.drawn or n > s.drawn then s.owner[n] = Caller() end
+    end
+    Later(tip)
+end
+
+local function Track(tip)
+    state[tip] = { hidden = {}, right = {}, faded = {}, moved = {}, owner = {}, gen = 0 }
+    hooksecurefunc(tip, "Show", ns.Tidy)
+    for _, method in ipairs({ "AddLine", "AddDoubleLine" }) do
+        if tip[method] then hooksecurefunc(tip, method, Added) end
+    end
+    if tip.AppendText then hooksecurefunc(tip, "AppendText", Later) end
     if tip:HasScript("OnTooltipCleared") then tip:HookScript("OnTooltipCleared", Reset) end
     tip:HookScript("OnHide", OnHide)
     tip:HookScript("OnShow", OnShow)

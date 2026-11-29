@@ -27,6 +27,8 @@ ns.DEFAULTS = {
     words = {},     -- block id -> { your own words, lowercase }, checked before TipTrim's own words
     custom = {},    -- your own blocks, in the order made: { id = "notes", label = "Notes", slot = "never" }
     ignoredAdvice = {}, -- advice id -> true: "Don't ask again" on a suggestion about another addon's settings
+    muted = {},     -- block id -> { addon folder = true }: that addon's lines in that block are never shown
+    seen = {},      -- block id -> { addon folder = { sample = "a line" } }: who adds lines where (Duplicates tab)
 }
 
 function ns.Print(msg) print("|cff33ff99TipTrim|r: " .. msg) end
