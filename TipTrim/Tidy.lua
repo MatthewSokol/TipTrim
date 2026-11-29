@@ -87,12 +87,19 @@ local function Relink(tip, s)
         local L = FS(tip, "Left", i)
         if L and not s.hidden[i] then
             local prev = FS(tip, "Left", i - 1)
-            if last and prev ~= last and L:GetNumPoints() == 1 then
-                local point, rel, relPoint, x, y = L:GetPoint(1)
-                if rel == prev then
-                    s.moved[L] = { { point, rel, relPoint, x, y } }
+            if last and prev ~= last then
+                -- Lines here hang from two points: TOP from the line above's BOTTOM, and LEFT from the tooltip.
+                local points, hit = {}, false
+                for p = 1, L:GetNumPoints() do
+                    points[p] = { L:GetPoint(p) }
+                    if points[p][2] == prev then hit = true end
+                end
+                if hit then
+                    s.moved[L] = points
                     L:ClearAllPoints()
-                    L:SetPoint(point, last, relPoint, x, y)
+                    for _, pt in ipairs(points) do
+                        L:SetPoint(pt[1], pt[2] == prev and last or pt[2], pt[3], pt[4], pt[5])
+                    end
                 end
             end
             last = L
