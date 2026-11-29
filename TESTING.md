@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **1 change, 14 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **1 change, 15 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -31,3 +31,4 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 - [ ] 2.1.11 `/trim off` shows the full tooltips again; `/trim on` tidies them. The key binding (Key Bindings > AddOns > TipTrim) does the same.
 - [ ] 2.1.12 `/trim settings` and `/trim options` open the window; each dropdown option has a tooltip, and changing "Prices" to "Hold Ctrl" takes effect on the next hover.
 - [ ] 2.1.13 Settings survive `/reload`.
+- [ ] 2.1.14 Hidden lines leave no gaps, no icon floats where a hidden line was, and the tooltip edge holds still while you hover a bag item for 10 seconds.
