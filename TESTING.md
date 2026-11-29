@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **2 changes, 28 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **2 changes, 29 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -48,3 +48,4 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 - [ ] 2.2.11 Hover a bag item 10 seconds with no key, then hold Right Alt: the edge holds still both ways, and ItemTree's divider appears only with its block.
 - [ ] 2.2.12 Settings from before this change come over: after the update the hint is off and the blocks start where the README's table says (`/trim blocks`).
 - [ ] 2.2.13 From chat: `/trim move vendor rctrl`, `/trim link alt on`, `/trim words owned bags`, `/trim reset` each work, and an open settings window follows.
+- [ ] 2.2.14 Click an item link in chat to pin its tooltip, then press Alt+Z twice: the pinned tooltip comes back trimmed, with no gaps.
