@@ -52,7 +52,7 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 
 ### 2.3 Supported addons, icon, /trim opens the window (#10)
 
-- [ ] 2.3.1 `/trim settings`, Supported addons tab: the window's body switches to a list of each addon with its own icon; loaded ones are green with a check, turned-off ones say so, missing ones are grey with a grey dot. Each names the blocks its lines go to.
+- [ ] 2.3.1 `/trim settings`, Supported addons tab: the window keeps its size and its body switches to a scrolling list of each addon with its own icon; loaded ones are green with a check, turned-off ones say so, missing ones are grey with a grey dot. Each names the blocks its lines go to.
 - [ ] 2.3.2 `/trim addons` prints the same list in chat.
 - [ ] 2.3.3 After a full game restart, TipTrim's icon (the scissors and tooltip) shows in the AddOn list, and beside the title of the settings window and the block editor.
 - [ ] 2.3.4 `/trim` alone opens the settings window on the tab you left it on; `/trim help` lists the commands.

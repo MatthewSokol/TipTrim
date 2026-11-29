@@ -459,9 +459,9 @@ local function Build()
 end
 
 table.insert(ns.listeners, function()
-    if frame and frame:IsShown() and currentTab == 1 then
+    if frame and frame:IsShown() then
         Refresh()
-        Render()
+        Render() -- also behind the other tab: the window keeps the Layout height
     end
 end)
 
@@ -718,11 +718,19 @@ local function SupportedPage(f)
     note:SetJustifyH("LEFT")
     note:SetText("TipTrim sorts lines by their words, so it works with any addon. These are the ones its words were "
         .. "written for, and the blocks their lines go to; what no rule knows goes to Other lines. Also /trim addons.")
-    p.list = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    p.list:SetPoint("TOPLEFT", PAD, -80)
-    p.list:SetWidth(W - 2 * PAD)
+    -- The list scrolls inside the window, which keeps the Layout tab's size.
+    local scroll = CreateFrame("ScrollFrame", "TipTrimSupportedScroll", p, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", PAD, -80)
+    scroll:SetPoint("BOTTOMRIGHT", -PAD - 24, 16)
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(W - 2 * PAD - 28, 1)
+    scroll:SetScrollChild(content)
+    p.list = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    p.list:SetPoint("TOPLEFT", 0, 0)
+    p.list:SetWidth(W - 2 * PAD - 28)
     p.list:SetJustifyH("LEFT")
     p.list:SetSpacing(4)
+    p.content, p.scroll = content, scroll
     p:Hide()
     return p
 end
@@ -735,10 +743,13 @@ function ns.ShowTab(i)
     if PanelTemplates_SetTab then pcall(PanelTemplates_SetTab, f, i) end
     if i == 2 then
         f.supported = f.supported or SupportedPage(f)
+        Render() -- the window keeps the Layout tab's height
         f.page:Hide()
-        f.supported.list:SetText(table.concat(ns.SupportedLines(), "\n"))
-        f.supported:Show()
-        f:SetHeight(80 + f.supported.list:GetStringHeight() + 20)
+        local p = f.supported
+        p.list:SetText(table.concat(ns.SupportedLines(), "\n"))
+        p.content:SetHeight(p.list:GetStringHeight() + 4)
+        p.scroll:SetVerticalScroll(0)
+        p:Show()
     else
         if f.supported then f.supported:Hide() end
         f.page:Show()
