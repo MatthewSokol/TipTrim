@@ -19,10 +19,37 @@ end
 
 local function FS(tip, side, i) return _G[tip:GetName() .. "Text" .. side .. i] end
 
+-- On this client a hidden font string keeps its height, so each tooltip line below it stays where it was and
+-- a gap is left. A hidden line is therefore also squeezed to (almost) no height; SetHeight(0) gives it back
+-- its normal, text-sized height. Icons an addon attached to a hidden line (tip:AddTexture) are hidden with it.
+local FLAT = 0.001
+
+local function Textures(tip, L)
+    local list, name = {}, tip:GetName()
+    for k = 1, 30 do
+        local t = _G[name .. "Texture" .. k]
+        if not t then break end
+        if t:IsShown() then
+            for p = 1, t:GetNumPoints() do
+                if select(2, t:GetPoint(p)) == L then list[#list + 1] = t; break end
+            end
+        end
+    end
+    return list
+end
+
+local function Unflatten(tip, i)
+    local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
+    if L then L:SetHeight(0) end
+    if R then R:SetHeight(0) end
+end
+
 local function Reset(tip)
     local s = state[tip]
     if not s then return end
-    s.item, s.protected, s.sellPrice, s.hint = nil, nil, nil, nil
+    for i in pairs(s.hidden) do Unflatten(tip, i) end -- the lines get reused for the next tooltip
+    for i in pairs(s.dead) do Unflatten(tip, i) end
+    s.item, s.protected, s.sellPrice, s.hint, s.lastN, s.passes = nil, nil, nil, nil, nil, nil
     s.gen = (s.gen or 0) + 1
     wipe(s.hidden)
     wipe(s.dead)
@@ -32,17 +59,26 @@ end
 local function Restore(tip, s)
     for i, saved in pairs(s.hidden) do
         local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
+        Unflatten(tip, i)
         if L then L:SetText(saved[1]); if saved[2] then L:Show() end end
         if R then R:SetText(saved[3]); if saved[4] then R:Show() end end
+        for _, t in ipairs(saved[5]) do t:Show() end
     end
     wipe(s.hidden)
 end
 
+local function Flatten(tip, i)
+    local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
+    if L then L:SetText(""); L:Hide(); L:SetHeight(FLAT) end
+    if R then R:SetText(""); R:Hide(); R:SetHeight(FLAT) end
+end
+
 local function HideLine(tip, s, i)
     local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
-    s.hidden[i] = { L and L:GetText(), L and L:IsShown(), R and R:GetText(), R and R:IsShown() }
-    if L then L:SetText(""); L:Hide() end
-    if R then R:SetText(""); R:Hide() end
+    local textures = L and Textures(tip, L) or {}
+    s.hidden[i] = { L and L:GetText(), L and L:IsShown(), R and R:GetText(), R and R:IsShown(), textures }
+    for _, t in ipairs(textures) do t:Hide() end
+    Flatten(tip, i)
 end
 
 -- Read and classify the lines after the protected ones. Returns a list of entries in line order.
@@ -60,6 +96,7 @@ local function Classify(tip, s, db)
         end
     end
     local list = {}
+    local section -- a heading such as "Can be made by" puts the unsorted lines under it in its group
     for i = (s.protected or 1) + 1, n do
         if i ~= s.hint and not s.dead[i] then
             local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
@@ -67,8 +104,14 @@ local function Classify(tip, s, db)
             local rt = R and R:IsShown() and R:GetText() or nil
             local e = { i = i, text = "" }
             if Readable(lt) and Readable(rt) then
-                e.group, e.kind, e.text = ns.Classify(lt, rt)
+                local opens
+                e.group, e.kind, e.text, opens = ns.Classify(lt, rt)
                 e.blank, e.hasRight = e.text == "", rt ~= nil and rt ~= ""
+                if e.blank then section = nil
+                elseif opens then section = e.group
+                elseif not e.group and section then e.group = section
+                elseif e.group ~= section then section = nil
+                end
                 if not e.blank and e.group ~= "keep" then
                     if db.dedupe and (seenText[e.text] or (e.kind and ns.SINGLE[e.kind] and seenKind[e.kind])) then
                         e.why = "repeat"
@@ -154,7 +197,8 @@ local function Remember(tip, s, list)
         end
         lines[i] = { ns.Plain(text), tag or "?" }
     end
-    ns.last = { lines = lines, protected = s.protected }
+    ns.last = { lines = lines, protected = s.protected, passes = s.passes }
+    ns.DB().lastDump = ns.last -- saved at logout or /reload, so it can be read from disk while tuning the rules
 end
 
 function ns.Tidy(tip)
@@ -176,8 +220,7 @@ function ns.Tidy(tip)
         end
         local hint = db.hint and HintText(db, gated)
         if s.hint and s.hint ~= tip:NumLines() then -- an addon added lines after the hint: move it to the end
-            local L = FS(tip, "Left", s.hint)
-            if L then L:SetText(""); L:Hide() end
+            Flatten(tip, s.hint)
             s.dead[s.hint], s.hint = true, nil
         end
         if hint and not s.hint then
@@ -185,17 +228,21 @@ function ns.Tidy(tip)
             s.hint = tip:NumLines()
         elseif s.hint then
             local L = FS(tip, "Left", s.hint)
-            if L then
-                if hint then L:SetText(hint); L:SetTextColor(0.5, 0.5, 0.5); L:Show() else L:SetText(""); L:Hide() end
+            if L and hint then
+                Unflatten(tip, s.hint)
+                L:SetText(hint); L:SetTextColor(0.5, 0.5, 0.5); L:Show()
+            else
+                Flatten(tip, s.hint)
             end
         end
+        s.passes = (s.passes or 0) + 1
         Remember(tip, s, list)
         ns.Log("verbose", ("tidied %s: %d line(s) hidden"):format(tip:GetName(), hiddenCount))
     elseif s.hint then
-        local L = FS(tip, "Left", s.hint)
-        if L then L:SetText(""); L:Hide() end
+        Flatten(tip, s.hint)
     end
     tip:Show() -- resize to the lines still shown
+    s.lastN = tip:NumLines()
     busy = false
 end
 
@@ -224,8 +271,12 @@ local function OnItem(tip, data)
     else
         s.protected = s.protected or 1
     end
+    -- Catch addons that add lines after the tooltip was shown, without redoing a pass that would change nothing
+    -- (redoing it on every refresh made the tooltip's edge flicker).
     local gen = s.gen
-    C_Timer.After(0, function() if s.gen == gen then ns.Tidy(tip) end end)
+    C_Timer.After(0, function()
+        if s.gen == gen and tip:NumLines() ~= s.lastN then ns.Tidy(tip) end
+    end)
 end
 
 local function Track(tip)

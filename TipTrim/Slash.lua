@@ -26,7 +26,8 @@ end
 local function Dump()
     local last = ns.last
     if not last then Print("no item tooltip tidied yet: hover an item, then type /trim dump."); return end
-    Print(("last item tooltip, %d line(s) (the first %d are the game's own):"):format(#last.lines, last.protected or 1))
+    Print(("last item tooltip, %d line(s) (the first %d are the game's own), tidied %d time(s):"):format(
+        #last.lines, last.protected or 1, last.passes or 0))
     for i, l in ipairs(last.lines) do
         print(("  %d. |cff888888%s|r  %s"):format(i, l[2], Esc(l[1])))
     end
