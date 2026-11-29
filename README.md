@@ -1,5 +1,7 @@
 # TipTrim: Cleaner Tooltips
 
+![TipTrim](docs/logo.png)
+
 Run a few addons and every item tooltip turns into a wall of text: three vendor prices, four auction values,
 a count for every alt, item IDs, drop sources and blank lines in between. TipTrim gives you back the game's
 own clean item tooltip, and puts everything your addons add one key press away.
@@ -44,7 +46,7 @@ show more. Every key starts linked, so either side shows the blocks of both:
 | Alt | Quest status, Sources, Collection, ItemTree summary, Other lines |
 | Shift | Auction prices, Vendor prices, Professions, Recipe known by, Crafting cost, Disenchanting |
 
-- `/trim settings` (or `/trim options`) opens the settings window. Drag a block to another key; hover a
+- `/trim` (or `/trim settings`, `/trim options`) opens the settings window; `/trim help` lists the commands. Drag a block to another key; hover a
   block to see which keys show it; right-click a block to move it, edit its words, or delete your own.
 - `/trim blocks` lists which block is on which key. `/trim move <block> <key>` moves one (keys: `lctrl`,
   `rctrl`, `lalt`, `ralt`, `lshift`, `rshift`, `always`, `never`).
@@ -54,7 +56,7 @@ show more. Every key starts linked, so either side shows the blocks of both:
 - `/trim reset` puts every block back where it starts, with every key linked.
 - `/trim on` / `/trim off`: trim tooltips or leave them alone. There's also a key binding under
   Key Bindings > AddOns > TipTrim.
-- `/trim addons`, or Supported addons in the settings window: the addons TipTrim's words were written for,
+- `/trim addons`, or the Supported addons tab in the settings window: the addons TipTrim's words were written for,
   with their own icons, and the blocks their lines go to.
 - `/trim dump`: lists every line of the last item tooltip, its block and what happened to it, in chat.
 - `/trim hint off`: no grey key hint beside the item's name.

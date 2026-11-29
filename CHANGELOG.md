@@ -6,7 +6,12 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ### Added
 
-- Supported addons (`/trim addons`, or the settings window's button): the addons TipTrim's words were written for, with their own icons, whether each is loaded, and the blocks their lines go to.
+- Supported addons (`/trim addons`, or the settings window's Supported addons tab): the addons TipTrim's words were written for, with their own icons, whether each is loaded, and the blocks their lines go to.
+- TipTrim's own icon, in the AddOn list and on its windows.
+
+### Changed
+
+- `/trim` alone opens the settings window; `/trim help` lists the commands.
 
 ## [0.1.0] - 2026-11-29
 

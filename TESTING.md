@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **3 changes, 31 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **3 changes, 33 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -50,7 +50,9 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 - [ ] 2.2.13 From chat: `/trim move vendor rctrl`, `/trim link alt on`, `/trim words owned bags`, `/trim reset` each work, and an open settings window follows.
 - [ ] 2.2.14 Click an item link in chat to pin its tooltip, then press Alt+Z twice: the pinned tooltip comes back trimmed, with no gaps.
 
-### 2.3 Supported addons (#10)
+### 2.3 Supported addons, icon, /trim opens the window (#10)
 
-- [ ] 2.3.1 `/trim settings`, Supported addons: a panel beside the window lists each addon with its own icon; loaded ones are green with a check, turned-off ones say so, missing ones are grey with a grey dot. Each names the blocks its lines go to.
+- [ ] 2.3.1 `/trim settings`, Supported addons tab: the window's body switches to a list of each addon with its own icon; loaded ones are green with a check, turned-off ones say so, missing ones are grey with a grey dot. Each names the blocks its lines go to.
 - [ ] 2.3.2 `/trim addons` prints the same list in chat.
+- [ ] 2.3.3 After a full game restart, TipTrim's icon (the scissors and tooltip) shows in the AddOn list, and beside the title of the settings window and the block editor.
+- [ ] 2.3.4 `/trim` alone opens the settings window on the tab you left it on; `/trim help` lists the commands.
