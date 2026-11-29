@@ -457,13 +457,17 @@ StaticPopupDialogs.TIPTRIM_DELETE_BLOCK = {
     end,
     timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
 }
-local function ConfirmDelete(b) StaticPopup_Show("TIPTRIM_DELETE_BLOCK", b.label, nil, b.id) end
+local function ConfirmDelete(b)
+    local popup = StaticPopup_Show("TIPTRIM_DELETE_BLOCK", b.label, nil, b.id)
+    if popup and popup.Raise then popup:Raise() end -- above the editor, which shares its strata
+end
 
 local function BuildEditor()
     local e = CreateFrame("Frame", "TipTrimBlockEditor", UIParent, "BackdropTemplate")
     e:SetSize(360, 320)
     e:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
-    e:SetFrameStrata("FULLSCREEN_DIALOG")
+    e:SetFrameStrata("DIALOG")
+    e:SetToplevel(true)
     e:SetMovable(true)
     e:EnableMouse(true)
     e:RegisterForDrag("LeftButton")
@@ -514,6 +518,7 @@ local function BuildEditor()
     e.words:SetFontObject(ChatFontNormal)
     e.words:SetWidth(290)
     e.words:SetAutoFocus(false)
+    e.words.cursorOffset, e.words.cursorHeight = 0, 0
     e.words:SetScript("OnEscapePressed", e.words.ClearFocus)
     if ScrollingEdit_OnCursorChanged and ScrollingEdit_OnTextChanged and ScrollingEdit_OnUpdate then -- keep the cursor in view
         e.words:SetScript("OnCursorChanged", ScrollingEdit_OnCursorChanged)
@@ -536,12 +541,15 @@ local function BuildEditor()
         local id = e.id
         local words = ns.ParseWords(e.words:GetText())
         local b = id and ns.BlockById(id)
+        local name = e.name:GetText():match("^%s*(.-)%s*$")
+        if id and not b then ns.Print("that block was deleted meanwhile; nothing saved."); e:Hide(); return end
+        if (not b or b.custom) and name == "" then ns.Print("a block needs a name."); return end
         if not b then
-            local made, err = ns.NewBlock(e.name:GetText())
+            local made, err = ns.NewBlock(name)
             if not made then ns.Print(err .. "."); return end
             id = made
-        elseif b.custom and e.name:GetText() ~= b.label then
-            ns.RenameBlock(id, e.name:GetText())
+        elseif b.custom and name ~= b.label then
+            ns.RenameBlock(id, name)
         end
         ns.SetWords(id, words)
         e:Hide()
@@ -566,6 +574,7 @@ function ns.OpenBlockEditor(id)
     if b and b.custom then editor.delete:Show() else editor.delete:Hide() end
     editor.words:SetText(table.concat(b and ns.DB().words[b.id] or {}, "\n"))
     editor:Show()
+    editor:Raise()
     if b then editor.words:SetFocus() else editor.name:SetFocus() end
 end
 
