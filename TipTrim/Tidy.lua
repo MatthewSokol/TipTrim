@@ -21,9 +21,8 @@ local function FS(tip, side, i) return _G[tip:GetName() .. "Text" .. side .. i] 
 
 -- On this client a hidden font string keeps its height, so each tooltip line below it stays where it was and
 -- a gap is left. The client sizes each line from its font when the tooltip shows (SetHeight doesn't stick), so
--- a hidden line gets a 1-pixel font, and its anchor is moved up by the line spacing so the gap above it closes
--- too. Both are put back when the line is restored or the tooltip clears: the client keeps a font string's
--- font and anchor for every later tooltip. Icons an addon attached to a hidden line (tip:AddTexture) are
+-- a hidden line also gets a 1-pixel font (Relink closes the gap it leaves). The font is put back when the
+-- line is restored or the tooltip clears: the client keeps a font string's font for every later tooltip. Icons an addon attached to a hidden line (tip:AddTexture) are
 -- hidden with it.
 local TINY = 1
 local squeezed = {} -- font string -> { font, size, flags, points } as it was before the first squeeze
@@ -51,12 +50,6 @@ local function Squeeze(fs, isLeft)
     local set_ok, set = pcall(fs.SetFont, fs, font, TINY, flags)
     if not set_ok or set == false then return end
     squeezed[fs] = saved
-    -- The left text hangs below the line above it by a few pixels of spacing: pull it up by that much.
-    local p = saved[4][1]
-    if isLeft and #saved[4] == 1 and p and p[2] and tonumber(p[5]) and p[5] < 0 then
-        fs:ClearAllPoints()
-        fs:SetPoint(p[1], p[2], p[3], p[4], 0)
-    end
 end
 
 local function Unsqueeze(fs)
@@ -75,9 +68,42 @@ local function Unflatten(tip, i)
     Unsqueeze(FS(tip, "Right", i))
 end
 
+-- The box is sized from the lines still shown, but each line is drawn below the one before it, hidden or not,
+-- so a run of hidden lines still pushes everything under it down. The first shown line after a run is
+-- therefore anchored straight to the last shown line above it (same offsets), and put back afterwards.
+local function Unlink(s)
+    if not s.moved then return end
+    for fs, points in pairs(s.moved) do
+        fs:ClearAllPoints()
+        for _, p in ipairs(points) do fs:SetPoint(unpack(p)) end
+    end
+    wipe(s.moved)
+end
+
+local function Relink(tip, s)
+    s.moved = s.moved or {}
+    local last -- the last shown left text
+    for i = 1, tip:NumLines() do
+        local L = FS(tip, "Left", i)
+        if L and not s.hidden[i] then
+            local prev = FS(tip, "Left", i - 1)
+            if last and prev ~= last and L:GetNumPoints() == 1 then
+                local point, rel, relPoint, x, y = L:GetPoint(1)
+                if rel == prev then
+                    s.moved[L] = { { point, rel, relPoint, x, y } }
+                    L:ClearAllPoints()
+                    L:SetPoint(point, last, relPoint, x, y)
+                end
+            end
+            last = L
+        end
+    end
+end
+
 local function Reset(tip)
     local s = state[tip]
     if not s then return end
+    Unlink(s)
     for i in pairs(s.hidden) do Unflatten(tip, i) end -- the lines get reused for the next tooltip
     for i in pairs(s.dead) do Unflatten(tip, i) end
     s.item, s.protected, s.sellPrice, s.hint, s.lastN, s.passes = nil, nil, nil, nil, nil, nil
@@ -88,6 +114,7 @@ end
 
 -- Put back every line hidden on the last pass.
 local function Restore(tip, s)
+    Unlink(s)
     for i, saved in pairs(s.hidden) do
         local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
         Unflatten(tip, i)
@@ -285,6 +312,7 @@ function ns.Tidy(tip)
                 if ns.GROUP_LABEL[e.why] then gated[e.why] = true end
             end
         end
+        Relink(tip, s)
         SetHint(tip, s, db.hint and HintText(db, gated))
         s.passes = (s.passes or 0) + 1
         Remember(tip, s, list)
