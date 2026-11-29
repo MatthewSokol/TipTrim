@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **4 changes, 39 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **4 changes, 40 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -65,3 +65,4 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 - [ ] 2.4.4 With MobInfo2 on its default (its own window), about 8 seconds after login TipTrim offers to switch MobInfo2 to the Game-Tooltip. Switch it: the mob tooltip keeps its basic lines and quest progress, and MobInfo2's kills, XP, loot and drops wait for Alt.
 - [ ] 2.4.5 "Don't ask again" stops the login offer (after `/reload` too); `/trim advice` still shows it, and the Supported addons tab notes it under MobInfo2.
 - [ ] 2.4.6 `/trim help` lists `/trim advice`; with nothing to suggest, `/trim advice` says so.
+- [ ] 2.4.7 With MobInfo2 on the Game-Tooltip, hover a mob for a few seconds with no key: its kills, XP, loot and drop rows never appear; hold Alt and they do.

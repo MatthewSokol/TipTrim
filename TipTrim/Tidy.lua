@@ -149,6 +149,7 @@ local function Reset(tip)
     for i in pairs(s.hidden) do Unflatten(tip, i) end -- the lines get reused for the next tooltip
     s.item, s.protected, s.sellPrice, s.gameRight, s.hint, s.lastN, s.passes = nil, nil, nil, nil, nil, nil, nil
     s.drawn, s.drawnRight, s.drawnSell, s.again, s.restored = nil, nil, nil, nil, nil
+    s.later = nil
     s.gen = s.gen + 1
     wipe(s.hidden)
     wipe(s.right)
@@ -570,9 +571,25 @@ local function OnShow(tip)
     end
 end
 
+-- Lines added to a tooltip already tidied (MobInfo2 adds its rows from the tooltip's per-frame update, then
+-- calls AppendText rather than Show): tidy again on the next frame, once however many lines came.
+local function Later(tip)
+    local s = state[tip]
+    if not s or not s.item or s.later or busy then return end
+    s.later = true
+    local gen = s.gen
+    C_Timer.After(0, function()
+        s.later = nil
+        if s.gen == gen and tip:IsShown() then ns.Tidy(tip) end
+    end)
+end
+
 local function Track(tip)
     state[tip] = { hidden = {}, right = {}, faded = {}, moved = {}, gen = 0 }
     hooksecurefunc(tip, "Show", ns.Tidy)
+    for _, method in ipairs({ "AddLine", "AddDoubleLine", "AppendText" }) do
+        if tip[method] then hooksecurefunc(tip, method, Later) end
+    end
     if tip:HasScript("OnTooltipCleared") then tip:HookScript("OnTooltipCleared", Reset) end
     tip:HookScript("OnHide", OnHide)
     tip:HookScript("OnShow", OnShow)

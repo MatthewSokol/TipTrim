@@ -16,7 +16,7 @@ The first release, a beta.
 - Blocks of your own, and extra words for any block: lines containing the words join the block (`/trim new`, `/trim words`, or the settings window).
 - Repeated lines and extra blank lines are hidden; hidden lines leave no gaps, and icons or dividers hung from them go too.
 - Comparison tooltips are trimmed too; the game's stat-change lines always stay.
-- Mob tooltips: MobInfo2's stats and drop counts, threat and kill counts go to Mob info (Alt).
+- Mob tooltips: MobInfo2's stats and drop counts, threat and kill counts go to Mob info (Alt), also when they arrive after the tooltip shows.
 - Advice about other addons' settings: TipTrim offers to switch MobInfo2 to the game's tooltip, which its own window otherwise hides (Switch it, Not now, or Don't ask again; `/trim advice` shows it any time).
 - Supported addons (the settings window's tab, or `/trim addons`): the addons TipTrim's words were written for, with their own icons, whether each is loaded, and the blocks their lines go to.
 - TipTrim's own icon, in the AddOn list and on its windows.
