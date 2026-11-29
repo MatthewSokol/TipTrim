@@ -296,6 +296,7 @@ local function Box(slot)
     b.empty:SetText("Drop blocks here")
     b:EnableMouse(true)
     b:SetScript("OnEnter", function(self)
+        if dragging then return end -- no tooltip over the drop targets
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(ns.SLOT_LABEL[slot], 1, 1, 1)
         GameTooltip:AddLine(BOX_TIP[slot] or ("Hold " .. ns.SlotKeys(slot) .. " over an item to show these blocks."),
@@ -345,6 +346,11 @@ local function Build()
     f:Hide()
     tinsert(UISpecialFrames, "TipTrimOptionsFrame") -- Esc closes it
     f:SetScript("OnShow", function() Refresh(); Render() end)
+    f:SetScript("OnHide", function() -- closed mid-drag (Esc): drop the drag
+        dragging = nil
+        if ghost then ghost:Hide() end
+        for _, c in ipairs(chips) do c:SetAlpha(1) end
+    end)
 
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
