@@ -11,20 +11,20 @@
   "stages": {
     "setup": [],
     "check": [
-      "node \"{skills}/wow-mod-dev/scripts/check-brackets.js\" TooltipTidy"
+      "node \"{skills}/wow-mod-dev/scripts/check-brackets.js\" TipTrim"
     ],
     "test": [
-      "node tools/check-toc.js TooltipTidy"
+      "node tools/check-toc.js TipTrim"
     ],
     "tryout": [
-      "node \"{skills}/wow-mod-dev/scripts/install.js\" --flavor _forever_ TooltipTidy"
+      "node \"{skills}/wow-mod-dev/scripts/install.js\" --flavor _forever_ TipTrim"
     ],
     "verify": [
-      "node \"{skills}/wow-mod-dev/scripts/install.js\" --verify --flavor _forever_ TooltipTidy"
+      "node \"{skills}/wow-mod-dev/scripts/install.js\" --verify --flavor _forever_ TipTrim"
     ],
     "changeTests": [
-      "node \"{skills}/wow-mod-dev/scripts/check-brackets.js\" TooltipTidy",
-      "node tools/check-toc.js TooltipTidy"
+      "node \"{skills}/wow-mod-dev/scripts/check-brackets.js\" TipTrim",
+      "node tools/check-toc.js TipTrim"
     ],
     "package": [],
     "verifyPackage": []

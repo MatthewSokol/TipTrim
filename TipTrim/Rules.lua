@@ -1,6 +1,6 @@
 -- Rules: which group a tooltip line belongs to (prices, alts, sources, keep, or none), from its text alone.
--- Words are matched as whole words in the line's plain, lowercase text. /tidy dump shows how each line of the
--- last item tooltip was classified, and /tidy rule add teaches it new words.
+-- Words are matched as whole words in the line's plain, lowercase text. /trim dump shows how each line of the
+-- last item tooltip was classified, and /trim rule add teaches it new words.
 local _, ns = ...
 local lower, find, gsub = string.lower, string.find, string.gsub
 

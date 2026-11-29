@@ -1,4 +1,4 @@
--- The settings window (/tidy settings or /tidy options). Every control applies at once, and each one has a
+-- The settings window (/trim settings or /trim options). Every control applies at once, and each one has a
 -- slash command that does the same.
 local _, ns = ...
 
@@ -33,7 +33,7 @@ end
 local ddCount = 0
 local function Dropdown(parent, anchorTo, choices, get, set)
     ddCount = ddCount + 1
-    local dd = CreateFrame("Frame", "TooltipTidyDropDown" .. ddCount, parent, "UIDropDownMenuTemplate")
+    local dd = CreateFrame("Frame", "TipTrimDropDown" .. ddCount, parent, "UIDropDownMenuTemplate")
     dd:SetPoint("LEFT", anchorTo, "LEFT", 150, -2)
     UIDropDownMenu_SetWidth(dd, 120)
     local function LabelOf(v) for _, c in ipairs(choices) do if c[1] == v then return c[2] end end return "?" end
@@ -54,7 +54,7 @@ local function Dropdown(parent, anchorTo, choices, get, set)
 end
 
 local function Build()
-    local f = CreateFrame("Frame", "TooltipTidyOptionsFrame", UIParent, "BackdropTemplate")
+    local f = CreateFrame("Frame", "TipTrimOptionsFrame", UIParent, "BackdropTemplate")
     f:SetSize(380, 360)
     f:SetPoint("CENTER")
     f:SetFrameStrata("DIALOG")
@@ -73,14 +73,14 @@ local function Build()
     f:SetBackdropColor(0.05, 0.05, 0.05, 0.97)
     f:SetBackdropBorderColor(0.7, 0.7, 0.7, 1)
     f:Hide()
-    tinsert(UISpecialFrames, "TooltipTidyOptionsFrame") -- Esc closes it
+    tinsert(UISpecialFrames, "TipTrimOptionsFrame") -- Esc closes it
     f:SetScript("OnShow", Refresh)
 
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
     local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -14)
-    title:SetText("TooltipTidy")
+    title:SetText("TipTrim")
 
     local y = -44
     local function Label(text, tip)
@@ -109,16 +109,16 @@ local function Build()
         y = y - 26
     end
 
-    Check("Tidy item tooltips", "Off leaves every tooltip as the addons made it. Also /tidy on || off and a key binding.", "enabled")
-    Check("Hide repeated lines", "The same line twice, or a second vendor price or item ID worded differently. /tidy repeats on || off", "dedupe")
-    Check("Merge blank lines", "At most one blank line in a row, none at the end. /tidy blanks on || off", "blanks")
-    Check("Show the key hint", "A grey line at the bottom naming the keys that show the hidden groups. /tidy hint on || off", "hint")
+    Check("Trim item tooltips", "Off leaves every tooltip as the addons made it. Also /trim on || off and a key binding.", "enabled")
+    Check("Hide repeated lines", "The same line twice, or a second vendor price or item ID worded differently. /trim repeats on || off", "dedupe")
+    Check("Merge blank lines", "At most one blank line in a row, none at the end. /trim blanks on || off", "blanks")
+    Check("Show the key hint", "A grey line at the bottom naming the keys that show the hidden groups. /trim hint on || off", "hint")
 
     y = y - 10
     local choices = {}
     for _, m in ipairs(ns.MODES) do choices[#choices + 1] = { m, ns.MODE_LABEL[m], MODE_TIP[m] } end
     for _, g in ipairs(ns.GROUPS) do
-        local label = Label(ns.GROUP_LABEL[g], GROUP_TIP[g] .. " Also /tidy " .. g .. " <mode>.")
+        local label = Label(ns.GROUP_LABEL[g], GROUP_TIP[g] .. " Also /trim " .. g .. " <mode>.")
         Dropdown(f, label, choices, function() return ns.DB().modes[g] end, function(v)
             ns.DB().modes[g] = v
             ns.RefreshAll()
@@ -134,7 +134,7 @@ local function Build()
     if ns.IsDevBuild() or ns.ChatLevel() == "verbose" then
         logChoices[3] = { "verbose", "Verbose", "Also a line for every tooltip tidied (for developers)." }
     end
-    local logLabel = Label("Chat logging", "What TooltipTidy prints to chat. Also /tidy log off || basic || verbose.")
+    local logLabel = Label("Chat logging", "What TipTrim prints to chat. Also /trim log off || basic || verbose.")
     Dropdown(f, logLabel, logChoices, ns.ChatLevel, function(v) ns.SetChatLevel(v) end)
     y = y - 40
 
@@ -142,8 +142,8 @@ local function Build()
     dump:SetSize(200, 22)
     dump:SetPoint("TOPLEFT", 20, y)
     dump:SetText("Explain the last tooltip")
-    dump:SetScript("OnClick", function() SlashCmdList.TOOLTIPTIDY("dump") end)
-    Tip(dump, "Explain the last tooltip", "Lists in chat each line of the last item tooltip and what happened to it. Same as /tidy dump.")
+    dump:SetScript("OnClick", function() SlashCmdList.TIPTRIM("dump") end)
+    Tip(dump, "Explain the last tooltip", "Lists in chat each line of the last item tooltip and what happened to it. Same as /trim dump.")
     return f
 end
 

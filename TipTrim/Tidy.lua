@@ -1,13 +1,13 @@
 -- Tidy: after every addon has added its lines to an item tooltip, hide repeats, extra blank lines and the
 -- groups whose key isn't held, then resize the tooltip. Lines are hidden the way ElvUI hides tooltip lines
--- (empty text, font string hidden); TooltipTidy never replaces a tooltip method or a Blizzard function.
+-- (empty text, font string hidden); TipTrim never replaces a tooltip method or a Blizzard function.
 -- The lines the game itself put there (the tooltip data's own lines) are never touched.
 local _, ns = ...
 
 local TIPS = { "GameTooltip", "ItemRefTooltip" }
 local state = setmetatable({}, { __mode = "k" }) -- per tooltip: item, protected, hidden, hint, gen
 local busy = false
-ns.last = nil -- the last item tooltip tidied, for /tidy dump: { lines = { {text, tag}, ... } }
+ns.last = nil -- the last item tooltip tidied, for /trim dump: { lines = { {text, tag}, ... } }
 
 -- Secret values (combat-restricted text) can't be read or compared; such lines are left alone.
 local function Readable(v)

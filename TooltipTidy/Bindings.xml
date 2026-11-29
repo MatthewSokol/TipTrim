@@ -1,8 +1,0 @@
-<Bindings>
-    <Binding name="TOOLTIPTIDY_TOGGLE" header="TOOLTIPTIDY" category="ADDONS">
-        TooltipTidy_Toggle()
-    </Binding>
-    <Binding name="TOOLTIPTIDY_DUMP" category="ADDONS">
-        TooltipTidy_Dump()
-    </Binding>
-</Bindings>

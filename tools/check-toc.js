@@ -2,7 +2,7 @@
 // A file that isn't listed never loads, and the game says nothing about it.
 const fs = require("fs");
 const path = require("path");
-const dir = process.argv[2] || "TooltipTidy";
+const dir = process.argv[2] || "TipTrim";
 const tocs = fs.readdirSync(dir).filter((f) => f.endsWith(".toc"));
 let bad = 0;
 if (tocs.length === 0) { console.error(`no .toc in ${dir}`); process.exit(1); }

@@ -1,4 +1,4 @@
--- TooltipTidy: shared namespace, saved settings and chat logging. The features live in the files the
+-- TipTrim: shared namespace, saved settings and chat logging. The features live in the files the
 -- .toc lists after this one.
 local ADDON_NAME, ns = ...
 ns.ADDON_NAME = ADDON_NAME
@@ -19,9 +19,9 @@ ns.DEFAULTS = {
     rules = {},     -- your own rules: { group = "prices", text = "lowercase words" }
 }
 
-function ns.Print(msg) print("|cff33ff99TooltipTidy|r: " .. msg) end
+function ns.Print(msg) print("|cff33ff99TipTrim|r: " .. msg) end
 
--- Chat logging: off, basic or verbose (/tidy log, the settings dropdown). It limits logging only: replies to
+-- Chat logging: off, basic or verbose (/trim log, the settings dropdown). It limits logging only: replies to
 -- what you typed, warnings and errors always print through ns.Print. Only an explicit choice is saved, so the
 -- default follows the build: basic for a dev build (a git describe version, or the unfilled token), off for
 -- a release.
@@ -37,21 +37,21 @@ function ns.IsDevBuild(v)
         or v:find("^candidate/") ~= nil
 end
 function ns.ChatLevel()
-    local v = TooltipTidyDB and TooltipTidyDB.chatLog
+    local v = TipTrimDB and TipTrimDB.chatLog
     if LOG_LEVEL[v] then return v end
     return ns.IsDevBuild() and "basic" or "off"
 end
 -- level: "off" | "basic" | "verbose", or nil for the build's default. Returns false for an unknown level.
 function ns.SetChatLevel(level)
     if level ~= nil and not LOG_LEVEL[level] then return false end
-    TooltipTidyDB.chatLog = level
+    TipTrimDB.chatLog = level
     return true
 end
 function ns.Log(level, msg)
     if LOG_LEVEL[ns.ChatLevel()] >= LOG_LEVEL[level] then ns.Print(msg) end
 end
 
-function ns.DB() return TooltipTidyDB end
+function ns.DB() return TipTrimDB end
 
 -- Is a group's mode open right now (its key held, or "always")?
 function ns.ModeOpen(mode)
@@ -80,8 +80,8 @@ loader:RegisterEvent("ADDON_LOADED")
 loader:SetScript("OnEvent", function(self, _, name)
     if name ~= ADDON_NAME then return end
     self:UnregisterEvent("ADDON_LOADED")
-    TooltipTidyDB = TooltipTidyDB or {}
-    Merge(TooltipTidyDB, ns.DEFAULTS)
+    TipTrimDB = TipTrimDB or {}
+    Merge(TipTrimDB, ns.DEFAULTS)
     for _, fn in ipairs(ns.onLoad) do fn() end
-    ns.Log("basic", "loaded " .. ns.Version() .. ". Type /tidy for commands.")
+    ns.Log("basic", "loaded " .. ns.Version() .. ". Type /trim for commands.")
 end)

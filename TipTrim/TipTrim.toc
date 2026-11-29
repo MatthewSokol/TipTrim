@@ -1,11 +1,11 @@
 ## Interface: 16001
-## Title: TooltipTidy
+## Title: TipTrim
 ## Notes: Cleans up crowded item tooltips: removes repeated lines and hides prices, alt counts and sources until you hold Shift, Alt or Ctrl.
 ## Author: MatthewSokol
 ## Version: @project-version@
-## SavedVariables: TooltipTidyDB
+## SavedVariables: TipTrimDB
 ## IconTexture: Interface\Icons\INV_Misc_Note_01
-## X-Website: https://github.com/MatthewSokol/TooltipTidy
+## X-Website: https://github.com/MatthewSokol/TipTrim
 ## X-License: MIT
 
 Core.lua

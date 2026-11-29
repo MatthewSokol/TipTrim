@@ -1,9 +1,9 @@
-# For the CurseForge / Wago (BigWigs) packager. The addon lives in the TooltipTidy/ subfolder;
-# move-folders makes it the zip's single top-level TooltipTidy/ folder.
-package-as: TooltipTidy
+# For the CurseForge / Wago (BigWigs) packager. The addon lives in the TipTrim/ subfolder;
+# move-folders makes it the zip's single top-level TipTrim/ folder.
+package-as: TipTrim
 
 move-folders:
-  TooltipTidy/TooltipTidy: TooltipTidy
+  TipTrim/TipTrim: TipTrim
 
 ignore:
   - tools

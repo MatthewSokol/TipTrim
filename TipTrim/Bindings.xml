@@ -1,0 +1,8 @@
+<Bindings>
+    <Binding name="TIPTRIM_TOGGLE" header="TIPTRIM" category="ADDONS">
+        TipTrim_Toggle()
+    </Binding>
+    <Binding name="TIPTRIM_DUMP" category="ADDONS">
+        TipTrim_Dump()
+    </Binding>
+</Bindings>
