@@ -298,9 +298,11 @@ end
 -- Where each line ended up once the client laid the tooltip out: anchor, top, bottom, height. Saved with the
 -- dump, to see why a tooltip's box and its lines disagree.
 local function Round(v) return type(v) == "number" and math.floor(v * 10 + 0.5) / 10 or v end
-local function Geometry(tip, last)
-    if not tip:IsShown() or ns.last ~= last then return end
-    local geo = { tip = { Round(tip:GetTop()), Round(tip:GetBottom()), Round(tip:GetHeight()) }, lines = {} }
+local function Geometry(tip, s, gen, moved)
+    if not tip:IsShown() or s.gen ~= gen then return end
+    local name = FS(tip, "Left", 1)
+    local geo = { item = name and Readable(name:GetText()) and ns.Plain(name:GetText()) or "?", moved = moved,
+        tip = { Round(tip:GetTop()), Round(tip:GetBottom()), Round(tip:GetHeight()) }, lines = {} }
     for i = 1, tip:NumLines() do
         local L = FS(tip, "Left", i)
         if L then
@@ -314,7 +316,10 @@ local function Geometry(tip, last)
                 tostring(Round(L:GetTop())), tostring(Round(L:GetBottom())), tostring(Round(L:GetHeight())), a)
         end
     end
-    last.geo = geo
+    local db = ns.DB()
+    db.geoLog = db.geoLog or {}
+    table.insert(db.geoLog, 1, geo) -- the newest first; the last 5 tooltips that stayed up long enough
+    for k = #db.geoLog, 6, -1 do db.geoLog[k] = nil end
 end
 
 function ns.Tidy(tip)
@@ -343,8 +348,9 @@ function ns.Tidy(tip)
         SetHint(tip, s, nil)
     end
     tip:Show() -- resize to the lines still shown
-    local last = ns.last
-    C_Timer.After(0.2, function() Geometry(tip, last) end)
+    local gen, moved = s.gen, 0
+    for _ in pairs(s.moved or {}) do moved = moved + 1 end
+    C_Timer.After(0.2, function() Geometry(tip, s, gen, moved) end)
     s.lastN = tip:NumLines()
     busy = false
 end
