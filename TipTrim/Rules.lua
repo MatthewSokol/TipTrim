@@ -263,6 +263,7 @@ ns.listeners = {}
 function ns.Changed()
     for _, fn in ipairs(ns.listeners) do fn() end
     ns.RefreshAll()
+    if ns.SyncMobInfo then ns.SyncMobInfo() end
 end
 
 local function Slug(text) return (lower(text or ""):gsub("[^%w]", "")) end
