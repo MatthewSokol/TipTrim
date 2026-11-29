@@ -75,56 +75,74 @@ for _, name in ipairs({ "ITEM_DELTA_DESCRIPTION", "ITEM_DELTA_MULTIPLE_COMPARISO
     if type(_G[name]) == "string" then GAME_HEADINGS[lower(ns.Plain(_G[name]))] = true end
 end
 
--- First match wins, so the order matters. A rule with section = true is a heading: the unsorted lines under it
--- (up to the next blank line) join its block, e.g. the list of crafters under "Can be made by". patterns are Lua
--- patterns on the plain lowercase text. money = false: a line showing money is a price, not this block.
+-- First match wins, so the order matters. A rule with section = true is a heading: the lines under it that no
+-- rule claims, or that only show money (up to the next blank line), join its block, e.g. the list of crafters
+-- under "Can be made by". Indented rows join the line above them the same way. patterns are Lua patterns on the
+-- plain lowercase text. money = false: a line showing money is a price, not this block. kind = "vendor" marks a
+-- vendor sell price (only on a line that shows money): a second one is a repeat of the game's own.
 -- Any other line showing money is an auction price.
 ns.RULES = {
-    { block = "recipes", words = { "already known by", "could be learned by", "will be learnable by", "learnable by",
-        "known by" } },
-    { block = "disenchant", words = { "disenchant", "disenchants", "disenchants into", "disenchanting", "enchantrix" },
-        patterns = { "^%d+%.?%d*%% .- x%d" } },
+    -- Marks from item-handling addons, not facts about the item.
+    { block = "other", words = { "standing orders", "vendorflip" } },
+    { block = "recipes", section = true, words = { "already known by", "could be learned by", "will be learnable by",
+        "learnable by", "known by" } },
+    -- AllTheThings paths: "Zone > Kalimdor > Durotar > Quests > ...".
+    { block = "sources", section = true, patterns = { "^att >", "%S > %S" } },
+    { block = "collection", section = true, words = { "contains" } },
+    { block = "collection", words = { "collected", "not collected", "uncollected", "owned pets", "appearance",
+        "progress", "things", "estimated amount needed" },
+        patterns = { "%d+ ?/ ?%d+ %(%d+%.?%d*%%%)", "^%d+ ?/ ?%d+$" } },
+    { block = "disenchant", section = true, words = { "disenchants into", "prospects into", "mills into",
+        "disenchant value", "prospect value", "milling value" } },
+    { block = "disenchant", words = { "disenchant", "disenchants", "disenchanting", "disenchantable from", "enchantrix",
+        "prospect", "prospects", "prospecting", "prospectable from", "mill", "milling", "transform value",
+        "convert value", "vendor trade" }, patterns = { "^%d+%.?%d*%% .- x%d" } },
+    { block = "crafting", section = true, words = { "tsm crafting", "suggested price", "crafts:", "crafts item" } },
+    { block = "crafting", words = { "craft cost", "crafting cost", "material cost", "reagent cost", "cost to craft",
+        "break-even", "barker price", "crafting list", "needed by", "to craft", "profit" } },
     -- What a vendor charges isn't a repeat of the game's sell price; what it pays is (kind vendor).
-    { block = "vendor", words = { "buy from vendor", "vendor buy", "buy price", "bought for" } },
+    { block = "vendor", words = { "buy from vendor", "vendor buy", "buy price", "bought for" },
+        patterns = { "^buy %d+ %(" } },
     { block = "vendor", kind = "vendor", words = { "vendor", "vendors for", "sell price", "sells for", "vendor each",
-        "sell to vendor", "vendor sell" } },
-    { block = "crafting", words = { "craft cost", "crafting cost", "craftprofit", "profit", "reagent cost",
-        "material cost", "cost to craft" } },
+        "sell to vendor", "vendor sell", "vendor price", "throw away", "/bvp" }, patterns = { "^sell %d+ %(" } },
+    { block = "owned", section = true, words = { "inventory", "could be stored on" } },
+    { block = "owned", money = false, words = {
+        "bag", "bags", "bank", "mail", "mailbox", "total owned", "total", "guild bank", "reagent bank", "account bank",
+        "warband", "wearing", "in your bags", "in the mail", "on alts", "altoholic", "owned", "you have",
+    } },
+    { block = "auction", section = true, words = { "craftprofit", "simple prices", "stddev prices", "histogram prices",
+        "ilevel prices", "purchased prices", "sales prices", "appraiser", "tsm auctiondb", "tsm accounting",
+        "tsm auctioning", "tsm shopping", "tsm sniper" } },
     { block = "auction", words = {
         "auction", "auctions", "buyout", "bid", "market", "median", "mean", "min bid", "min buyout", "deposit",
-        "sold per day", "scans that day", "# listed", "auctionator", "auctioneer", "beancounter", "appraiser",
-        "stddev", "undercut", "throw away", "total price", "price", "prices", "auctiondb", "individually",
-        "competition", "own scan", "not listed", "stack of", "shift: totals", "updated", "ah", "dbmarket",
-        "dbminbuyout", "tsm", "suggestion", "simpleauction", "sale rate", "listed",
+        "sold per day", "scans that day", "# listed", "auctionator", "auctioneer", "beancounter", "stddev", "undercut",
+        "total price", "price", "prices", "price level", "auctiondb", "individually", "competition", "own scan",
+        "not listed", "stack of", "shift: totals", "updated", "scanned", "last scan", "ah", "dbmarket",
+        "dbminbuyout", "tsm", "suggestion", "simpleauction", "sale rate", "listed", "last won", "using data for",
     } },
-    { block = "ids", kind = "itemid", words = { "itemid", "item id" } },
+    { block = "ids", kind = "itemid", words = { "itemid", "item id" }, patterns = { "^item %d+$" } },
     { block = "ids", words = { "spellid", "spell id", "iconid", "icon id", "visualid", "visual id", "sourceid",
         "source id", "npcid", "npc id", "questid", "quest id", "enchantid", "enchant id", "bonusid", "bonus id",
         "expansionid", "expansion id", "appearanceid", "appearance id", "displayid", "display id", "setid",
-        "set id", "id:" }, patterns = { "^[%a ]-id:? ?%d+$" } },
-    { block = "collection", section = true, words = { "contains" } },
-    { block = "collection", words = { "collected", "not collected", "uncollected", "currency", "things",
-        "estimated amount needed" }, patterns = { "%d+ ?/ ?%d+ %(%d+%.?%d*%%%)" } },
-    { block = "professions", section = true, words = { "can be made by", "made by", "reagent for", "reagent in",
-        "used in", "used to make", "created by", "crafted by" } },
-    { block = "professions", words = { "reagent", "recipe", "profession", "trade goods", "skill" } },
+        "set id", "gemid", "gem id", "filter id", "item string", "id:" }, patterns = { "^[%a ]-id:? ?%d+$" } },
+    { block = "professions", section = true, words = { "can be made by", "made by", "made from", "reagent for",
+        "reagent in", "used in", "used for", "used to make", "created by", "crafted by" } },
+    { block = "professions", words = { "reagent", "recipe", "profession", "trade goods", "skill", "goes in" },
+        patterns = { "^requires .+ %(%d+%)$" } },
     { block = "sources", section = true, words = { "drops from", "dropped by", "contained in", "looted from",
-        "found in", "att" } },
+        "found in" } },
     { block = "sources", words = { "source", "sources", "drop chance", "drop rate", "sold by", "reward from",
-        "rewarded by", "allthethings", "atlasloot", "boss:", "zone:", "instance:", "world drop", "drop" },
-        patterns = { "%d+%% %(%d+/%d+%)$" } },
+        "rewarded by", "allthethings", "atlasloot", "boss:", "zone:", "instance:", "raid:", "encounter:", "faction:",
+        "world drop", "drop" }, patterns = { "%d+%% %(%d+/%d+%)$" } },
     { block = "quests", words = { "quest", "quests", "questie", "objective", "objectives", "started by",
-        "starts a quest", "needed for", "turn in", "quest item" } },
-    { block = "upgrades", section = true, words = { "gearquest", "pawn" } },
-    { block = "upgrades", words = { "upgrade", "upgrades", "not ranked", "bis", "best in slot", "atlasbis",
-        "of best", "stat weight", "ratingbuster", "better gear" }, patterns = { "#%d+ " } },
-    { block = "details", words = { "class:", "stacks in lots of", "stack size", "added with patch", "added in",
-        "item level", "ilvl", "patch" } },
-    { block = "owned", section = true, words = { "inventory" } },
-    { block = "owned", money = false, words = {
-        "bag", "bags", "bank", "mail", "equipped", "total owned", "total", "guild bank", "reagent bank",
-        "in your bags", "in the mail", "on alts", "altoholic", "owned", "you have",
-    } },
+        "starts a quest", "needed for", "turn in", "quest item", "completed by" }, patterns = { "^%[%d+%] " } },
+    { block = "upgrades", section = true, words = { "gearquest", "pawn", "stat summary", "forever leveling bis",
+        "also for", "upgrade for", "recommended enchantment" } },
+    { block = "upgrades", words = { "upgrade", "upgrades", "not ranked", "rank", "ranked", "bis", "best in slot",
+        "atlasbis", "of best", "your best", "second best", "stat weight", "ratingbuster", "better gear",
+        "can't equip", "fills an empty slot", "piece bonus" }, patterns = { "#%d+ ", "^%+%d+%.?%d* %(%+?%-?%d+%%%)" } },
+    { block = "details", words = { "class:", "stacks in lots of", "stack size", "added with patch",
+        "removed with patch", "added in", "item level", "ilvl", "patch", "expansion:", "bind on" } },
 }
 
 -- A pattern that finds `word` as a whole word (or phrase) in plain lowercase text.
@@ -146,7 +164,7 @@ function ns.AllBlocks()
     for _, b in ipairs(ns.BLOCKS) do list[#list + 1] = b end
     local db = ns.DB()
     for _, c in ipairs(db and db.custom or {}) do
-        list[#list + 1] = { id = c.id, label = c.label, slot = "never", custom = true,
+        list[#list + 1] = { id = c.id, label = c.label, slot = c.slot or "never", custom = true,
             tip = "A block of your own: the lines with any of its words." }
     end
     return list
@@ -193,25 +211,36 @@ end
 
 -- Sort one line from its left and right text (raw, with color codes).
 -- Returns the block id ("game" for the game's own lines, nil if nothing claims it), kind (or nil), the line's
--- plain lowercase key, and true when the line is a heading whose section joins its block.
+-- plain lowercase key, true when the line is a heading whose section joins its block, and true when only its
+-- money placed it (so a heading above it decides instead).
+local function Match(rule, key)
+    for _, w in ipairs(rule.words or {}) do
+        if HasWord(key, w) then return true end
+    end
+    for _, pat in ipairs(rule.patterns or {}) do
+        if find(key, pat) then return true end
+    end
+end
 function ns.Classify(left, right)
     local raw = (left or "") .. " " .. (right or "")
     local key = lower(ns.Plain(raw))
-    if key == "" then return nil, nil, key end
+    if key == "" then
+        -- A row of icons and no words (ItemTooltipProfessionIcons) isn't a blank line.
+        if find(raw, "|T", 1, true) or find(raw, "|A", 1, true) then return "professions", nil, "(icons)" end
+        return nil, nil, key
+    end
     if GAME_HEADINGS[key] or find(key, "press f6 to submit", 1, true) then return "game", nil, key, true end
     local mine = UserBlock(key)
     if mine then return mine, nil, key end
     local money = ns.HasMoney(raw, key)
     for _, rule in ipairs(ns.RULES) do
-        if rule.money == false and money then return "auction", nil, key end
-        for _, w in ipairs(rule.words) do
-            if HasWord(key, w) then return rule.block, rule.kind, key, rule.section end
-        end
-        for _, pat in ipairs(rule.patterns or {}) do
-            if find(key, pat) then return rule.block, rule.kind, key, rule.section end
+        if Match(rule, key) and not (rule.money == false and money) then
+            local kind = rule.kind
+            if kind == "vendor" and not money then kind = nil end -- "No vendor value" isn't a vendor price
+            return rule.block, kind, key, rule.section
         end
     end
-    if money then return "auction", nil, key end
+    if money then return "auction", nil, key, nil, true end
     return nil, nil, key
 end
 
@@ -233,19 +262,22 @@ end
 
 local function Slug(text) return (lower(text or ""):gsub("[^%w]", "")) end
 
--- A block from what you typed: its id, or its name without spaces ("systemids", "SystemIDs").
+-- A block from what you typed: its id, or else its name without spaces ("systemids", "SystemIDs").
 function ns.FindBlock(token)
     local t = Slug(token)
     if t == "" then return nil end
     for _, b in ipairs(ns.AllBlocks()) do
-        if b.id == t or Slug(b.label) == t then return b end
+        if b.id == t then return b end
+    end
+    for _, b in ipairs(ns.AllBlocks()) do
+        if Slug(b.label) == t then return b end
     end
 end
 
 function ns.SetSlot(id, slot)
     local b = ns.BlockById(id)
     if not (b and ns.SLOT_LABEL[slot]) then return false end
-    ns.DB().layout[id] = (not b.custom and slot == b.slot) and nil or slot
+    if slot == b.slot then ns.DB().layout[id] = nil else ns.DB().layout[id] = slot end -- where it starts: no entry
     ns.Changed()
     return true
 end
@@ -273,17 +305,15 @@ function ns.SetWords(id, list)
     return true
 end
 
--- Your own blocks. A new one starts in "Never shown": drag it to a key, and give it words.
+-- Your own blocks. A new one starts in "Never shown" (its slot): drag it to a key, and give it words.
 function ns.NewBlock(label)
     label = (label or ""):match("^%s*(.-)%s*$")
     if label == "" then return nil, "a block needs a name" end
     local base = Slug(label)
     if base == "" then base = "block" end
     local id, n = base, 1
-    while ns.BlockById(id) or ns.SLOT_LABEL[id] do n = n + 1; id = base .. n end
-    local db = ns.DB()
-    table.insert(db.custom, { id = id, label = label })
-    db.layout[id] = "never"
+    while ns.BlockById(id) or ns.SLOT_LABEL[id] or id == "game" do n = n + 1; id = base .. n end
+    table.insert(ns.DB().custom, { id = id, label = label, slot = "never" })
     ns.Changed()
     return id
 end
@@ -310,8 +340,7 @@ end
 -- Every block back where it starts, and no key linked. Your words and blocks stay.
 function ns.ResetLayout()
     local db = ns.DB()
-    wipe(db.layout)
-    for _, c in ipairs(db.custom) do db.layout[c.id] = "never" end
+    wipe(db.layout) -- your own blocks go back to where they started too (their slot)
     for k in pairs(db.linked) do db.linked[k] = false end
     ns.Changed()
 end

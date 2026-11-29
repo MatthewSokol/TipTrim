@@ -25,7 +25,7 @@ ns.DEFAULTS = {
     layout = {},    -- block id -> slot, for each block moved from the slot it starts in
     linked = { ctrl = false, alt = false, shift = false }, -- the left and right key act as one
     words = {},     -- block id -> { your own words, lowercase }, checked before TipTrim's own words
-    custom = {},    -- your own blocks, in the order made: { id = "c1", label = "Name" }
+    custom = {},    -- your own blocks, in the order made: { id = "notes", label = "Notes", slot = "never" }
 }
 
 function ns.Print(msg) print("|cff33ff99TipTrim|r: " .. msg) end
@@ -111,10 +111,9 @@ local function Migrate(db)
             local id = V1_GROUP[r.group]
             if r.group == "keep" then -- words you never wanted hidden: a block of their own, always shown
                 db.custom = type(db.custom) == "table" and db.custom or {}
-                db.layout = type(db.layout) == "table" and db.layout or {}
-                if db.layout.kept == nil then
-                    table.insert(db.custom, { id = "kept", label = "Kept lines" })
-                    db.layout.kept = "always"
+                if not db.keptMade then
+                    table.insert(db.custom, { id = "kept", label = "Kept lines", slot = "always" })
+                    db.keptMade = true
                 end
                 id = "kept"
             end
@@ -124,7 +123,7 @@ local function Migrate(db)
             end
         end
     end
-    db.rules, db.modes, db.hint = nil, nil, nil
+    db.rules, db.modes, db.hint, db.keptMade = nil, nil, nil, nil
     db.version = ns.DB_VERSION
 end
 
