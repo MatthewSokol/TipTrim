@@ -600,3 +600,124 @@ table.insert(ns.onBuild, function(f)
     f.footerButton("New block...", "Make a block of your own: give it a name and words, then drag it to a key. Also /trim new <name>.",
         PAD + 316, -38, 110, function() ns.OpenBlockEditor(nil) end)
 end)
+
+-- The supported addons: the ones whose tooltip wording TipTrim's rules were written against, and the blocks their
+-- lines go to. TipTrim doesn't hook any of them; it sorts every line by its words, so other addons work too (what
+-- no rule knows goes to Other lines). Shown the way the author's other addons show theirs: green with the
+-- addon's own icon and a check when it's loaded, white with its icon when it's installed but turned off, grey
+-- with a grey dot when it isn't installed.
+ns.SUPPORTED = {
+    { "AllTheThings", "AllTheThings", { "sources", "collection", "ids", "details", "recipes" } },
+    { "Altoholic", "Altoholic", { "owned", "recipes", "details", "sources" } },
+    { "ArkInventory", "ArkInventory", { "owned", "collection" } },
+    { "AtlasBIStooltips", "AtlasBIS Tooltips", { "upgrades" } },
+    { "AtlasLootClassic", "AtlasLoot", { "sources", "collection", "ids", "details" } },
+    { "Auc-Advanced", "Auctioneer", { "auction" } },
+    { "AuctionDB", "AuctionDB", { "auction", "vendor" } },
+    { "Auctionator", "Auctionator", { "auction", "vendor", "disenchant" } },
+    { "AutoBiographer", "AutoBiographer", { "details" } },
+    { "BagBrother", "Bagnon / BagBrother", { "owned" } },
+    { "BeanCounter", "BeanCounter", { "auction" } },
+    { "BetterVendorPrice", "BetterVendorPrice", { "vendor" } },
+    { "CraftProfit", "CraftProfit", { "auction", "crafting" } },
+    { "Enchantrix", "Enchantrix", { "disenchant", "crafting" } },
+    { "ForeverLevelingBiS", "Forever Leveling BiS", { "upgrades" } },
+    { "ForeverPlus", "ForeverPlus", { "ids", "owned", "vendor" } },
+    { "GearQuestForever", "GearQuest", { "upgrades" } },
+    { "idTip", "idTip", { "ids" } },
+    { "Informant", "Informant", { "vendor", "details", "sources", "professions", "quests" } },
+    { "ItemTooltipProfessionIcons", "Item Tooltip Profession Icons", { "professions" } },
+    { "ItemTree", "ItemTree", { "itemtree" } },
+    { "LOF", "LOF", { "auction", "vendor", "disenchant", "upgrades" } },
+    { "MobInfo2", "MobInfo2", { "sources", "vendor" } },
+    { "Pawn", "Pawn", { "upgrades" } },
+    { "Questie", "Questie", { "quests" } },
+    { "RatingBuster", "RatingBuster", { "upgrades" } },
+    { "StandingOrders", "Standing Orders", { "other" } },
+    { "Syndicator", "Syndicator", { "owned" } },
+    { "TradeSkillMaster", "TradeSkillMaster", { "auction", "vendor", "crafting", "disenchant", "owned" } },
+    { "VendorFlip", "VendorFlip", { "other" } },
+}
+
+local CHECK, NO_ICON, MISSING = "Interface\RaidFrame\ReadyCheck-Ready", "Interface\Icons\INV_Misc_QuestionMark",
+    "Interface\COMMON\Indicator-Gray"
+local function Tex(path) return "|T" .. path .. ":16:16|t" end
+local GetMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+local IsLoaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+local function Meta(folder, key)
+    if not GetMeta then return nil end
+    local ok, value = pcall(GetMeta, folder, key)
+    return ok and value ~= "" and value or nil
+end
+
+-- One line per supported addon: loaded ones first, then turned off, then not installed, each by name.
+function ns.SupportedLines()
+    local rows = {}
+    for _, a in ipairs(ns.SUPPORTED) do
+        local folder, label, blocks = a[1], a[2], a[3]
+        local names = {}
+        for _, id in ipairs(blocks) do names[#names + 1] = ns.BlockLabel(id) end
+        local where = " |cff999999- " .. table.concat(names, ", ") .. "|r"
+        local loaded, installed = IsLoaded and IsLoaded(folder), Meta(folder, "Title") ~= nil
+        local icon = Meta(folder, "IconTexture") or NO_ICON
+        local text, rank
+        if loaded then
+            text, rank = Tex(icon) .. " |cff33ff99" .. label .. "|r " .. Tex(CHECK) .. where, 1
+        elseif installed then
+            text, rank = Tex(icon) .. " " .. label .. " |cffbbbbbb(installed, turned off)|r" .. where, 2
+        else
+            text, rank = Tex(MISSING) .. " |cffbbbbbb" .. label .. "|r" .. where, 3
+        end
+        rows[#rows + 1] = { rank = rank, label = label:lower(), text = text }
+    end
+    table.sort(rows, function(x, y) if x.rank ~= y.rank then return x.rank < y.rank end return x.label < y.label end)
+    local out = {}
+    for _, r in ipairs(rows) do out[#out + 1] = r.text end
+    return out
+end
+
+-- A panel beside the settings window that lists them.
+local supported
+local function BuildSupported(parent)
+    local p = CreateFrame("Frame", "TipTrimSupportedFrame", parent, "BackdropTemplate")
+    p:SetWidth(430)
+    p:SetPoint("TOPLEFT", parent, "TOPRIGHT", 4, 0)
+    p:SetBackdrop({
+        bgFile = WHITE, edgeFile = "Interface\Tooltips\UI-Tooltip-Border", edgeSize = 14,
+        insets = { left = 4, right = 4, top = 4, bottom = 4 },
+    })
+    p:SetBackdropColor(0.05, 0.05, 0.05, 0.97)
+    p:SetBackdropBorderColor(0.7, 0.7, 0.7, 1)
+    p:EnableMouse(true)
+    local close = CreateFrame("Button", nil, p, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, 0)
+    local title = p:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 16, -14)
+    title:SetText("Supported addons")
+    local note = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    note:SetPoint("TOPLEFT", 16, -40)
+    note:SetWidth(398)
+    note:SetJustifyH("LEFT")
+    note:SetText("TipTrim sorts lines by their words, so it works with any addon. These are the ones its words were "
+        .. "written for, and the blocks their lines go to; what no rule knows goes to Other lines.")
+    p.list = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    p.list:SetPoint("TOPLEFT", 16, -72)
+    p.list:SetWidth(398)
+    p.list:SetJustifyH("LEFT")
+    p.list:SetSpacing(4)
+    p:SetScript("OnShow", function(self)
+        self.list:SetText(table.concat(ns.SupportedLines(), "\n"))
+        self:SetHeight(72 + self.list:GetStringHeight() + 16)
+    end)
+    p:Hide()
+    return p
+end
+
+table.insert(ns.onBuild, function(f)
+    local b = f.footerButton("Supported addons", "The addons TipTrim's words were written for, and the blocks their lines go to. Also /trim addons.",
+        W - PAD - 150, -6, 150, function()
+            supported = supported or BuildSupported(f)
+            if supported:IsShown() then supported:Hide() else supported:Show() end
+        end)
+    f:HookScript("OnHide", function() if supported then supported:Hide() end end)
+end)
