@@ -424,7 +424,7 @@ local function Build()
         "Lists in chat each line of the last item tooltip, its block and what happened to it. Same as /trim dump.",
         PAD, -38, 180, function() SlashCmdList.TIPTRIM("dump") end)
     Button("Reset layout",
-        "Every block back where it starts, and no key linked. Your own words and blocks stay. Same as /trim reset.",
+        "Every block back where it starts, and every key linked. Your own words and blocks stay. Same as /trim reset.",
         PAD + 188, -38, 120, function() SlashCmdList.TIPTRIM("reset") end)
     f.footerButton = Button -- the block editor adds its button here
     for _, fn in ipairs(ns.onBuild or {}) do fn(f) end
