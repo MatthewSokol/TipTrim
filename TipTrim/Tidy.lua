@@ -318,7 +318,7 @@ local function Geometry(tip, s, gen, moved)
     end
     local db = ns.DB()
     db.geoLog = db.geoLog or {}
-    table.insert(db.geoLog, 1, geo) -- the newest first; the last 5 tooltips that stayed up long enough
+    table.insert(db.geoLog, 1, geo) -- the newest first, the last 5 tooltips
     for k = #db.geoLog, 6, -1 do db.geoLog[k] = nil end
 end
 
@@ -350,7 +350,7 @@ function ns.Tidy(tip)
     tip:Show() -- resize to the lines still shown
     local gen, moved = s.gen, 0
     for _ in pairs(s.moved or {}) do moved = moved + 1 end
-    C_Timer.After(0.2, function() Geometry(tip, s, gen, moved) end)
+    C_Timer.After(0.05, function() Geometry(tip, s, gen, moved) end)
     s.lastN = tip:NumLines()
     busy = false
 end
