@@ -90,7 +90,7 @@ local function Words(arg)
 end
 
 local function Help()
-    Print("commands (/trim or /tiptrim):")
+    Print("commands (/trim or /tiptrim; /trim alone opens the settings window):")
     print("  /trim settings  - the settings window: drag blocks between keys (also /trim options)")
     print("  /trim blocks  - which block is on which key (also /trim status)")
     print("  /trim move <block> lctrl||rctrl||lalt||ralt||lshift||rshift||always||never  - move a block")
@@ -116,7 +116,9 @@ SlashCmdList.TIPTRIM = function(msg)
     local cmd, arg = raw:match("^(%S*)%s*(.-)$")
     cmd = cmd:lower()
     local larg = arg:lower()
-    if cmd == "" or cmd == "help" then Help()
+    if cmd == "" then
+        if ns.OpenOptions then ns.OpenOptions() else Help() end
+    elseif cmd == "help" then Help()
     elseif cmd == "on" then ns.SetEnabled(true)
     elseif cmd == "off" then ns.SetEnabled(false)
     elseif cmd == "toggle" then ns.Toggle()

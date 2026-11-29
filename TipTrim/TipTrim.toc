@@ -4,7 +4,7 @@
 ## Author: MatthewSokol
 ## Version: @project-version@
 ## SavedVariables: TipTrimDB
-## IconTexture: Interface\Icons\INV_Misc_Note_01
+## IconTexture: Interface\AddOns\TipTrim\Media\Icon
 ## X-Website: https://github.com/MatthewSokol/TipTrim
 ## X-License: MIT
 

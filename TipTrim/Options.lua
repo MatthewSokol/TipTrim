@@ -15,7 +15,9 @@ local frame, menu, ghost, dragging
 local boxes, chips, linkChecks = {}, {}, {}
 local refreshers = {}
 local function Refresh() for _, fn in ipairs(refreshers) do fn() end end
-local Render -- lays the blocks out; defined below
+local Render, Tabs -- lay the blocks out; make the tabs. Defined below.
+local ICON = "Interface\\AddOns\\TipTrim\\Media\\Icon"
+local currentTab = 1
 
 local function Tip(owner, title, text)
     owner:SetScript("OnEnter", function(self)
@@ -157,7 +159,7 @@ end
 local function Chip(n)
     local c = chips[n]
     if c then return c end
-    c = CreateFrame("Button", nil, frame, "BackdropTemplate")
+    c = CreateFrame("Button", nil, frame.page, "BackdropTemplate")
     c:SetHeight(CHIP_H)
     c:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
     c.text = c:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -287,7 +289,7 @@ local BOX_TIP = {
     never = "Never on item tooltips. Your own new blocks start here.",
 }
 local function Box(slot)
-    local b = CreateFrame("Frame", nil, frame, "BackdropTemplate")
+    local b = CreateFrame("Frame", nil, frame.page, "BackdropTemplate")
     b:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
     b.head = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     b.head:SetPoint("TOPLEFT", INSET, -5)
@@ -310,7 +312,7 @@ end
 
 -- The link switch between a key's two boxes: on, either side shows both boxes' blocks.
 local function LinkCheck(key)
-    local cb = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
+    local cb = CreateFrame("CheckButton", nil, frame.page, "UICheckButtonTemplate")
     cb:SetSize(24, 24)
     if cb.Text then cb.Text:SetText("") end
     cb.label = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -321,6 +323,24 @@ local function LinkCheck(key)
         "On: either " .. ns.KEY_LABEL[key] .. " key shows the blocks of both, shown as one box. Off: each side shows its own. Also /trim link "
         .. key .. " on || off.")
     linkChecks[key] = cb
+end
+
+-- Two tabs above the window: Layout (switches, the key boxes, the footer) and Supported addons.
+local TAB_NAMES = { "Layout", "Supported addons" }
+Tabs = function(f)
+    f.tabs = {}
+    for i, label in ipairs(TAB_NAMES) do
+        local ok, t = pcall(CreateFrame, "Button", "TipTrimOptionsFrameTab" .. i, f, "PanelTopTabButtonTemplate")
+        if not ok then t = CreateFrame("Button", "TipTrimOptionsFrameTab" .. i, f, "UIPanelButtonTemplate") end
+        t:SetID(i)
+        t:SetText(label)
+        if PanelTemplates_TabResize and ok then PanelTemplates_TabResize(t, 0) else t:SetSize(130, 22) end
+        if i == 1 then t:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 12, -3)
+        else t:SetPoint("LEFT", f.tabs[i - 1], "RIGHT", 2, 0) end
+        t:SetScript("OnClick", function() ns.ShowTab(i) end)
+        f.tabs[i] = t
+    end
+    if PanelTemplates_SetNumTabs then PanelTemplates_SetNumTabs(f, #TAB_NAMES) end
 end
 
 local function Build()
@@ -345,7 +365,7 @@ local function Build()
     f:SetBackdropBorderColor(0.7, 0.7, 0.7, 1)
     f:Hide()
     tinsert(UISpecialFrames, "TipTrimOptionsFrame") -- Esc closes it
-    f:SetScript("OnShow", function() Refresh(); Render() end)
+    f:SetScript("OnShow", function() ns.ShowTab(currentTab) end)
     f:SetScript("OnHide", function() -- closed mid-drag (Esc): drop the drag
         dragging = nil
         if ghost then ghost:Hide() end
@@ -354,16 +374,24 @@ local function Build()
 
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
+    local icon = f:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(28, 28)
+    icon:SetPoint("TOPLEFT", 12, -8)
+    icon:SetTexture(ICON)
     local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -14)
+    title:SetPoint("LEFT", icon, "RIGHT", 6, 0)
     title:SetText("TipTrim")
+    local page = CreateFrame("Frame", nil, f)
+    page:SetAllPoints(f)
+    f.page = page
+    Tabs(f)
 
     local function Check(label, tip, key, x, y)
-        local cb = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+        local cb = CreateFrame("CheckButton", nil, page, "UICheckButtonTemplate")
         cb:SetSize(24, 24)
         cb:SetPoint("TOPLEFT", x, y)
         if cb.Text then cb.Text:SetText("") end
-        local fs = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        local fs = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         fs:SetPoint("LEFT", cb, "RIGHT", 4, 0)
         fs:SetText(label)
         cb:SetScript("OnClick", function(self)
@@ -383,7 +411,7 @@ local function Build()
     Check("Merge blank lines", "At most one blank line in a row, none at the end. /trim blanks on || off",
         "blanks", 16 + W / 2, -64)
 
-    local help = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    local help = page:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     help:SetPoint("TOPLEFT", PAD, -96)
     help:SetWidth(W - 2 * PAD)
     help:SetJustifyH("LEFT")
@@ -393,7 +421,7 @@ local function Build()
     for _, slot in ipairs(ns.SLOTS) do Box(slot) end
     for _, key in ipairs(ns.KEYS) do LinkCheck(key) end
 
-    local footer = CreateFrame("Frame", nil, f)
+    local footer = CreateFrame("Frame", nil, page)
     footer:SetSize(W, FOOTER_H)
     f.footer = footer
     local logLabel = footer:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -431,7 +459,7 @@ local function Build()
 end
 
 table.insert(ns.listeners, function()
-    if frame and frame:IsShown() then
+    if frame and frame:IsShown() and currentTab == 1 then
         Refresh()
         Render()
     end
@@ -484,8 +512,12 @@ local function BuildEditor()
     tinsert(UISpecialFrames, "TipTrimBlockEditor")
     local close = CreateFrame("Button", nil, e, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", e, "TOPRIGHT", 0, 0)
+    local icon = e:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(28, 28)
+    icon:SetPoint("TOPLEFT", 12, -8)
+    icon:SetTexture(ICON)
     e.title = e:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    e.title:SetPoint("TOPLEFT", 16, -14)
+    e.title:SetPoint("LEFT", icon, "RIGHT", 6, 0)
 
     local nameLabel = e:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     nameLabel:SetPoint("TOPLEFT", 18, -46)
@@ -639,8 +671,8 @@ ns.SUPPORTED = {
     { "VendorFlip", "VendorFlip", { "other" } },
 }
 
-local CHECK, NO_ICON, MISSING = "Interface\RaidFrame\ReadyCheck-Ready", "Interface\Icons\INV_Misc_QuestionMark",
-    "Interface\COMMON\Indicator-Gray"
+local CHECK, NO_ICON, MISSING = "Interface\\RaidFrame\\ReadyCheck-Ready", "Interface\\Icons\\INV_Misc_QuestionMark",
+    "Interface\\COMMON\\Indicator-Gray"
 local function Tex(path) return "|T" .. path .. ":16:16|t" end
 local GetMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 local IsLoaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
@@ -676,48 +708,41 @@ function ns.SupportedLines()
     return out
 end
 
--- A panel beside the settings window that lists them.
-local supported
-local function BuildSupported(parent)
-    local p = CreateFrame("Frame", "TipTrimSupportedFrame", parent, "BackdropTemplate")
-    p:SetWidth(430)
-    p:SetPoint("TOPLEFT", parent, "TOPRIGHT", 4, 0)
-    p:SetBackdrop({
-        bgFile = WHITE, edgeFile = "Interface\Tooltips\UI-Tooltip-Border", edgeSize = 14,
-        insets = { left = 4, right = 4, top = 4, bottom = 4 },
-    })
-    p:SetBackdropColor(0.05, 0.05, 0.05, 0.97)
-    p:SetBackdropBorderColor(0.7, 0.7, 0.7, 1)
-    p:EnableMouse(true)
-    local close = CreateFrame("Button", nil, p, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, 0)
-    local title = p:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -14)
-    title:SetText("Supported addons")
+-- The Supported addons tab: a page over the window's body, sized to its list.
+local function SupportedPage(f)
+    local p = CreateFrame("Frame", nil, f)
+    p:SetAllPoints(f)
     local note = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    note:SetPoint("TOPLEFT", 16, -40)
-    note:SetWidth(398)
+    note:SetPoint("TOPLEFT", PAD, -46)
+    note:SetWidth(W - 2 * PAD)
     note:SetJustifyH("LEFT")
     note:SetText("TipTrim sorts lines by their words, so it works with any addon. These are the ones its words were "
-        .. "written for, and the blocks their lines go to; what no rule knows goes to Other lines.")
+        .. "written for, and the blocks their lines go to; what no rule knows goes to Other lines. Also /trim addons.")
     p.list = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    p.list:SetPoint("TOPLEFT", 16, -72)
-    p.list:SetWidth(398)
+    p.list:SetPoint("TOPLEFT", PAD, -80)
+    p.list:SetWidth(W - 2 * PAD)
     p.list:SetJustifyH("LEFT")
     p.list:SetSpacing(4)
-    p:SetScript("OnShow", function(self)
-        self.list:SetText(table.concat(ns.SupportedLines(), "\n"))
-        self:SetHeight(72 + self.list:GetStringHeight() + 16)
-    end)
     p:Hide()
     return p
 end
 
-table.insert(ns.onBuild, function(f)
-    local b = f.footerButton("Supported addons", "The addons TipTrim's words were written for, and the blocks their lines go to. Also /trim addons.",
-        W - PAD - 150, -6, 150, function()
-            supported = supported or BuildSupported(f)
-            if supported:IsShown() then supported:Hide() else supported:Show() end
-        end)
-    f:HookScript("OnHide", function() if supported then supported:Hide() end end)
-end)
+-- Show a tab (1 Layout, 2 Supported addons).
+function ns.ShowTab(i)
+    local f = frame
+    if not f then return end
+    currentTab = i
+    if PanelTemplates_SetTab then pcall(PanelTemplates_SetTab, f, i) end
+    if i == 2 then
+        f.supported = f.supported or SupportedPage(f)
+        f.page:Hide()
+        f.supported.list:SetText(table.concat(ns.SupportedLines(), "\n"))
+        f.supported:Show()
+        f:SetHeight(80 + f.supported.list:GetStringHeight() + 20)
+    else
+        if f.supported then f.supported:Hide() end
+        f.page:Show()
+        Refresh()
+        Render()
+    end
+end
