@@ -32,7 +32,7 @@ local function Squeeze(fs)
     if not fs or squeezed[fs] then return end
     local ok, font, size, flags = pcall(fs.GetFont, fs)
     if not (ok and type(font) == "string" and font ~= "" and tonumber(size)) then return end
-    local saved = { font, size, flags, {}, fs.GetFontObject and fs:GetFontObject() }
+    local saved = { font, size, flags, {} }
     for p = 1, fs:GetNumPoints() do saved[4][p] = { fs:GetPoint(p) } end
     local set_ok, set = pcall(fs.SetFont, fs, font, TINY, flags)
     if not set_ok or set == false then return end
@@ -43,14 +43,9 @@ local function Unsqueeze(fs)
     local saved = fs and squeezed[fs]
     if not saved then return end
     squeezed[fs] = nil
-    -- A line that had its font object's font goes back on the font object, so later changes to it (ElvUI's font
-    -- settings) still reach the line; one with a font of its own (ItemTree's short gaps) gets that font back.
-    local obj, same = saved[5], false
-    if obj and obj.GetFont then
-        local ok, f, sz, fl = pcall(obj.GetFont, obj)
-        same = ok and f == saved[1] and sz == saved[2] and fl == saved[3]
-    end
-    if same then pcall(fs.SetFontObject, fs, obj) else pcall(fs.SetFont, fs, saved[1], saved[2], saved[3]) end
+    -- The exact font it had. Not SetFontObject: on this client, setting the font object it already has doesn't undo
+    -- the squeeze, and the line came back 1 pixel tall.
+    pcall(fs.SetFont, fs, saved[1], saved[2], saved[3])
     if #saved[4] > 0 then
         fs:ClearAllPoints()
         for _, p in ipairs(saved[4]) do fs:SetPoint(unpack(p)) end
