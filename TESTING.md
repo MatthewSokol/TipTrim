@@ -19,14 +19,14 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 ### 2.1 Tooltip tidying and settings window (#1, #2)
 
 - [ ] 2.1.1 After a full game restart, no Lua errors from TipTrim at login (`/console scriptErrors 1`). *auto validated (BugGrabber)*
-- [ ] 2.1.2 Hover a bag item that several addons price: no price lines until you hold Left Shift; holding it shows them, releasing hides them again.
-- [ ] 2.1.3 Hover an item your alts also have: no per-character counts until you hold Left Alt.
-- [ ] 2.1.4 Hover any item: no item ID lines until you hold Left Ctrl, and no drop source lines until you hold Right Alt.
-- [ ] 2.1.5 With `/trim hint on`, the grey hint beside the item's name lists only the keys that would show something (e.g. "LCtrl LShift"). It's off by default.
-- [ ] 2.1.6 Holding Left Shift, each price appears once: one vendor sell price, no line said twice.
+- [ ] 2.1.2 Hover a bag item that several addons price: no price lines until you hold Shift; holding it shows them, releasing hides them again.
+- [ ] 2.1.3 Hover an item your alts also have: the owned counts show with no key held.
+- [ ] 2.1.4 Hover any item: no item ID lines until you hold Ctrl, and no drop source lines until you hold Alt.
+- [ ] 2.1.5 The grey hint beside the item's name lists only the keys that would show something (e.g. "Ctrl Shift"). `/trim hint off` removes it.
+- [ ] 2.1.6 Holding Shift, each price appears once: one vendor sell price, no line said twice.
 - [ ] 2.1.7 No double blank lines and no blank line at the bottom of an item tooltip, with any key held.
 - [ ] 2.1.8 The game's own lines (name, binding, stats, durability, "Requires", sell price) never disappear.
-- [ ] 2.1.9 A recipe your alts know or could learn shows "Already known by" / "Could be learned by" while you hold Right Shift.
+- [ ] 2.1.9 A recipe your alts know or could learn shows "Already known by" / "Could be learned by" while you hold Shift.
 - [ ] 2.1.10 `/trim dump` after hovering an item lists every line with "game", "shown [block]" or "hidden [block: key]".
 - [ ] 2.1.11 `/trim off` shows the full tooltips again; `/trim on` tidies them. The key binding (Key Bindings > AddOns > TipTrim) does the same.
 - [ ] 2.1.12 `/trim settings` and `/trim options` open the window; every switch and button has a tooltip.
@@ -35,17 +35,17 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 
 ### 2.2 Blocks on six keys, layout window, blocks of your own (#6, #7, #8)
 
-- [ ] 2.2.1 With no key held, a bag item's tooltip looks like the game's own: no addon lines, no ItemTree block or divider, nothing beside the item's name (AllTheThings' "Collected" waits for Right Alt).
-- [ ] 2.2.2 On gear, Left Ctrl shows only System IDs and Item details; Right Ctrl shows only upgrade notes (Pawn, GearQuest, best in slot).
-- [ ] 2.2.3 Left Alt shows owned counts and quest lines; Right Alt shows sources, collection and ItemTree's block, with its divider and icons in place.
-- [ ] 2.2.4 Left Shift shows auction and vendor prices; Right Shift shows professions, recipe known by, crafting cost and disenchanting.
-- [ ] 2.2.5 In the settings window, drag Vendor prices from Left Shift to Right Ctrl: it moves there, and the next hover shows vendor prices only with Right Ctrl.
-- [ ] 2.2.6 Tick "link" between Left and Right Alt: the two boxes become one, and either Alt shows all their blocks. Untick it: each block goes back to its own side.
+- [ ] 2.2.1 With no key held, a bag item's tooltip shows only the game's own lines, the owned counts and the grey key hint: no ItemTree block or divider (AllTheThings' "Collected" waits for Alt).
+- [ ] 2.2.2 On gear, either Ctrl shows System IDs, Item details and upgrade notes (Pawn, GearQuest, best in slot).
+- [ ] 2.2.3 Either Alt shows quest lines, sources, collection and ItemTree's block, with its divider and icons in place.
+- [ ] 2.2.4 Either Shift shows auction and vendor prices, professions, recipe known by, crafting cost and disenchanting.
+- [ ] 2.2.5 In the settings window, untick "link" under Ctrl and drag Vendor prices to Right Ctrl: the next hover shows vendor prices only with Right Ctrl.
+- [ ] 2.2.6 Untick "link" under Alt: the box splits into Left and Right Alt, each showing its own blocks. Tick it again: one box, either Alt shows all.
 - [ ] 2.2.7 Hover a block in the settings window: its tooltip says which keys show it ("Left or Right Alt" while linked) and what it holds.
 - [ ] 2.2.8 Right-click a block and pick Always shown: it's on every tooltip with no key. Pick Never shown: it never shows.
 - [ ] 2.2.9 New block...: name it "Test block", words "item level", drag it to Left Ctrl. Item Level lines now show as Test block (`/trim dump` says so). Delete it (it asks first): the line goes back to Item details.
 - [ ] 2.2.10 Hover gear with comparison tooltips showing: they're trimmed the same way, and "If you replace this item, the following stat changes will occur" with its stat lines stays.
 - [ ] 2.2.11 Hover a bag item 10 seconds with no key, then hold Right Alt: the edge holds still both ways, and ItemTree's divider appears only with its block.
-- [ ] 2.2.12 Settings from before this change come over: after the update the hint is off and the blocks start where the README's table says (`/trim blocks`).
+- [ ] 2.2.12 On a fresh install (or after `/trim reset`), the blocks start where the README's table says, every key linked and the hint on (`/trim blocks`).
 - [ ] 2.2.13 From chat: `/trim move vendor rctrl`, `/trim link alt on`, `/trim words owned bags`, `/trim reset` each work, and an open settings window follows.
 - [ ] 2.2.14 Click an item link in chat to pin its tooltip, then press Alt+Z twice: the pinned tooltip comes back trimmed, with no gaps.

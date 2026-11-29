@@ -6,15 +6,17 @@ own clean item tooltip, and puts everything your addons add one key press away.
 
 ## Features
 
-- **The game's own tooltip, by default.** Out of the box, an item tooltip looks the way the game draws it.
-  Every line your addons add waits until you hold a key.
+- **Close to the game's own tooltip, by default.** Out of the box, an item tooltip shows the game's lines and
+  how many you own; every other line your addons add waits until you hold a key. A small grey hint beside the
+  item's name lists the keys that would show more.
 - **Six keys, your layout.** Left and right Ctrl, Alt and Shift each show their own blocks of lines: IDs
-  under Left Ctrl, auction prices under Left Shift, alt counts under Left Alt, and so on. Drag blocks
+  under Ctrl, sources under Alt, prices under Shift, and so on. Drag blocks
   between keys in the settings window.
 - **Fine-grained blocks.** 15 blocks: System IDs, Item details, Upgrade notes, Owned quantities, Quest
   status, Sources, Collection, ItemTree summary, Auction prices, Vendor prices, Professions, Recipe known by,
   Crafting cost, Disenchanting, and Other lines for anything else.
-- **Link left and right.** Link a key's two sides and either one shows both lists.
+- **Link left and right.** Every key starts linked: either side shows both lists. Unlink one to give its
+  left and right side different blocks.
 - **Always or never.** Drop a block on "Always shown" to keep it on every tooltip, or on "Never shown" to
   hide it for good.
 - **Blocks of your own.** Make a block, give it a few words, and the lines containing them move into it.
@@ -32,28 +34,28 @@ Screenshots are coming. Every character, guild and realm name in them will be hi
 
 ## How to use it
 
-Install it and hover any item: the tooltip looks like the game's own. Hold a key to show more:
+Install it and hover any item: the tooltip shows the game's own lines and how many you own. Hold a key to
+show more. Every key starts linked, so either side shows the blocks of both:
 
 | Key | Shows (to start with) |
 |---|---|
-| Left Ctrl | System IDs, Item details |
-| Right Ctrl | Upgrade notes |
-| Left Alt | Owned quantities, Quest status |
-| Right Alt | Sources, Collection, ItemTree summary, Other lines |
-| Left Shift | Auction prices, Vendor prices |
-| Right Shift | Professions, Recipe known by, Crafting cost, Disenchanting |
+| Always | Owned quantities |
+| Ctrl | System IDs, Item details, Upgrade notes |
+| Alt | Quest status, Sources, Collection, ItemTree summary, Other lines |
+| Shift | Auction prices, Vendor prices, Professions, Recipe known by, Crafting cost, Disenchanting |
 
 - `/trim settings` (or `/trim options`) opens the settings window. Drag a block to another key; hover a
   block to see which keys show it; right-click a block to move it, edit its words, or delete your own.
 - `/trim blocks` lists which block is on which key. `/trim move <block> <key>` moves one (keys: `lctrl`,
   `rctrl`, `lalt`, `ralt`, `lshift`, `rshift`, `always`, `never`).
-- `/trim link ctrl on`: either Ctrl shows both Ctrl lists (also `alt` and `shift`).
+- `/trim link ctrl off`: Left and Right Ctrl show their own blocks (also `alt` and `shift`; `on` links them
+  again).
 - `/trim new <name>` makes a block of your own; `/trim words <block> word, two words` gives a block words.
-- `/trim reset` puts every block back where it starts.
+- `/trim reset` puts every block back where it starts, with every key linked.
 - `/trim on` / `/trim off`: trim tooltips or leave them alone. There's also a key binding under
   Key Bindings > AddOns > TipTrim.
 - `/trim dump`: lists every line of the last item tooltip, its block and what happened to it, in chat.
-- `/trim hint on`: a small grey list of the keys that would show more, beside the item's name.
+- `/trim hint off`: no grey key hint beside the item's name.
 
 TipTrim works with lines from any addon. It sorts each line by its words and the coins in it, so it doesn't
 need to know the addon that added it.
