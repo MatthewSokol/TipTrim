@@ -441,3 +441,153 @@ function ns.OpenOptions()
     if not frame then Build() end
     frame:Show()
 end
+
+-- The block editor: a name (your own blocks) and words, one per line or comma separated. A line containing any
+-- of them joins the block, before TipTrim's own words. Opened from a block's right-click menu, the New block
+-- button, or /trim words and /trim new in chat.
+local editor
+
+StaticPopupDialogs.TIPTRIM_DELETE_BLOCK = {
+    text = "Delete your block \"%s\"? Its words go with it, and its lines go back to the other blocks.",
+    button1 = DELETE or "Delete",
+    button2 = CANCEL or "Cancel",
+    OnAccept = function(_, id)
+        ns.DeleteBlock(id)
+        if editor and editor.id == id then editor:Hide() end
+    end,
+    timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+}
+local function ConfirmDelete(b) StaticPopup_Show("TIPTRIM_DELETE_BLOCK", b.label, nil, b.id) end
+
+local function BuildEditor()
+    local e = CreateFrame("Frame", "TipTrimBlockEditor", UIParent, "BackdropTemplate")
+    e:SetSize(360, 320)
+    e:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
+    e:SetFrameStrata("FULLSCREEN_DIALOG")
+    e:SetMovable(true)
+    e:EnableMouse(true)
+    e:RegisterForDrag("LeftButton")
+    e:SetScript("OnDragStart", e.StartMoving)
+    e:SetScript("OnDragStop", e.StopMovingOrSizing)
+    e:SetClampedToScreen(true)
+    e:SetBackdrop({
+        bgFile = WHITE, edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14,
+        insets = { left = 4, right = 4, top = 4, bottom = 4 },
+    })
+    e:SetBackdropColor(0.05, 0.05, 0.05, 0.98)
+    e:SetBackdropBorderColor(0.7, 0.7, 0.7, 1)
+    e:Hide()
+    tinsert(UISpecialFrames, "TipTrimBlockEditor")
+    local close = CreateFrame("Button", nil, e, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", e, "TOPRIGHT", 0, 0)
+    e.title = e:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    e.title:SetPoint("TOPLEFT", 16, -14)
+
+    local nameLabel = e:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    nameLabel:SetPoint("TOPLEFT", 18, -46)
+    nameLabel:SetText("Name")
+    e.name = CreateFrame("EditBox", nil, e, "InputBoxTemplate")
+    e.name:SetSize(240, 20)
+    e.name:SetPoint("LEFT", nameLabel, "RIGHT", 14, 0)
+    e.name:SetAutoFocus(false)
+    e.name:SetMaxLetters(40)
+    e.nameNote = e:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    e.nameNote:SetPoint("LEFT", nameLabel, "RIGHT", 14, 0)
+    e.nameNote:SetText("(TipTrim's own block: only its words change)")
+
+    local wordsLabel = e:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    wordsLabel:SetPoint("TOPLEFT", 18, -76)
+    wordsLabel:SetWidth(324)
+    wordsLabel:SetJustifyH("LEFT")
+    wordsLabel:SetText("Words, one per line. A tooltip line containing any of them joins this block.")
+    local well = CreateFrame("Frame", nil, e, "BackdropTemplate")
+    well:SetPoint("TOPLEFT", 16, -110)
+    well:SetPoint("BOTTOMRIGHT", -16, 48)
+    well:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+    well:SetBackdropColor(0, 0, 0, 0.6)
+    well:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
+    local scroll = CreateFrame("ScrollFrame", "TipTrimBlockEditorScroll", well, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 6, -6)
+    scroll:SetPoint("BOTTOMRIGHT", -26, 6)
+    e.words = CreateFrame("EditBox", nil, scroll)
+    e.words:SetMultiLine(true)
+    e.words:SetFontObject(ChatFontNormal)
+    e.words:SetWidth(290)
+    e.words:SetAutoFocus(false)
+    e.words:SetScript("OnEscapePressed", e.words.ClearFocus)
+    if ScrollingEdit_OnCursorChanged and ScrollingEdit_OnTextChanged and ScrollingEdit_OnUpdate then -- keep the cursor in view
+        e.words:SetScript("OnCursorChanged", ScrollingEdit_OnCursorChanged)
+        e.words:SetScript("OnTextChanged", function(self) ScrollingEdit_OnTextChanged(self, scroll) end)
+        e.words:SetScript("OnUpdate", function(self, elapsed) ScrollingEdit_OnUpdate(self, elapsed, scroll) end)
+    end
+    scroll:SetScrollChild(e.words)
+    well:EnableMouse(true)
+    well:SetScript("OnMouseDown", function() e.words:SetFocus() end)
+
+    local function Button(text, x, width, onClick)
+        local b = CreateFrame("Button", nil, e, "UIPanelButtonTemplate")
+        b:SetSize(width, 22)
+        b:SetPoint("BOTTOMLEFT", x, 16)
+        b:SetText(text)
+        b:SetScript("OnClick", onClick)
+        return b
+    end
+    Button("Save", 16, 90, function()
+        local id = e.id
+        local words = ns.ParseWords(e.words:GetText())
+        local b = id and ns.BlockById(id)
+        if not b then
+            local made, err = ns.NewBlock(e.name:GetText())
+            if not made then ns.Print(err .. "."); return end
+            id = made
+        elseif b.custom and e.name:GetText() ~= b.label then
+            ns.RenameBlock(id, e.name:GetText())
+        end
+        ns.SetWords(id, words)
+        e:Hide()
+    end)
+    Button(CANCEL or "Cancel", 112, 90, function() e:Hide() end)
+    e.delete = Button(DELETE or "Delete", 254, 90, function()
+        local b = e.id and ns.BlockById(e.id)
+        if b and b.custom then ConfirmDelete(b) end
+    end)
+    return e
+end
+
+-- id: the block to edit, or nil for a new block of your own.
+function ns.OpenBlockEditor(id)
+    editor = editor or BuildEditor()
+    local b = id and ns.BlockById(id)
+    editor.id = b and b.id or nil
+    editor.title:SetText(b and ("Block: " .. b.label) or "New block")
+    editor.name:SetText(b and b.label or "")
+    local own = not b or b.custom
+    if own then editor.name:Show(); editor.nameNote:Hide() else editor.name:Hide(); editor.nameNote:Show() end
+    if b and b.custom then editor.delete:Show() else editor.delete:Hide() end
+    editor.words:SetText(table.concat(b and ns.DB().words[b.id] or {}, "\n"))
+    editor:Show()
+    if b then editor.words:SetFocus() else editor.name:SetFocus() end
+end
+
+-- In each block's right-click menu: edit its words (and name), and delete your own.
+ns.blockMenu = {
+    function(b, level)
+        local info = UIDropDownMenu_CreateInfo()
+        info.text, info.notCheckable = b.custom and "Edit name and words..." or "Edit words...", true
+        info.func = function() ns.OpenBlockEditor(b.id) end
+        UIDropDownMenu_AddButton(info, level)
+        if b.custom then
+            info = UIDropDownMenu_CreateInfo()
+            info.text, info.notCheckable = "Delete...", true
+            info.func = function() ConfirmDelete(b) end
+            UIDropDownMenu_AddButton(info, level)
+        end
+    end,
+}
+
+-- And a New block button beside the others at the bottom of the settings window.
+ns.onBuild = ns.onBuild or {}
+table.insert(ns.onBuild, function(f)
+    f.footerButton("New block...", "Make a block of your own: give it a name and words, then drag it to a key. Also /trim new <name>.",
+        PAD + 316, -38, 110, function() ns.OpenBlockEditor(nil) end)
+end)
