@@ -89,6 +89,35 @@ local function Words(arg)
     end
 end
 
+-- Which addons add lines to which block (learned as you hover), and the ones you unticked.
+local function Dupes()
+    local list = ns.DuplicateBlocks and ns.DuplicateBlocks() or {}
+    if #list == 0 then Print("nothing learned yet: hover a few items and mobs first."); return end
+    local muted = ns.DB().muted
+    Print("addons adding lines to each block (unticked ones hidden; /trim mute or unmute <block> <addon>):")
+    for _, d in ipairs(list) do
+        local names = {}
+        for _, a in ipairs(d.addons) do
+            local off = muted[d.block.id] and muted[d.block.id][a.addon]
+            names[#names + 1] = off and ("|cff888888" .. a.addon .. " (hidden)|r") or a.addon
+        end
+        print(("  %s (%s): %s"):format(d.block.label, d.block.id, table.concat(names, ", ")))
+    end
+end
+
+local function Mute(arg, on)
+    local token, addon = arg:match("^(%S+)%s+(%S+)$")
+    local usage = ("/trim %s <block> <addon folder>"):format(on and "mute" or "unmute")
+    local b = token and ns.FindBlock(token)
+    if not (b and addon) then Print("usage: " .. usage .. " (/trim dupes lists them)"); return end
+    local seen = ns.DB().seen[b.id] or {}
+    for name in pairs(seen) do
+        if name:lower() == addon:lower() then addon = name end
+    end
+    ns.SetMuted(b.id, addon, on)
+    Print(("%s's lines in %s are %s."):format(addon, b.label, on and "hidden" or "shown again"))
+end
+
 local function Help()
     Print("commands (/trim or /tiptrim; /trim alone opens the settings window):")
     print("  /trim settings  - the settings window: drag blocks between keys (also /trim options)")
@@ -102,6 +131,7 @@ local function Help()
     print("  /trim repeats || blanks || hint  on || off  - hide repeated lines, merge blank lines, show the key hint")
     print("  /trim addons  - the supported addons, and the blocks their lines go to")
     print("  /trim advice  - suggestions for other addons' settings (also the ones you said not to ask about)")
+    print("  /trim dupes  ||  /trim mute <block> <addon>  ||  /trim unmute <block> <addon>  - hide one addon's lines in a block")
     print("  /trim dump  - how each line of the last item tooltip was sorted (what was hidden and why)")
     print("  /trim log off || basic || verbose  - chat logging; /trim log shows it")
 end
@@ -157,6 +187,9 @@ SlashCmdList.TIPTRIM = function(msg)
         end
         Print(cmd .. " is " .. OnOff(db[FLAGS[cmd]]) .. ".")
     elseif cmd == "dump" then Dump()
+    elseif cmd == "dupes" or cmd == "duplicates" then Dupes()
+    elseif cmd == "mute" then Mute(arg, true)
+    elseif cmd == "unmute" then Mute(arg, false)
     elseif cmd == "advice" then
         if not ns.ShowAdvice(true) then Print("no advice: your other addons' settings already suit TipTrim.") end
     elseif cmd == "addons" then

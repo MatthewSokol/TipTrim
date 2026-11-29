@@ -326,7 +326,7 @@ local function LinkCheck(key)
 end
 
 -- Two tabs above the window: Layout (switches, the key boxes, the footer) and Supported addons.
-local TAB_NAMES = { "Layout", "Supported addons" }
+local TAB_NAMES = { "Layout", "Supported addons", "Duplicates" }
 Tabs = function(f)
     f.tabs = {}
     for i, label in ipairs(TAB_NAMES) do
@@ -738,28 +738,157 @@ local function SupportedPage(f)
     return p
 end
 
--- Show a tab (1 Layout, 2 Supported addons).
+-- The Duplicates tab: for each block, the addons seen adding lines to it (learned as you hover items), each with a
+-- tick box. Untick one to hide that addon's lines in that block, whatever key is held: three addons all listing
+-- your alts' bags, say. Blocks with more than one addon come first. Also /trim dupes and /trim mute.
+local ROW_H = 20
+local function AddonName(folder)
+    local title = Meta(folder, "Title")
+    return title and ns.Plain(title) or folder
+end
+
+local function DupesPage(f)
+    local p = CreateFrame("Frame", nil, f)
+    p:SetAllPoints(f)
+    local note = p:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    note:SetPoint("TOPLEFT", PAD, -46)
+    note:SetWidth(W - 2 * PAD)
+    note:SetJustifyH("LEFT")
+    note:SetText("Which addons add lines to each block, learned as you hover items. Untick an addon to hide its lines "
+        .. "in that block, whatever key you hold. Blocks with more than one addon come first. Also /trim dupes.")
+    local scroll = CreateFrame("ScrollFrame", "TipTrimDupesScroll", p, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", PAD, -80)
+    scroll:SetPoint("BOTTOMRIGHT", -PAD - 24, 16)
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(W - 2 * PAD - 28, 1)
+    scroll:SetScrollChild(content)
+    p.empty = content:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    p.empty:SetPoint("TOPLEFT", 4, -4)
+    p.empty:SetText("Nothing learned yet: hover a few items and mobs, then come back.")
+    p.scroll, p.content, p.rows = scroll, content, {}
+    p:Hide()
+    return p
+end
+
+local function DupeRow(p, n)
+    local r = p.rows[n]
+    if r then return r end
+    r = CreateFrame("Frame", nil, p.content)
+    r:SetHeight(ROW_H)
+    r.head = r:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    r.head:SetPoint("LEFT", 2, 0)
+    r.check = CreateFrame("CheckButton", nil, r, "UICheckButtonTemplate")
+    r.check:SetSize(20, 20)
+    r.check:SetPoint("LEFT", 14, 0)
+    if r.check.Text then r.check.Text:SetText("") end
+    r.icon = r:CreateTexture(nil, "ARTWORK")
+    r.icon:SetSize(16, 16)
+    r.icon:SetPoint("LEFT", r.check, "RIGHT", 2, 0)
+    r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    r.name:SetPoint("LEFT", r.icon, "RIGHT", 4, 0)
+    r.sample = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    r.sample:SetPoint("LEFT", r.name, "RIGHT", 8, 0)
+    r.sample:SetPoint("RIGHT", r, "RIGHT", -2, 0)
+    r.sample:SetJustifyH("LEFT")
+    r.sample:SetWordWrap(false)
+    r:EnableMouse(true)
+    r:SetScript("OnEnter", function(self)
+        if not self.addon then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(AddonName(self.addon), 1, 1, 1)
+        GameTooltip:AddLine("In " .. ns.BlockLabel(self.block) .. ", for example:", 0.4, 0.8, 1, true)
+        GameTooltip:AddLine(self.sampleText or "", 0.8, 0.8, 0.8, true)
+        GameTooltip:AddLine("Untick to hide this addon's lines in this block, whatever key you hold.", 0.6, 0.6, 0.6, true)
+        GameTooltip:Show()
+    end)
+    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    r.check:SetScript("OnClick", function(self) ns.SetMuted(r.block, r.addon, not self:GetChecked()) end)
+    p.rows[n] = r
+    return r
+end
+
+-- The blocks with addons seen, those with more than one first, each in the settings window's order.
+function ns.DuplicateBlocks()
+    local db, list = ns.DB(), {}
+    for order, blk in ipairs(ns.AllBlocks()) do
+        local seen = db.seen[blk.id]
+        if seen and next(seen) then
+            local addons = {}
+            for addon, rec in pairs(seen) do addons[#addons + 1] = { addon = addon, sample = rec.sample } end
+            table.sort(addons, function(x, y) return x.addon:lower() < y.addon:lower() end)
+            list[#list + 1] = { block = blk, addons = addons, order = order }
+        end
+    end
+    table.sort(list, function(x, y)
+        if (#x.addons > 1) ~= (#y.addons > 1) then return #x.addons > 1 end
+        return x.order < y.order
+    end)
+    return list
+end
+
+local function FillDupes(p)
+    local db, n, y = ns.DB(), 0, 0
+    for _, r in ipairs(p.rows) do r:Hide() end
+    for _, d in ipairs(ns.DuplicateBlocks()) do
+        n = n + 1
+        local h = DupeRow(p, n)
+        h.addon, h.block = nil, d.block.id
+        h.head:SetText(("%s  |cff888888%d addon%s, %s|r"):format(d.block.label, #d.addons, #d.addons > 1 and "s" or "",
+            ns.SlotKeys(ns.SlotOf(d.block.id))))
+        h.head:Show(); h.check:Hide(); h.icon:Hide(); h.name:Hide(); h.sample:Hide()
+        h:ClearAllPoints()
+        h:SetPoint("TOPLEFT", p.content, "TOPLEFT", 0, -y)
+        h:SetPoint("TOPRIGHT", p.content, "TOPRIGHT", 0, -y)
+        h:Show()
+        y = y + ROW_H + 2
+        for _, a in ipairs(d.addons) do
+            n = n + 1
+            local r = DupeRow(p, n)
+            r.addon, r.block, r.sampleText = a.addon, d.block.id, a.sample
+            r.head:Hide(); r.check:Show(); r.icon:Show(); r.name:Show(); r.sample:Show()
+            local muted = db.muted[d.block.id] and db.muted[d.block.id][a.addon]
+            r.check:SetChecked(not muted)
+            r.icon:SetTexture(Meta(a.addon, "IconTexture") or NO_ICON)
+            r.name:SetText(muted and ("|cff888888" .. AddonName(a.addon) .. "|r") or AddonName(a.addon))
+            r.sample:SetText(a.sample or "")
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", p.content, "TOPLEFT", 0, -y)
+            r:SetPoint("TOPRIGHT", p.content, "TOPRIGHT", 0, -y)
+            r:Show()
+            y = y + ROW_H
+        end
+        y = y + 6
+    end
+    if n == 0 then p.empty:Show() else p.empty:Hide() end
+    p.content:SetHeight(math.max(y, 1))
+end
+
+-- Show a tab (1 Layout, 2 Supported addons, 3 Duplicates). The window keeps the Layout tab's size.
 function ns.ShowTab(i)
     local f = frame
     if not f then return end
     currentTab = i
     if PanelTemplates_SetTab then pcall(PanelTemplates_SetTab, f, i) end
+    Render()
+    f.page:SetShown(i == 1)
+    if i == 1 then Refresh() end
     if i == 2 then
         f.supported = f.supported or SupportedPage(f)
-        Render() -- the window keeps the Layout tab's height
-        f.page:Hide()
         local p = f.supported
         p.list:SetText(table.concat(ns.SupportedLines(), "\n"))
         p.content:SetHeight(p.list:GetStringHeight() + 4)
         p.scroll:SetVerticalScroll(0)
-        p:Show()
-    else
-        if f.supported then f.supported:Hide() end
-        f.page:Show()
-        Refresh()
-        Render()
+    elseif i == 3 then
+        f.dupes = f.dupes or DupesPage(f)
+        FillDupes(f.dupes)
     end
+    if f.supported then f.supported:SetShown(i == 2) end
+    if f.dupes then f.dupes:SetShown(i == 3) end
 end
+
+table.insert(ns.listeners, function()
+    if frame and frame:IsShown() and currentTab == 3 and frame.dupes then FillDupes(frame.dupes) end
+end)
 
 -- Advice: another addon's setting that keeps TipTrim from doing its job well. Offered once a session at login
 -- (Switch it, Not now, or Don't ask again, which is remembered); /trim advice shows it again any time, and the
