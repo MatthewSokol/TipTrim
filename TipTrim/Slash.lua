@@ -14,12 +14,27 @@ function ns.SetEnabled(v)
 end
 function ns.Toggle() ns.SetEnabled(not ns.DB().enabled) end
 
-local function Status()
+-- Slot names you can type: lctrl ... rshift, always, never; ctrl, alt and shift mean the left key.
+local SLOT_ALIAS = { ctrl = "lctrl", alt = "lalt", shift = "lshift", show = "always", hide = "never", off = "never" }
+local function FindSlot(word)
+    word = (word or ""):lower()
+    word = SLOT_ALIAS[word] or word
+    return ns.SLOT_LABEL[word] and word or nil
+end
+
+-- The layout, slot by slot: "Left Ctrl: System IDs (ids), Item details (details)".
+local function Blocks()
     local db = ns.DB()
     Print(("tidying %s; repeats hidden %s; blank lines merged %s; key hint %s; chat log %s."):format(
         OnOff(db.enabled), OnOff(db.dedupe), OnOff(db.blanks), OnOff(db.hint), ns.ChatLevel()))
-    for _, g in ipairs(ns.GROUPS) do
-        print(("  %s: %s"):format(ns.GROUP_LABEL[g], ns.MODE_LABEL[db.modes[g]] or "?"))
+    for _, slot in ipairs(ns.SLOTS) do
+        local names = {}
+        for _, b in ipairs(ns.AllBlocks()) do
+            if ns.SlotOf(b.id) == slot then names[#names + 1] = ("%s (%s)"):format(b.label, b.id) end
+        end
+        local key = ns.KEY_OF[slot]
+        local linked = key and db.linked[key] and " |cff888888(linked: either side)|r" or ""
+        print(("  %s%s: %s"):format(ns.SLOT_LABEL[slot], linked, #names > 0 and table.concat(names, ", ") or "-"))
     end
 end
 
@@ -33,39 +48,59 @@ local function Dump()
     end
 end
 
-local function Rules(arg)
-    local db = ns.DB()
-    local sub, rest = arg:match("^(%S*)%s*(.-)$")
-    if sub == "add" then
-        local group, text = rest:match("^(%S+)%s+(.+)$")
-        if not (group and (ns.GROUP_LABEL[group] or group == "keep")) then
-            Print("usage: /trim rule add prices||alts||sources||keep <words in the line>"); return
-        end
-        db.rules[#db.rules + 1] = { group = group, text = text:lower() }
-        Print(('rule %d: lines with "%s" are %s.'):format(#db.rules, Esc(text:lower()), group))
-        ns.RefreshAll()
-    elseif sub == "remove" then
-        local n = tonumber(rest)
-        if not (n and db.rules[n]) then Print("usage: /trim rule remove <number from /trim rules>"); return end
-        table.remove(db.rules, n)
-        Print("rule " .. n .. " removed.")
-        ns.RefreshAll()
+local function NeedBlock(token, usage)
+    local b = ns.FindBlock(token)
+    if not b then Print(("no block '%s'. /trim blocks lists them. Usage: %s"):format(Esc(token or ""), usage)) end
+    return b
+end
+
+local function Move(arg)
+    local token, slotWord = arg:match("^(%S+)%s+(%S+)$")
+    local usage = "/trim move <block> lctrl||rctrl||lalt||ralt||lshift||rshift||always||never"
+    if not token then Print("usage: " .. usage); return end
+    local b = NeedBlock(token, usage)
+    if not b then return end
+    local slot = FindSlot(slotWord)
+    if not slot then Print("usage: " .. usage); return end
+    ns.SetSlot(b.id, slot)
+    Print(("%s: %s."):format(b.label, ns.SlotKeys(slot)))
+end
+
+local function Link(arg)
+    local key, v = arg:lower():match("^(%a+)%s*(%a*)$")
+    if not (key and ns.KEY_LABEL[key]) then Print("usage: /trim link ctrl||alt||shift on||off"); return end
+    if v == "on" or v == "off" then ns.SetLinked(key, v == "on") end
+    Print(("left and right %s are %s."):format(ns.KEY_LABEL[key],
+        ns.DB().linked[key] and "linked (either one shows both lists)" or "separate"))
+end
+
+local function Words(arg)
+    local token, rest = arg:match("^(%S+)%s*(.-)$")
+    local usage = "/trim words <block> word, two words, ... (or clear)"
+    local b = NeedBlock(token, usage)
+    if not b then return end
+    if rest:lower() == "clear" then ns.SetWords(b.id, nil)
+    elseif rest ~= "" then ns.SetWords(b.id, ns.ParseWords(rest)) end
+    local list = ns.DB().words[b.id]
+    if list and #list > 0 then
+        Print(("%s takes lines with: %s"):format(b.label, Esc(table.concat(list, ", "))))
     else
-        if #db.rules == 0 then Print("no rules of your own. /trim rule add <group> <words> adds one."); return end
-        Print("your rules (checked before the built-in ones):")
-        for i, r in ipairs(db.rules) do print(('  %d. "%s" -> %s'):format(i, Esc(r.text), r.group)) end
+        Print(("%s has no words of yours. %s"):format(b.label, usage))
     end
 end
 
 local function Help()
     Print("commands (/trim or /tiptrim):")
+    print("  /trim settings  - the settings window: drag blocks between keys (also /trim options)")
+    print("  /trim blocks  - which block is on which key (also /trim status)")
+    print("  /trim move <block> lctrl||rctrl||lalt||ralt||lshift||rshift||always||never  - move a block")
+    print("  /trim link ctrl||alt||shift on||off  - left and right key act as one")
+    print("  /trim words <block> word, two words, ...  - lines with these words join that block")
+    print("  /trim new <name>  ||  /trim rename <block> <name>  ||  /trim delete <block>  - your own blocks")
+    print("  /trim reset  - every block back where it starts (your words and blocks stay)")
     print("  /trim on || off || toggle  - tidy tooltips or leave them alone (also a key binding)")
-    print("  /trim prices || alts || sources  always || shift || alt || ctrl || never  - when a group shows")
     print("  /trim repeats || blanks || hint  on || off  - hide repeated lines, merge blank lines, show the key hint")
     print("  /trim dump  - how each line of the last item tooltip was sorted (what was hidden and why)")
-    print("  /trim rules  ||  /trim rule add <group> <words>  ||  /trim rule remove <n>  - your own rules")
-    print("  /trim status  - the current settings")
-    print("  /trim settings  - open the settings window (also /trim options)")
     print("  /trim log off || basic || verbose  - chat logging; /trim log shows it")
 end
 
@@ -84,26 +119,42 @@ SlashCmdList.TIPTRIM = function(msg)
     elseif cmd == "on" then ns.SetEnabled(true)
     elseif cmd == "off" then ns.SetEnabled(false)
     elseif cmd == "toggle" then ns.Toggle()
-    elseif ns.GROUP_LABEL[cmd] then
-        if ns.MODE_LABEL[larg] then
-            db.modes[cmd] = larg
-            ns.RefreshAll()
-            Print(("%s: %s."):format(ns.GROUP_LABEL[cmd], ns.MODE_LABEL[larg]))
+    elseif cmd == "blocks" or cmd == "status" then Blocks()
+    elseif cmd == "move" then Move(arg)
+    elseif cmd == "link" then Link(arg)
+    elseif cmd == "words" then Words(arg)
+    elseif cmd == "new" then
+        local id, err = ns.NewBlock(arg)
+        if id then
+            Print(("new block '%s' (%s), in Never shown. Give it words (/trim words %s word, ...) and move it to a key."):format(
+                Esc(arg), id, id))
         else
-            Print(("%s: %s. Choose always, shift, alt, ctrl or never."):format(ns.GROUP_LABEL[cmd], ns.MODE_LABEL[db.modes[cmd]]))
+            Print(err .. ". Usage: /trim new <name>")
         end
+    elseif cmd == "rename" then
+        local token, name = arg:match("^(%S+)%s+(.+)$")
+        local b = NeedBlock(token, "/trim rename <block> <new name>")
+        if b and not b.custom then Print("only your own blocks can be renamed.")
+        elseif b and ns.RenameBlock(b.id, name) then Print(("renamed to '%s'."):format(Esc(name))) end
+    elseif cmd == "delete" then
+        local b = NeedBlock(arg, "/trim delete <block>")
+        if b and not b.custom then
+            Print(("only your own blocks can be deleted; /trim move %s never hides it for good."):format(b.id))
+        elseif b and ns.DeleteBlock(b.id) then
+            Print(("deleted '%s'; its lines go back to the other blocks."):format(Esc(b.label)))
+        end
+    elseif cmd == "reset" then
+        ns.ResetLayout()
+        Print("every block is back where it starts, and no key is linked.")
     elseif FLAGS[cmd] then
         if larg == "on" or larg == "off" then
             db[FLAGS[cmd]] = larg == "on"
-            ns.RefreshAll()
+            ns.Changed()
         end
         Print(cmd .. " is " .. OnOff(db[FLAGS[cmd]]) .. ".")
     elseif cmd == "dump" then Dump()
-    elseif cmd == "rules" then Rules("")
-    elseif cmd == "rule" then Rules(arg)
-    elseif cmd == "status" then Status()
     elseif cmd == "settings" or cmd == "options" or cmd == "config" then
-        if ns.OpenOptions then ns.OpenOptions() else Print("the settings window isn't in this build yet; /trim status shows the settings.") end
+        if ns.OpenOptions then ns.OpenOptions() else Print("the settings window isn't in this build; /trim blocks shows the layout.") end
     elseif cmd == "log" then
         if larg == "" then Print("chat log: " .. ns.ChatLevel() .. ".")
         elseif ns.SetChatLevel(larg) then Print("chat log: " .. ns.ChatLevel() .. ".")

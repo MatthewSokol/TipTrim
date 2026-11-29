@@ -2,19 +2,6 @@
 -- slash command that does the same.
 local _, ns = ...
 
-local MODE_TIP = {
-    always = "Always on the tooltip.",
-    shift = "Hidden until you hold Shift.",
-    alt = "Hidden until you hold Alt.",
-    ctrl = "Hidden until you hold Ctrl.",
-    never = "Never on the tooltip.",
-}
-local GROUP_TIP = {
-    prices = "Vendor, auction house and disenchant values, and any other line showing money.",
-    alts = "How many of the item your characters have, in bags, bank and mail (Altoholic and others).",
-    sources = "Where the item comes from (drops, vendors, best-in-slot lists) and item or spell IDs.",
-}
-
 local frame
 local refreshers = {}
 local function Refresh() for _, fn in ipairs(refreshers) do fn() end end
@@ -112,19 +99,13 @@ local function Build()
     Check("Trim item tooltips", "Off leaves every tooltip as the addons made it. Also /trim on || off and a key binding.", "enabled")
     Check("Hide repeated lines", "The same line twice, or a second vendor price or item ID worded differently. /trim repeats on || off", "dedupe")
     Check("Merge blank lines", "At most one blank line in a row, none at the end. /trim blanks on || off", "blanks")
-    Check("Show the key hint", "The keys that show hidden groups, in grey beside the item's name. /trim hint on || off", "hint")
+    Check("Show the key hint", "The keys that show hidden blocks, in grey beside the item's name. /trim hint on || off", "hint")
 
     y = y - 10
-    local choices = {}
-    for _, m in ipairs(ns.MODES) do choices[#choices + 1] = { m, ns.MODE_LABEL[m], MODE_TIP[m] } end
-    for _, g in ipairs(ns.GROUPS) do
-        local label = Label(ns.GROUP_LABEL[g], GROUP_TIP[g] .. " Also /trim " .. g .. " <mode>.")
-        Dropdown(f, label, choices, function() return ns.DB().modes[g] end, function(v)
-            ns.DB().modes[g] = v
-            ns.RefreshAll()
-        end)
-        y = y - 32
-    end
+    Label("Blocks: /trim blocks shows which key shows each one,", "Move one with /trim move <block> <key>.")
+    y = y - 18
+    Label("and /trim move changes it.", "Move one with /trim move <block> <key>.")
+    y = y - 22
 
     y = y - 6
     local logChoices = {
