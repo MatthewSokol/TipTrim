@@ -4,6 +4,8 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-29
+
 ### Added
 
 - Item tooltips look close to the game's own: every line other addons add is sorted into one of 15 blocks (System IDs, Item details, Upgrade notes, Owned quantities, Quest status, Sources, Collection, ItemTree summary, Other lines, Auction and Vendor prices, Professions, Recipe known by, Crafting cost, Disenchanting) and stays hidden until you hold that block's key.
@@ -13,3 +15,4 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 - Repeated lines and extra blank lines are hidden; hidden lines leave no gaps, and icons or dividers hung from them go too.
 - Comparison tooltips are trimmed too; the game's stat-change lines always stay.
 - `/trim dump` shows how each line of the last item tooltip was sorted; `/trim blocks`, `move`, `link` and `reset` manage the layout from chat.
+
