@@ -661,7 +661,7 @@ ns.SUPPORTED = {
     { "ItemTooltipProfessionIcons", "Item Tooltip Profession Icons", { "professions" } },
     { "ItemTree", "ItemTree", { "itemtree" } },
     { "LOF", "LOF", { "auction", "vendor", "disenchant", "upgrades" } },
-    { "MobInfo2", "MobInfo2", { "sources", "vendor" } },
+    { "MobInfo2", "MobInfo2", { "mobinfo", "sources", "vendor" } },
     { "Pawn", "Pawn", { "upgrades" } },
     { "Questie", "Questie", { "quests" } },
     { "RatingBuster", "RatingBuster", { "upgrades" } },

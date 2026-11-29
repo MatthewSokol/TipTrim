@@ -4,8 +4,8 @@
 local _, ns = ...
 local lower, find, gsub = string.lower, string.find, string.gsub
 
--- The blocks, in the order the settings window lists them, with the slot each one starts in. Only owned
--- quantities start always shown; everything else waits for its key (either side: every key starts linked).
+-- The blocks, in the order the settings window lists them, with the slot each one starts in. Owned
+-- quantities and quest status start always shown; everything else waits for its key (either side: every key starts linked).
 ns.BLOCKS = {
     { id = "ids", label = "System IDs", slot = "lctrl",
       tip = "Item, spell, icon, appearance and other IDs (idTip, AllTheThings and others)." },
@@ -15,8 +15,10 @@ ns.BLOCKS = {
       tip = "Stat weights, upgrade comparisons, gear scores and best-in-slot lists (Pawn, GearQuest, RatingBuster, AtlasBIS)." },
     { id = "owned", label = "Owned quantities", slot = "always",
       tip = "How many you and your alts have, in bags, bank and mail (Altoholic, Baganator, Bagnon and others)." },
-    { id = "quests", label = "Quest status", slot = "lalt",
+    { id = "quests", label = "Quest status", slot = "always",
       tip = "Quests the item is for, starts or is a reward from (Questie and others)." },
+    { id = "mobinfo", label = "Mob info", slot = "lalt",
+      tip = "On mob tooltips: kills, XP, loot, value and drop counts (MobInfo2), and threat." },
     { id = "sources", label = "Sources", slot = "ralt",
       tip = "Where the item comes from: drops, vendors, containers, AllTheThings paths." },
     { id = "collection", label = "Collection", slot = "ralt",
@@ -84,6 +86,9 @@ end
 ns.RULES = {
     -- Marks from item-handling addons, not facts about the item.
     { block = "other", words = { "standing orders", "vendorflip" } },
+    -- Mob tooltips: MobInfo2's stats ("XP 120", "Loots 11", "Value 22") and drop counts, threat, kill counts.
+    { block = "mobinfo", words = { "threat", "# to l", "loots", "killed", "kills", "mobinfo" },
+        patterns = { "^xp %d", "^cloth %d", "^value ", "^loc ", "^items %d", ": %d+ %(%d+%%%)$" } },
     { block = "recipes", section = true, words = { "already known by", "could be learned by", "will be learnable by",
         "learnable by", "known by" } },
     -- AllTheThings paths: "Zone > Kalimdor > Durotar > Quests > ...".

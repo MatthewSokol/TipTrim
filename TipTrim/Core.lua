@@ -31,9 +31,8 @@ ns.DEFAULTS = {
 function ns.Print(msg) print("|cff33ff99TipTrim|r: " .. msg) end
 
 -- Chat logging: off, basic or verbose (/trim log, the settings dropdown). It limits logging only: replies to
--- what you typed, warnings and errors always print through ns.Print. Only an explicit choice is saved, so the
--- default follows the build: basic for a dev build (a git describe version, or the unfilled token), off for
--- a release.
+-- what you typed, warnings and errors always print through ns.Print. Off unless you choose otherwise, on every
+-- build; your choice is saved and never reset.
 local LOG_LEVEL = { off = 0, basic = 1, verbose = 2 }
 ns.LOG_NAMES = { "off", "basic", "verbose" }
 local GetMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
@@ -48,7 +47,7 @@ end
 function ns.ChatLevel()
     local v = TipTrimDB and TipTrimDB.chatLog
     if LOG_LEVEL[v] then return v end
-    return ns.IsDevBuild() and "basic" or "off"
+    return "off"
 end
 -- level: "off" | "basic" | "verbose", or nil for the build's default. Returns false for an unknown level.
 function ns.SetChatLevel(level)

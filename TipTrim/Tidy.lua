@@ -587,6 +587,9 @@ table.insert(ns.onLoad, function()
     end
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
         TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, OnItem)
+        if Enum.TooltipDataType.Unit then -- mob and player tooltips, sorted the same way
+            TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, OnItem)
+        end
         if TooltipDataProcessor.AddLinePostCall and Enum.TooltipDataLineType then
             for _, lineType in pairs(Enum.TooltipDataLineType) do
                 TooltipDataProcessor.AddLinePostCall(lineType, OnDataLine)
