@@ -98,7 +98,7 @@ local function Classify(tip, s, db)
     local list = {}
     local section -- a heading such as "Can be made by" puts the unsorted lines under it in its group
     for i = (s.protected or 1) + 1, n do
-        if i ~= s.hint and not s.dead[i] then
+        if not s.dead[i] then
             local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
             local lt = L and L:IsShown() and L:GetText() or nil
             local rt = R and R:IsShown() and R:GetText() or nil
@@ -126,6 +126,21 @@ local function Classify(tip, s, db)
                 e.text, e.locked = "(secret text)", true
             end
             list[#list + 1] = e
+        end
+    end
+    -- Another addon's block that manages its own layout (ItemTree draws a divider over the blank line its block
+    -- starts with, and keeps its "Use ... ItemTree" line last) is left exactly as it is: from the blank line above
+    -- its marker line to the end of the tooltip.
+    for k, e in ipairs(list) do
+        if not e.locked and ns.IsForeignBlock(e.text) then
+            local first = k -- no blank line above it: from the marker line on
+            for j = k - 1, 1, -1 do
+                if list[j].blank then first = j; break end
+            end
+            for j = first, #list do
+                list[j].why, list[j].locked, list[j].blank, list[j].group = nil, true, false, "keep"
+            end
+            break
         end
     end
     return list
@@ -167,14 +182,36 @@ local function MergeBlanks(list)
     end
 end
 
+-- The hint is the keys that would show more ("Shift Alt"), in grey on the right of the item's name line. It is
+-- never a line of its own: an added last line would fight addons that keep their own line last (ItemTree
+-- rewrites the lines and shows the tooltip again whenever one comes after its hint), and they'd take turns.
+local KEY_ORDER = { "shift", "alt", "ctrl" }
 local KEY_LABEL = { shift = "Shift", alt = "Alt", ctrl = "Ctrl" }
 local function HintText(db, gated)
-    local parts = {}
+    local keys = {}
     for _, g in ipairs(ns.GROUPS) do
-        local key = KEY_LABEL[db.modes[g]]
-        if gated[g] and key then parts[#parts + 1] = key .. ": " .. ns.GROUP_LABEL[g]:lower() end
+        if gated[g] and KEY_LABEL[db.modes[g]] then keys[db.modes[g]] = true end
     end
-    return #parts > 0 and table.concat(parts, "   ") or nil
+    local parts = {}
+    for _, k in ipairs(KEY_ORDER) do
+        if keys[k] then parts[#parts + 1] = KEY_LABEL[k] end
+    end
+    return #parts > 0 and table.concat(parts, " ") or nil
+end
+
+local function SetHint(tip, s, text)
+    local R = FS(tip, "Right", 1)
+    if not R then return end
+    if text and (s.hint or not R:IsShown() or (R:GetText() or "") == "") then -- never over another addon's text
+        R:SetText(text)
+        R:SetTextColor(0.5, 0.5, 0.5)
+        R:Show()
+        s.hint = true
+    elseif s.hint then
+        R:SetText("")
+        R:Hide()
+        s.hint = nil
+    end
 end
 
 local function Remember(tip, s, list)
@@ -192,7 +229,6 @@ local function Remember(tip, s, list)
         end
         local tag
         if i <= (s.protected or 1) then tag = "game"
-        elseif i == s.hint then tag = "hint"
         elseif e then tag = (e.why and ("hidden: " .. e.why) or "shown") .. (e.group and (" [" .. e.group .. "]") or "")
         end
         lines[i] = { ns.Plain(text), tag or "?" }
@@ -218,28 +254,12 @@ function ns.Tidy(tip)
                 if ns.GROUP_LABEL[e.why] then gated[e.why] = true end
             end
         end
-        local hint = db.hint and HintText(db, gated)
-        if s.hint and s.hint ~= tip:NumLines() then -- an addon added lines after the hint: move it to the end
-            Flatten(tip, s.hint)
-            s.dead[s.hint], s.hint = true, nil
-        end
-        if hint and not s.hint then
-            tip:AddLine(hint, 0.5, 0.5, 0.5)
-            s.hint = tip:NumLines()
-        elseif s.hint then
-            local L = FS(tip, "Left", s.hint)
-            if L and hint then
-                Unflatten(tip, s.hint)
-                L:SetText(hint); L:SetTextColor(0.5, 0.5, 0.5); L:Show()
-            else
-                Flatten(tip, s.hint)
-            end
-        end
+        SetHint(tip, s, db.hint and HintText(db, gated))
         s.passes = (s.passes or 0) + 1
         Remember(tip, s, list)
         ns.Log("verbose", ("tidied %s: %d line(s) hidden"):format(tip:GetName(), hiddenCount))
-    elseif s.hint then
-        Flatten(tip, s.hint)
+    else
+        SetHint(tip, s, nil)
     end
     tip:Show() -- resize to the lines still shown
     s.lastN = tip:NumLines()

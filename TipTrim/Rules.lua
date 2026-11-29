@@ -101,3 +101,13 @@ function ns.Classify(left, right)
     if money then return "prices", nil, key end
     return nil, nil, key
 end
+
+-- Addons whose tooltip block lays itself out (a divider over its first blank line, a line it keeps last). The
+-- line naming one of these, and its block from the blank line above it, are never touched.
+ns.FOREIGN = { "itemtree" }
+function ns.IsForeignBlock(key)
+    for _, w in ipairs(ns.FOREIGN) do
+        if HasWord(key, w) then return true end
+    end
+    return false
+end

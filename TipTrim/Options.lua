@@ -112,7 +112,7 @@ local function Build()
     Check("Trim item tooltips", "Off leaves every tooltip as the addons made it. Also /trim on || off and a key binding.", "enabled")
     Check("Hide repeated lines", "The same line twice, or a second vendor price or item ID worded differently. /trim repeats on || off", "dedupe")
     Check("Merge blank lines", "At most one blank line in a row, none at the end. /trim blanks on || off", "blanks")
-    Check("Show the key hint", "A grey line at the bottom naming the keys that show the hidden groups. /trim hint on || off", "hint")
+    Check("Show the key hint", "The keys that show hidden groups, in grey beside the item's name. /trim hint on || off", "hint")
 
     y = y - 10
     local choices = {}
