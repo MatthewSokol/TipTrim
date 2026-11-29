@@ -1,7 +1,7 @@
 # Listing: TipTrim
 
 ## Name
-TipTrim
+TipTrim: Cleaner Tooltips
 
 ## Summary
 Cleans up item tooltips crowded by other addons: hides repeats, and shows prices, alt counts and sources only while you hold Shift, Alt or Ctrl.

@@ -1,4 +1,4 @@
-# TipTrim
+# TipTrim: Cleaner Tooltips
 
 Run a few addons and every item tooltip turns into a wall of text: three vendor prices, four auction values,
 a count for every alt, item IDs, drop sources and blank lines in between. TipTrim cleans up item tooltips
