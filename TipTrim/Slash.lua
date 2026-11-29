@@ -9,7 +9,7 @@ local function OnOff(v) return v and "on" or "off" end
 
 function ns.SetEnabled(v)
     ns.DB().enabled = v
-    ns.RefreshAll()
+    ns.Changed() -- the tooltips showing, and an open settings window
     Print("tooltip tidying is " .. OnOff(v) .. ".")
 end
 function ns.Toggle() ns.SetEnabled(not ns.DB().enabled) end
@@ -157,7 +157,7 @@ SlashCmdList.TIPTRIM = function(msg)
         if ns.OpenOptions then ns.OpenOptions() else Print("the settings window isn't in this build; /trim blocks shows the layout.") end
     elseif cmd == "log" then
         if larg == "" then Print("chat log: " .. ns.ChatLevel() .. ".")
-        elseif ns.SetChatLevel(larg) then Print("chat log: " .. ns.ChatLevel() .. ".")
+        elseif ns.SetChatLevel(larg) then ns.Changed(); Print("chat log: " .. ns.ChatLevel() .. ".")
         else Print("usage: /trim log off || basic || verbose") end
     else
         Print("unknown command '" .. Esc(cmd) .. "'. /trim help lists them.")

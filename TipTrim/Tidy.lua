@@ -32,7 +32,7 @@ local function Squeeze(fs)
     if not fs or squeezed[fs] then return end
     local ok, font, size, flags = pcall(fs.GetFont, fs)
     if not (ok and type(font) == "string" and font ~= "" and tonumber(size)) then return end
-    local saved = { font, size, flags, {} }
+    local saved = { font, size, flags, {}, fs.GetFontObject and fs:GetFontObject() }
     for p = 1, fs:GetNumPoints() do saved[4][p] = { fs:GetPoint(p) } end
     local set_ok, set = pcall(fs.SetFont, fs, font, TINY, flags)
     if not set_ok or set == false then return end
@@ -43,7 +43,14 @@ local function Unsqueeze(fs)
     local saved = fs and squeezed[fs]
     if not saved then return end
     squeezed[fs] = nil
-    pcall(fs.SetFont, fs, saved[1], saved[2], saved[3])
+    -- A line that had its font object's font goes back on the font object, so later changes to it (ElvUI's font
+    -- settings) still reach the line; one with a font of its own (ItemTree's short gaps) gets that font back.
+    local obj, same = saved[5], false
+    if obj and obj.GetFont then
+        local ok, f, sz, fl = pcall(obj.GetFont, obj)
+        same = ok and f == saved[1] and sz == saved[2] and fl == saved[3]
+    end
+    if same then pcall(fs.SetFontObject, fs, obj) else pcall(fs.SetFont, fs, saved[1], saved[2], saved[3]) end
     if #saved[4] > 0 then
         fs:ClearAllPoints()
         for _, p in ipairs(saved[4]) do fs:SetPoint(unpack(p)) end
@@ -146,9 +153,20 @@ local function Reset(tip)
     Unfade(s)
     for i in pairs(s.hidden) do Unflatten(tip, i) end -- the lines get reused for the next tooltip
     s.item, s.protected, s.sellPrice, s.gameRight, s.hint, s.lastN, s.passes = nil, nil, nil, nil, nil, nil, nil
+    s.drawn, s.drawnRight, s.drawnSell, s.again, s.restored = nil, nil, nil, nil, nil
     s.gen = s.gen + 1
     wipe(s.hidden)
     wipe(s.right)
+end
+
+-- Put a hidden font string back: its text (unless another addon wrote new text there meanwhile), color, and
+-- shown state.
+local function Put(fs, text, shown, color)
+    if not fs then return end
+    local now = fs:GetText()
+    if Readable(now) and (now == nil or now == "") then fs:SetText(text) end
+    if color then fs:SetTextColor(unpack(color)) end
+    if shown then fs:Show() end
 end
 
 -- Put back every line hidden on the last pass.
@@ -156,16 +174,12 @@ local function Restore(tip, s)
     Unlink(s)
     Unfade(s)
     for i, saved in pairs(s.hidden) do
-        local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
         Unflatten(tip, i)
-        if L then L:SetText(saved[1]); if saved[2] then L:Show() end end
-        if R then R:SetText(saved[3]); if saved[4] then R:Show() end end
+        Put(FS(tip, "Left", i), saved[1], saved[2])
+        Put(FS(tip, "Right", i), saved[3], saved[4])
     end
     wipe(s.hidden)
-    for i, saved in pairs(s.right) do
-        local R = FS(tip, "Right", i)
-        if R then R:SetText(saved[1]); if saved[2] then R:Show() end end
-    end
+    for i, saved in pairs(s.right) do Put(FS(tip, "Right", i), saved[1], saved[2], saved[3]) end
     wipe(s.right)
 end
 
@@ -180,9 +194,15 @@ end
 local function HideRight(tip, s, i)
     local R = FS(tip, "Right", i)
     if not R or s.right[i] then return end
-    s.right[i] = { R:GetText(), R:IsShown() }
+    s.right[i] = { R:GetText(), R:IsShown(), { R:GetTextColor() } }
     R:SetText("")
     R:Hide()
+end
+
+-- Is a line's left text indented: spaces before its words, after any color code?
+local function Indented(t)
+    if type(t) ~= "string" then return false end
+    return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")):find("^%s") ~= nil
 end
 
 -- Read and sort every line. Returns a list of entries in line order: the game's own lines (game = true), text
@@ -200,28 +220,40 @@ local function Classify(tip, s)
         end
         e.blank = e.text == ""
         list[#list + 1] = e
-        local rt = s.gameRight and R and R:IsShown() and R:GetText()
+        local mine = s.gameRight and s.gameRight[i] -- what the game put on the right of this line ("" for nothing)
+        local rt = mine and R and R:IsShown() and R:GetText()
         if rt and Readable(rt) then
             local group, kind, key = ns.Classify(nil, rt)
-            if key ~= "" and key ~= s.gameRight[i] then
+            if key ~= "" and key ~= mine then
                 list[#list + 1] = { i = i, right = true, group = group or "other", kind = kind, text = key }
             end
         end
     end
-    local section -- a heading such as "Can be made by" puts the unsorted lines under it in its block
+    -- A heading such as "Can be made by" puts the lines under it that nothing else claims, or that only show
+    -- money, in its block (section), up to the next blank line. An indented row goes with the line above it that
+    -- isn't indented (parent) the same way: addons indent the rows of a list.
+    local section, parent
     for i = (s.protected or 1) + 1, n do
         local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
         local lt = L and L:IsShown() and L:GetText() or nil
         local rt = R and R:IsShown() and R:GetText() or nil
         local e = { i = i, text = "" }
         if Readable(lt) and Readable(rt) then
-            local opens
-            e.group, e.kind, e.text, opens = ns.Classify(lt, rt)
+            local opens, weak
+            e.group, e.kind, e.text, opens, weak = ns.Classify(lt, rt)
             e.blank, e.hasRight = e.text == "", rt ~= nil and rt ~= ""
-            if e.blank then section = nil
-            elseif opens then section = e.group
-            elseif not e.group and section then e.group = section
-            elseif e.group ~= section then section = nil
+            local unclaimed = not e.group or weak
+            if e.blank then
+                section, parent = nil, nil
+            elseif Indented(lt) and parent then
+                if unclaimed then e.group = parent end
+            else
+                if opens then section = e.group
+                elseif section and unclaimed then e.group = section
+                elseif e.group ~= section then section = nil
+                end
+                if not e.group then e.group, e.unsorted = "other", true end
+                parent = e.group
             end
             if not e.blank and not e.group then e.group, e.unsorted = "other", true end
         else
@@ -338,8 +370,12 @@ end
 local function ClearHint(tip, s)
     if not s.hint then return end
     local R = FS(tip, "Right", 1)
-    if R then R:SetText(""); R:Hide() end
-    s.hint = nil
+    if R then
+        R:SetText("")
+        R:Hide()
+        if s.hintColor then R:SetTextColor(unpack(s.hintColor)) end
+    end
+    s.hint, s.hintColor = nil, nil
 end
 
 local function SetHint(tip, s, text)
@@ -347,6 +383,7 @@ local function SetHint(tip, s, text)
     if not (text and R) then return end
     local t = R:GetText()
     if R:IsShown() and not (Readable(t) and (t or "") == "") then return end -- never over another addon's text
+    s.hintColor = { R:GetTextColor() }
     R:SetText(text)
     R:SetTextColor(0.5, 0.5, 0.5)
     R:Show()
@@ -444,10 +481,20 @@ function ns.Tidy(tip)
     if busy or not db or not s or not s.item or not tip:IsShown() then return end
     busy = true
     local ok, err = pcall(Pass, tip, s, db)
-    tip:Show() -- resize to the lines still shown
-    s.lastN = tip:NumLines()
+    local n = tip:NumLines()
+    pcall(tip.Show, tip) -- resize to the lines still shown
     busy = false
     if not ok then geterrorhandler()(err) end
+    -- Lines another addon's Show hook added during that Show weren't sorted: one more pass, next frame.
+    if tip:NumLines() ~= n and not s.again then
+        s.again = true
+        local gen = s.gen
+        C_Timer.After(0, function()
+            s.again = nil
+            if s.gen == gen then ns.Tidy(tip) end
+        end)
+    end
+    s.lastN = tip:NumLines()
     if ns.IsDevBuild() then
         local gen = s.gen
         C_Timer.After(0.05, function() Geometry(tip, s, gen) end)
@@ -462,16 +509,34 @@ function ns.RefreshAll()
     end
 end
 
+-- Each line of the tooltip's data the game draws: how many tooltip lines there are once it's drawn (a sell price
+-- with a minimum and a maximum takes three lines, a line another addon hides takes none), and what the game put
+-- on that line's right side.
+local function OnDataLine(tip, line)
+    local s = state[tip]
+    if not s or type(line) ~= "table" then return end
+    local n = tip:NumLines()
+    s.drawn = n
+    s.drawnRight = s.drawnRight or {}
+    local rt = line.rightText
+    s.drawnRight[n] = (type(rt) == "string" and Readable(rt)) and string.lower(ns.Plain(rt)) or ""
+    local sell = Enum.TooltipDataLineType and Enum.TooltipDataLineType.SellPrice
+    if sell and line.type == sell then s.drawnSell = true end
+end
+
 -- A new item went into the tooltip: note how many lines are the game's own (and what the game put on their
 -- right side), then tidy once this frame's addons are done (and again on every tip:Show() an addon calls after
 -- adding lines).
 local function OnItem(tip, data)
     local s = state[tip]
     if not s then return end
+    local drawn, drawnRight, drawnSell = s.drawn, s.drawnRight, s.drawnSell
     Reset(tip) -- the tooltip was cleared and refilled: what we hid before is gone
     s.item = true
     local lines = data and data.lines
-    if type(lines) == "table" then
+    if drawn then -- counted as the game drew them (OnDataLine)
+        s.protected, s.gameRight, s.sellPrice = drawn, drawnRight, drawnSell
+    elseif type(lines) == "table" then -- one tooltip line per data line
         s.protected = #lines
         local sell = Enum and Enum.TooltipDataLineType and Enum.TooltipDataLineType.SellPrice
         local right, shaped = {}, false
@@ -482,8 +547,8 @@ local function OnItem(tip, data)
             right[i] = (type(rt) == "string" and Readable(rt)) and string.lower(ns.Plain(rt)) or ""
         end
         s.gameRight = shaped and right or nil -- unknown line data: leave the right side alone
-    else
-        s.protected = s.protected or 1
+    else -- an older client: every line there when the item was set is the game's
+        s.protected = tip:NumLines()
     end
     -- Catch addons that add lines after the tooltip was shown, without redoing a pass that would change nothing
     -- (redoing it on every refresh made the tooltip's edge flicker).
@@ -493,11 +558,29 @@ local function OnItem(tip, data)
     end)
 end
 
+-- Hidden (the mouse left, or the whole interface with Alt+Z): every line goes back as it was. A tooltip shown
+-- again without being refilled (a pinned item link) is tidied again by OnShow; a refill starts over (Reset).
+local function OnHide(tip)
+    local s = state[tip]
+    if not s then return end
+    ClearHint(tip, s)
+    Restore(tip, s)
+    s.restored = s.item
+end
+local function OnShow(tip)
+    local s = state[tip]
+    if s and s.restored then
+        s.restored = nil
+        ns.Tidy(tip)
+    end
+end
+
 local function Track(tip)
     state[tip] = { hidden = {}, right = {}, faded = {}, moved = {}, gen = 0 }
     hooksecurefunc(tip, "Show", ns.Tidy)
     if tip:HasScript("OnTooltipCleared") then tip:HookScript("OnTooltipCleared", Reset) end
-    tip:HookScript("OnHide", Reset)
+    tip:HookScript("OnHide", OnHide)
+    tip:HookScript("OnShow", OnShow)
     if not (TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall) and tip:HasScript("OnTooltipSetItem") then
         tip:HookScript("OnTooltipSetItem", function(t) OnItem(t, nil) end) -- older clients
     end
@@ -509,6 +592,11 @@ table.insert(ns.onLoad, function()
     end
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
         TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, OnItem)
+        if TooltipDataProcessor.AddLinePostCall and Enum.TooltipDataLineType then
+            for _, lineType in pairs(Enum.TooltipDataLineType) do
+                TooltipDataProcessor.AddLinePostCall(lineType, OnDataLine)
+            end
+        end
     end
     local f = CreateFrame("Frame")
     f:RegisterEvent("MODIFIER_STATE_CHANGED")
