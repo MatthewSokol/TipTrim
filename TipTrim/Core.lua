@@ -21,9 +21,9 @@ ns.DEFAULTS = {
     enabled = true, -- tidy tooltips at all
     dedupe = true,  -- hide repeated lines (same text, or a second vendor price / item ID)
     blanks = true,  -- merge blank spacer lines
-    hint = false,   -- grey key names beside the item's name; off, so an untouched tooltip looks like the game's own
+    hint = true,    -- grey key names beside the item's name: the keys that would show more
     layout = {},    -- block id -> slot, for each block moved from the slot it starts in
-    linked = { ctrl = false, alt = false, shift = false }, -- the left and right key act as one
+    linked = { ctrl = true, alt = true, shift = true }, -- the left and right key act as one
     words = {},     -- block id -> { your own words, lowercase }, checked before TipTrim's own words
     custom = {},    -- your own blocks, in the order made: { id = "notes", label = "Notes", slot = "never" }
 }
@@ -99,7 +99,7 @@ local function Merge(dst, src)
     end
 end
 
--- Version 1 had three groups on Shift, Alt and Ctrl, and the key hint on. Version 2 sorts lines into finer
+-- Version 1 had three groups on Shift, Alt and Ctrl. Version 2 sorts lines into finer
 -- blocks on six keys and starts with every block hidden, like the game's own tooltip: the old group settings
 -- are dropped, and your own words move to the block that took over their group.
 local V1_GROUP = { prices = "auction", alts = "owned", sources = "sources" }

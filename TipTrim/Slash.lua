@@ -145,7 +145,7 @@ SlashCmdList.TIPTRIM = function(msg)
         end
     elseif cmd == "reset" then
         ns.ResetLayout()
-        Print("every block is back where it starts, and no key is linked.")
+        Print("every block is back where it starts, and every key linked again.")
     elseif FLAGS[cmd] then
         if larg == "on" or larg == "off" then
             db[FLAGS[cmd]] = larg == "on"

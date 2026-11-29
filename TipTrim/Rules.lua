@@ -4,8 +4,8 @@
 local _, ns = ...
 local lower, find, gsub = string.lower, string.find, string.gsub
 
--- The blocks, in the order the settings window lists them, with the slot each one starts in. Nothing starts
--- in "Always shown", so a tooltip looks like the game's own until you hold a key.
+-- The blocks, in the order the settings window lists them, with the slot each one starts in. Only owned
+-- quantities start always shown; everything else waits for its key (either side: every key starts linked).
 ns.BLOCKS = {
     { id = "ids", label = "System IDs", slot = "lctrl",
       tip = "Item, spell, icon, appearance and other IDs (idTip, AllTheThings and others)." },
@@ -13,7 +13,7 @@ ns.BLOCKS = {
       tip = "Item class, stack size, item level, and the patch it was added in." },
     { id = "upgrades", label = "Upgrade notes", slot = "rctrl",
       tip = "Stat weights, upgrade comparisons, gear scores and best-in-slot lists (Pawn, GearQuest, RatingBuster, AtlasBIS)." },
-    { id = "owned", label = "Owned quantities", slot = "lalt",
+    { id = "owned", label = "Owned quantities", slot = "always",
       tip = "How many you and your alts have, in bags, bank and mail (Altoholic, Baganator, Bagnon and others)." },
     { id = "quests", label = "Quest status", slot = "lalt",
       tip = "Quests the item is for, starts or is a reward from (Questie and others)." },
@@ -337,10 +337,10 @@ function ns.DeleteBlock(id)
     return false
 end
 
--- Every block back where it starts, and no key linked. Your words and blocks stay.
+-- Every block back where it starts, and the keys linked as they start. Your words and blocks stay.
 function ns.ResetLayout()
     local db = ns.DB()
     wipe(db.layout) -- your own blocks go back to where they started too (their slot)
-    for k in pairs(db.linked) do db.linked[k] = false end
+    for k, v in pairs(ns.DEFAULTS.linked) do db.linked[k] = v end
     ns.Changed()
 end
