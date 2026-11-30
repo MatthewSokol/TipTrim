@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **8 changes, 51 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **8 changes, 52 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -86,3 +86,4 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 
 - [ ] 2.7.1 Hover mobs, players and items for a few minutes, in and out of combat: no TipTrim errors in BugSack (`/reload` first, so I can read them from disk). *auto validated (BugGrabber)*
 - [ ] 2.7.2 Hold Shift over gear in your bags for 10 seconds (comparison up), then again after `/trim off`: the frame rate is about the same both times. *auto validated (dev builds: TipTrimDB.perfLog has the frame rate and each addon's ms per frame)*
+- [ ] 2.7.3 With Shift held, move across gear in your bags and press and release Shift a few times: neither tooltip ever shows its hidden lines for a moment (no flicker), and no gaps. *auto validated in part (tools/smoke-defer.lua: one pass per frame, after the game's update)*

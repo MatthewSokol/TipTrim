@@ -1,0 +1,81 @@
+-- One pass per tooltip per frame: a pass waits for the end of GameTooltip's per-frame update (TipTrim's hook there),
+-- and a comparison tooltip waits until AnchorShoppingTooltips places it. Anything else is tidied at once.
+local postCalls = {}
+TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) postCalls[#postCalls + 1] = fn end }
+Enum = { TooltipDataType = { Item = 0 } }
+TooltipComparisonManager = { AnchorShoppingTooltips = function() end }
+LOGIN()
+local OnItem = postCalls[1]
+EXPECT("the item post call is registered", OnItem ~= nil)
+
+-- The game's two lines, then two lines addons added: MobInfo2's kills (Mob info, Alt) and one for Other (Alt).
+local TEXTS = { "Test Sword", "Binds when picked up", "Killed 3 times", "Standing Orders: 2 open" }
+local function Fill(tip)
+  local name = tip:GetName()
+  for i, text in ipairs(TEXTS) do
+    local L = _G[name .. "TextLeft" .. i] or CreateFrame("Frame", name .. "TextLeft" .. i)
+    local R = _G[name .. "TextRight" .. i] or CreateFrame("Frame", name .. "TextRight" .. i)
+    L:SetText(text); L:Show()
+    R:SetText(nil); R:Hide()
+  end
+  rawset(tip, "__lines", #TEXTS)
+  rawset(tip, "__shown", true)
+  OnItem(tip, { lines = { { leftText = TEXTS[1] }, { leftText = TEXTS[2] } } })
+end
+local function Hidden(tip, i)
+  local L = _G[tip:GetName() .. "TextLeft" .. i]
+  return L:GetText() == "" and not L:IsShown()
+end
+local function Tidied(tip) return Hidden(tip, 3) and Hidden(tip, 4) and not Hidden(tip, 1) and not Hidden(tip, 2) end
+local function Passes(tip)
+  local n = 0
+  for _, line in ipairs(TipTrimDB.passLog or {}) do
+    if line:find(" " .. tip:GetName() .. " ", 1, true) and not line:find(" skip ", 1, true) then n = n + 1 end
+  end
+  return n
+end
+
+-- First frame: GameTooltip's update hasn't run yet (just shown, nothing to wait for), so the Show tidies at once.
+Fill(GameTooltip)
+GameTooltip:Show()
+EXPECT("a tooltip shown before the update ever ran is tidied at once", Tidied(GameTooltip))
+
+-- Its update ran this frame; next frame the game refills it three times inside that update.
+TICK(0.016)
+NOW = 100.016
+local before = Passes(GameTooltip)
+for _ = 1, 3 do
+  Fill(GameTooltip)
+  GameTooltip:Show()
+end
+EXPECT("refills inside GameTooltip's update wait", not Hidden(GameTooltip, 3) and Passes(GameTooltip) == before)
+TICK(0.016) -- the end of that update: TipTrim's hook
+EXPECT("the end of the update tidies it", Tidied(GameTooltip))
+EXPECT("once for the three refills", Passes(GameTooltip) == before + 1, Passes(GameTooltip) - before)
+
+-- After the update in that frame (an event, another addon's update): tidied at once.
+Fill(GameTooltip)
+GameTooltip:Show()
+EXPECT("a refill after the update in the same frame is tidied at once", Tidied(GameTooltip))
+
+-- A comparison tooltip filled before the game places it (ANCHOR_NONE, no points) waits for AnchorShoppingTooltips.
+rawset(ShoppingTooltip1, "__anchor", "ANCHOR_NONE")
+rawset(ShoppingTooltip1, "__points", 0)
+Fill(ShoppingTooltip1)
+ShoppingTooltip1:Show()
+EXPECT("an unplaced comparison tooltip waits", not Hidden(ShoppingTooltip1, 3))
+rawset(ShoppingTooltip1, "__points", 2)
+TooltipComparisonManager:AnchorShoppingTooltips()
+EXPECT("placing it tidies it", Tidied(ShoppingTooltip1))
+
+-- A tooltip anchored some other way (no points, but not ANCHOR_NONE) is tidied at once.
+rawset(ShoppingTooltip2, "__anchor", "ANCHOR_CURSOR")
+Fill(ShoppingTooltip2)
+ShoppingTooltip2:Show()
+EXPECT("a tooltip with another anchor type is tidied at once", Tidied(ShoppingTooltip2))
+
+-- GameTooltip's update hook gone quiet (another addon replaced its script): nothing waits on it.
+NOW = 101
+Fill(GameTooltip)
+GameTooltip:Show()
+EXPECT("with no recent update, a refill is tidied at once", Tidied(GameTooltip))

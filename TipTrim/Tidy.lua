@@ -18,7 +18,21 @@ local function Readable(v)
     return true
 end
 
-local function FS(tip, side, i) return _G[tip:GetName() .. "Text" .. side .. i] end
+-- Each tooltip's line font strings, found once by name: a pass reads every line several times.
+local lineCache = setmetatable({}, { __mode = "k" })
+local function FS(tip, side, i)
+    local c = lineCache[tip]
+    if not c then
+        c = { Left = {}, Right = {}, name = tip:GetName() }
+        lineCache[tip] = c
+    end
+    local fs = c[side][i]
+    if fs == nil and c.name then
+        fs = _G[c.name .. "Text" .. side .. i]
+        c[side][i] = fs
+    end
+    return fs
+end
 
 -- On this client a hidden font string keeps its height, so each tooltip line below it stays where it was and
 -- a gap is left. The client sizes each line from its font when the tooltip shows (SetHeight doesn't stick), so
@@ -477,11 +491,12 @@ end
 
 -- Dev builds: the last 80 passes (tooltip, what started it, lines, lines hidden), saved with the settings, to see a
 -- tooltip being tidied over and over (flicker) from disk.
--- Each line: time, tooltip, what happened (a pass and its cause, "skip" for a Show that changed nothing, "add" for a
--- line added after the pass), its lines, lines hidden, and the tooltip's height and top left (to see it move).
+-- Each line: time, tooltip, what happened (a pass with its cause and milliseconds, "skip" for a Show that changed
+-- nothing), its lines, lines hidden, and the tooltip's height and top left (to see it move).
 -- TipTrim's own work since the last perf log line (PerfSample): passes with the milliseconds of the pass and of the
 -- Show after it (other addons' Show hooks run in it), skipped Shows, lines added late, and owner look-ups.
-local perf = { calls = 0, passes = 0, passMs = 0, showMs = 0, skips = 0, adds = 0, owners = 0, ownerMs = 0 }
+local perf = { calls = 0, deferred = 0, passes = 0, passMs = 0, showMs = 0, skips = 0, adds = 0, owners = 0,
+    ownerMs = 0 }
 local clock = debugprofilestop
 
 local function Num(v) return (Readable(v) and type(v) == "number") and ("%.1f"):format(v) or "?" end
@@ -537,6 +552,44 @@ local function Signature(tip, s)
     return s.gen .. ":" .. tip:NumLines() .. ":" .. ns.version .. ":" .. keys
 end
 
+-- One pass per tooltip per frame. Inside GameTooltip's per-frame update the game refills a bag item's tooltip, and
+-- its comparison several times over (its own refresh, then each addon that asks for the comparison again), and only
+-- the last fill is drawn. So while that update is still to run this frame, a pass waits for TipTrim's hook at its
+-- end, which tidies each tooltip that changed once. A comparison tooltip filled but not placed yet (it can't be
+-- seen until AnchorShoppingTooltips places it) waits for that. Anything else is tidied at once, as before, and a
+-- next-frame timer catches what is still waiting.
+local dirty = {}
+local gtUpdatedAt, gtShownAt = -1, -1 -- frame times: GameTooltip's per-frame update last ended; it was last shown
+local comparison = {} -- the comparison tooltips, once the game's AnchorShoppingTooltips is hooked
+local function Flush()
+    local list = {} -- taken first: a pass can mark a tooltip again while this runs
+    for tip in pairs(dirty) do list[#list + 1] = tip end
+    wipe(dirty)
+    for _, tip in ipairs(list) do
+        local s = state[tip]
+        if s then s.later = nil end
+        if s and s.item and tip:IsShown() then ns.Tidy(tip, "later") end
+    end
+end
+local function Mark(tip)
+    local s = state[tip]
+    if s.later then return end
+    s.later = true
+    dirty[tip] = true
+    C_Timer.After(0, Flush)
+end
+-- GameTooltip's update is still to run this frame: it ran last frame (so TipTrim's hook at its end is alive and runs
+-- every frame), not yet in this one, and GameTooltip wasn't just shown (the frame's updates may be over).
+local function UpdatePending()
+    local now = GetTime()
+    return gtShownAt ~= now and gtUpdatedAt ~= now and now - gtUpdatedAt < 0.25 and GameTooltip:IsShown()
+end
+local function Unplaced(tip)
+    if not comparison[tip] then return false end
+    local ok, n, anchor = pcall(function() return tip:GetNumPoints(), tip:GetAnchorType() end)
+    return ok and Readable(n) and Readable(anchor) and n == 0 and anchor == "ANCHOR_NONE"
+end
+
 function ns.Tidy(tip, cause)
     local s, db = state[tip], ns.DB()
     if not db or not s or s.busy or not s.item or not tip:IsShown() then return end
@@ -548,6 +601,11 @@ function ns.Tidy(tip, cause)
             pcall(tip.Show, tip)
         end
         s.lastSig = nil
+        return
+    end
+    if UpdatePending() or Unplaced(tip) then
+        perf.deferred = perf.deferred + 1
+        Mark(tip)
         return
     end
     local sig = Signature(tip, s)
@@ -650,6 +708,7 @@ local function OnHide(tip)
     s.restored, s.lastSig = s.item, nil
 end
 local function OnShow(tip)
+    if tip == GameTooltip then gtShownAt = GetTime() end
     local s = state[tip]
     if s and s.restored then
         s.restored = nil
@@ -660,28 +719,12 @@ end
 -- Lines added to a tooltip already tidied (MobInfo2 adds its rows from the tooltip's per-frame update and calls
 -- AppendText rather than Show; the game adds the comparison's stat changes after its pass): tidied again in the
 -- same frame where possible, so the frame is never drawn untidied: right after GameTooltip's own per-frame update
--- (which refreshes the item and its comparison) and right after the game anchors the comparison. The next frame
--- catches anything else.
-local dirty = {}
-local function Flush()
-    local list = {} -- taken first: a pass can mark a tooltip again while this runs
-    for tip in pairs(dirty) do list[#list + 1] = tip end
-    wipe(dirty)
-    for _, tip in ipairs(list) do
-        local s = state[tip]
-        if s then s.later = nil end
-        if s and s.item and tip:IsShown() then ns.Tidy(tip, "later") end
-    end
-end
+-- (which refreshes the item and its comparison) and right after the game anchors the comparison (Mark, Flush).
 local function Later(tip)
     local s, db = state[tip], ns.DB()
     if not s or not s.item or s.busy or not (db and db.enabled) then return end
     perf.adds = perf.adds + 1
-    if ns.IsDevBuild() then LogPass(tip, "add") end
-    if s.later then return end
-    s.later = true
-    dirty[tip] = true
-    C_Timer.After(0, Flush)
+    Mark(tip)
 end
 ns.FlushLate = Flush
 
@@ -739,9 +782,10 @@ local function PerfSample()
     local db, s = ns.DB(), state[GameTooltip]
     if not (db and s and s.item and GameTooltip:IsShown()) then return end
     local cmp = ShoppingTooltip1 and ShoppingTooltip1:IsShown()
-    local line = ("%.0f fps=%.0f cmp=%d shift=%d on=%d tidy=%d pass=%d/%.1f+%.1fms skip=%d add=%d owner=%d/%.1fms")
-        :format(GetTime(), GetFramerate(), cmp and 1 or 0, IsShiftKeyDown() and 1 or 0, db.enabled and 1 or 0,
-            perf.calls, perf.passes, perf.passMs, perf.showMs, perf.skips, perf.adds, perf.owners, perf.ownerMs)
+    local line = ("%.0f fps=%.0f cmp=%d shift=%d on=%d tidy=%d defer=%d pass=%d/%.1f+%.1fms skip=%d add=%d "
+        .. "owner=%d/%.1fms"):format(GetTime(), GetFramerate(), cmp and 1 or 0, IsShiftKeyDown() and 1 or 0, db.enabled and 1 or 0,
+            perf.calls, perf.deferred, perf.passes, perf.passMs, perf.showMs, perf.skips, perf.adds, perf.owners,
+            perf.ownerMs)
     local P, M = rawget(_G, "C_AddOnProfiler"), Enum and Enum.AddOnProfilerMetric
     local metric = M and M.RecentAverageTime
     if type(P) == "table" and metric then
@@ -806,10 +850,18 @@ table.insert(ns.onLoad, function()
     local f = CreateFrame("Frame")
     f:RegisterEvent("MODIFIER_STATE_CHANGED")
     f:SetScript("OnEvent", ns.RefreshAll)
-    -- Same-frame catch-up for lines added after the pass (Later).
-    GameTooltip:HookScript("OnUpdate", function() if next(dirty) then Flush() end end)
+    -- The end of GameTooltip's per-frame update: every tooltip that changed during it is tidied, once (Mark).
+    GameTooltip:HookScript("OnUpdate", function()
+        gtUpdatedAt = GetTime()
+        if next(dirty) then Flush() end
+    end)
+    -- A comparison tooltip is placed: tidied if it changed while it couldn't be seen.
     local manager = rawget(_G, "TooltipComparisonManager")
     if type(manager) == "table" and type(manager.AnchorShoppingTooltips) == "function" then
         hooksecurefunc(manager, "AnchorShoppingTooltips", function() if next(dirty) then Flush() end end)
+        for _, name in ipairs({ "ShoppingTooltip1", "ShoppingTooltip2", "ItemRefShoppingTooltip1",
+            "ItemRefShoppingTooltip2" }) do
+            if _G[name] then comparison[_G[name]] = true end
+        end
     end
 end)

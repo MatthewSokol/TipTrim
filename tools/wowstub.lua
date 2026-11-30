@@ -27,8 +27,17 @@ local function stub(name)
       if k == "IsShown" or k == "IsVisible" then return rawget(t, "__shown") or false end
       if k == "Show" then rawset(t, "__shown", true); return end
       if k == "Hide" then rawset(t, "__shown", false); return end
-      if k == "NumLines" then return 0 end
+      if k == "NumLines" then return rawget(t, "__lines") or 0 end
+      if k == "GetName" then return name end
+      if k == "GetNumPoints" then return rawget(t, "__points") or 0 end
+      if k == "GetAnchorType" then return rawget(t, "__anchor") end
       if k == "SetScript" then rawset(t, "__s_" .. a[1], a[2]); return end
+      if k == "HookScript" then
+        local hooks = rawget(t, "__h_" .. a[1]) or {}
+        hooks[#hooks + 1] = a[2]
+        rawset(t, "__h_" .. a[1], hooks)
+        return
+      end
       if k == "GetScript" then return rawget(t, "__s_" .. a[1]) end
       if k == "RegisterEvent" then
         if not KNOWN_EVENTS[a[1]] then error("Frame:RegisterEvent(): Attempt to register unknown event \"" .. tostring(a[1]) .. "\"", 2) end
@@ -98,7 +107,10 @@ local function no() return false end
 IsControlKeyDown, IsAltKeyDown, IsShiftKeyDown = no, no, no
 IsLeftControlKeyDown, IsRightControlKeyDown, IsLeftAltKeyDown, IsRightAltKeyDown = no, no, no, no
 IsLeftShiftKeyDown, IsRightShiftKeyDown = no, no
-GetTime = function() return 100 end
+NOW = 100 -- the frame's time: GetTime() is the same all through a frame
+GetTime = function() return NOW end
+GetFramerate = function() return 60 end
+geterrorhandler = function() return function(err) print("ERROR " .. tostring(err)) end end
 debugprofilestop = function() return os.clock() * 1000 end
 StaticPopupDialogs = {}
 StaticPopup_Show = function() end
@@ -121,6 +133,7 @@ local OPTIONAL = { TipTrimDB = true, canaccessvalue = true, issecretvalue = true
   PanelTemplates_SetNumTabs = true, PanelTemplates_TabResize = true }
 setmetatable(_G, { __index = function(_, k)
   if OPTIONAL[k] then return nil end
+  if type(k) == "string" and k:find("Text[LR]%a+%d+$") then return nil end -- a tooltip line not made yet
   print("UNDEFINED global read: " .. tostring(k))
 end })
 
@@ -156,13 +169,17 @@ function SAY(msg)
   return said
 end
 
--- TICK(elapsed): every frame's OnUpdate script runs once, as if one frame took that long.
-function TICK(elapsed)
-  for _, f in ipairs(frames) do
-    local fn = rawget(f, "__s_OnUpdate")
-    if fn then
-      local ok, err = xpcall(fn, debug.traceback, f, elapsed)
-      if not ok then print("ERROR in OnUpdate: " .. err) end
-    end
+-- SCRIPT(frame, "OnShow", ...): the frame's script runs, then the hooks added with HookScript, as the client does.
+function SCRIPT(f, script, ...)
+  local fns = { rawget(f, "__s_" .. script) }
+  for _, hook in ipairs(rawget(f, "__h_" .. script) or {}) do fns[#fns + 1] = hook end
+  for _, fn in ipairs(fns) do
+    local ok, err = xpcall(fn, debug.traceback, f, ...)
+    if not ok then print("ERROR in " .. script .. ": " .. err) end
   end
+end
+
+-- TICK(elapsed): every frame's OnUpdate script and hooks run once, as if one frame took that long.
+function TICK(elapsed)
+  for _, f in ipairs(frames) do SCRIPT(f, "OnUpdate", elapsed) end
 end

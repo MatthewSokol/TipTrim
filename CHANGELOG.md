@@ -13,7 +13,7 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 ### Fixed
 
 - Errors on tooltips the game fills inside its protected code: a call stack or line anchors the game keeps secret are never read or handed back (`SetPoint(): Usage`, "attempt to index local 'stack'").
-- Frame drops while Shift held comparison tooltips up: each line's addon is worked out once per new line text, not on every rebuild.
+- Frame drops while Shift held comparison tooltips up: the game and other addons refill the comparison several times in one frame, and TipTrim tidied it after each refill. Each tooltip is now tidied once per frame, when the game's tooltip update ends, and each line's addon is looked up once per new line text.
 
 ## [0.2.0] - 2026-11-29
 
