@@ -1,0 +1,156 @@
+-- Minimal WoW Forever (16001) API stubs: enough to load TipTrim and run its slash commands and settings logic.
+-- Smoke scripts set STUB_VERSION and TipTrimDB as they need, call LOGIN(), then run slash commands with SAY().
+
+-- Only events that exist on Forever: registering an unknown event throws in game and stops the file loading,
+-- so the stub does the same.
+KNOWN_EVENTS = { ADDON_LOADED = true, PLAYER_LOGIN = true, MODIFIER_STATE_CHANGED = true }
+
+-- Everything printed is kept in CHAT (one entry per print) as well as shown.
+CHAT = {}
+local realPrint = print
+print = function(...)
+  local parts = {}
+  for i = 1, select("#", ...) do parts[#parts + 1] = tostring((select(i, ...))) end
+  CHAT[#CHAT + 1] = table.concat(parts, " ")
+  realPrint(...)
+end
+
+local frames = {}
+local function stub(name)
+  local o = { __name = name }
+  return setmetatable(o, { __index = function(t, k)
+    return function(self, ...)
+      local a = { ... }
+      if k == "CreateTexture" or k == "CreateFontString" then return stub(name .. "." .. k) end
+      if k == "GetText" then return rawget(t, "__text") end
+      if k == "SetText" then rawset(t, "__text", a[1]); return end
+      if k == "IsShown" or k == "IsVisible" then return rawget(t, "__shown") or false end
+      if k == "Show" then rawset(t, "__shown", true); return end
+      if k == "Hide" then rawset(t, "__shown", false); return end
+      if k == "NumLines" then return 0 end
+      if k == "SetScript" then rawset(t, "__s_" .. a[1], a[2]); return end
+      if k == "GetScript" then return rawget(t, "__s_" .. a[1]) end
+      if k == "RegisterEvent" then
+        if not KNOWN_EVENTS[a[1]] then error("Frame:RegisterEvent(): Attempt to register unknown event \"" .. tostring(a[1]) .. "\"", 2) end
+        local ev = rawget(t, "__ev") or {}; ev[a[1]] = true; rawset(t, "__ev", ev); return
+      end
+      if k == "UnregisterEvent" then local ev = rawget(t, "__ev"); if ev then ev[a[1]] = nil end return end
+      return nil
+    end
+  end })
+end
+
+function CreateFrame(kind, name)
+  local f = stub(name or kind)
+  frames[#frames + 1] = f
+  if name then _G[name] = f end
+  return f
+end
+
+-- hooksecurefunc(table, "method", fn): fn runs after the method, with its arguments.
+function hooksecurefunc(t, name, fn)
+  if type(t) == "string" then return end
+  local orig = t[name]
+  rawset(t, name, function(...)
+    local r = { orig(...) }
+    fn(...)
+    return table.unpack(r)
+  end)
+end
+
+function FIRE(event, ...)
+  for _, f in ipairs(frames) do
+    local ev, fn = rawget(f, "__ev"), rawget(f, "__s_OnEvent")
+    if ev and ev[event] and fn then
+      local ok, err = xpcall(fn, debug.traceback, f, event, ...)
+      if not ok then print("ERROR in " .. event .. ": " .. err) end
+    end
+  end
+end
+
+function CALL(label, fn, ...)
+  if type(fn) ~= "function" then return print("ERROR " .. label .. ": not a function") end
+  local ok, err = xpcall(fn, debug.traceback, ...)
+  if not ok then print("ERROR " .. label .. ": " .. err) end
+end
+function EXPECT(label, cond, detail)
+  print((cond and "ok    " or "FAIL  ") .. label .. ((not cond and detail) and (": " .. tostring(detail)) or ""))
+end
+
+-- C_Timer: callbacks queue up; RUN_TIMERS() drains them (including ones they add), like time passing.
+local timers = {}
+C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+function RUN_TIMERS()
+  local n = 0
+  while #timers > 0 and n < 1000 do
+    local fn = table.remove(timers, 1); n = n + 1
+    local ok, err = xpcall(fn, debug.traceback)
+    if not ok then print("ERROR in timer: " .. err) end
+  end
+end
+
+-- The tooltips TipTrim tracks.
+for _, name in ipairs({ "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2",
+  "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2" }) do CreateFrame("GameTooltip", name) end
+UIParent = CreateFrame("Frame", "UIParent")
+
+local function no() return false end
+IsControlKeyDown, IsAltKeyDown, IsShiftKeyDown = no, no, no
+IsLeftControlKeyDown, IsRightControlKeyDown, IsLeftAltKeyDown, IsRightAltKeyDown = no, no, no, no
+IsLeftShiftKeyDown, IsRightShiftKeyDown = no, no
+GetTime = function() return 100 end
+StaticPopupDialogs = {}
+StaticPopup_Show = function() end
+SlashCmdList = {}
+wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
+unpack = table.unpack
+
+STUB_VERSION = "v0.2.0-1-gabc1234" -- a dev build (git describe output)
+C_AddOns = {
+  GetAddOnMetadata = function(_, key) return key == "Version" and STUB_VERSION or nil end,
+  IsAddOnLoaded = function() return false end,
+}
+
+-- Globals TipTrim checks for on purpose; reading them while they're nil is fine.
+local OPTIONAL = { TipTrimDB = true, canaccessvalue = true, issecretvalue = true, TooltipDataProcessor = true,
+  Enum = true, debugstack = true, DELETE = true, CANCEL = true, MobInfoConfig = true,
+  ITEM_DELTA_DESCRIPTION = true, ITEM_DELTA_MULTIPLE_COMPARISON_DESCRIPTION = true,
+  ITEM_DELTA_DUAL_WIELD_COMPARISON_MAINHAND_DESCRIPTION = true,
+  ITEM_DELTA_DUAL_WIELD_COMPARISON_OFFHAND_DESCRIPTION = true, PanelTemplates_SetTab = true,
+  PanelTemplates_SetNumTabs = true, PanelTemplates_TabResize = true }
+setmetatable(_G, { __index = function(_, k)
+  if OPTIONAL[k] then return nil end
+  print("UNDEFINED global read: " .. tostring(k))
+end })
+
+function LOAD_ADDON()
+  local ns = {}
+  for _, f in ipairs(ADDON_FILES) do
+    local chunk, err = load(f.src, "@" .. f.name)
+    if not chunk then
+      print("COMPILE ERROR " .. err)
+    else
+      local ok, e = xpcall(chunk, debug.traceback, ADDON_NAME, ns)
+      if not ok then print("LOAD ERROR " .. f.name .. ": " .. e) end
+    end
+  end
+  return ns
+end
+
+function LOGIN()
+  local ns = LOAD_ADDON()
+  FIRE("ADDON_LOADED", ADDON_NAME)
+  FIRE("PLAYER_LOGIN")
+  RUN_TIMERS()
+  return ns
+end
+
+-- SAY("help"): runs /trim help and returns what it printed, one line per entry.
+function SAY(msg)
+  local before = #CHAT
+  CALL("/trim " .. msg, SlashCmdList.TIPTRIM, msg)
+  RUN_TIMERS()
+  local said = {}
+  for i = before + 1, #CHAT do said[#said + 1] = CHAT[i] end
+  return said
+end

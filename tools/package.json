@@ -1,0 +1,8 @@
+{
+  "name": "tiptrim-tools",
+  "private": true,
+  "description": "Dev checks for TipTrim: Lua VM smoke tests (fengari)",
+  "dependencies": {
+    "fengari": "0.1.4"
+  }
+}
