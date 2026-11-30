@@ -19,7 +19,7 @@ on:
         required: false
         default: ""
 permissions:
-  contents: read
+  contents: write # the GitHub release that keeps the CurseForge file id (promote.yml reads it)
 concurrency: release
 jobs:
   release:
@@ -55,6 +55,7 @@ jobs:
           name: TipTrim-${{ env.VERSION }}
           path: dist/TipTrim-*
       - name: Upload to CurseForge
+        id: upload
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           CF_GAME_VERSION: ${{ vars.CF_GAME_VERSION }}
@@ -63,6 +64,18 @@ jobs:
         run: >-
           node tools/cf-upload.js "dist/TipTrim-$VERSION.zip" --version "$VERSION"
           --changelog "dist/TipTrim-$VERSION-changelog.md" $DRY
+      - name: GitHub release with the CurseForge file id
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILE_ID: ${{ steps.upload.outputs.file_id }}
+          CF_RELEASE_TYPE: ${{ vars.CF_RELEASE_TYPE }}
+        run: |
+          notes="dist/TipTrim-$VERSION-changelog.md"
+          { cat "$notes"; echo; echo "CurseForge file: $FILE_ID"; } > dist/github-release.md
+          pre=--prerelease; [ "${CF_RELEASE_TYPE:-release}" = release ] && pre=
+          gh release create "$GITHUB_REF_NAME" "dist/TipTrim-$VERSION.zip" --title "TipTrim $VERSION" --notes-file dist/github-release.md $pre
+          echo "CurseForge file: $FILE_ID (kept in the $GITHUB_REF_NAME GitHub release for promote.yml)" >> "$GITHUB_STEP_SUMMARY"
       - name: What's left for you
         if: github.ref_type == 'tag'
         env:
