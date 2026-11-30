@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **7 changes, 50 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **8 changes, 51 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -85,3 +85,4 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 ### 2.7 Secret anchors and call stacks (0.2.1)
 
 - [ ] 2.7.1 Hover mobs, players and items for a few minutes, in and out of combat: no TipTrim errors in BugSack (`/reload` first, so I can read them from disk). *auto validated (BugGrabber)*
+- [ ] 2.7.2 Hold Shift over gear in your bags for 10 seconds (comparison up): the frame rate stays as it is with `/trim off`. My pass log then shows each pass's milliseconds.

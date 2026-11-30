@@ -99,6 +99,7 @@ IsControlKeyDown, IsAltKeyDown, IsShiftKeyDown = no, no, no
 IsLeftControlKeyDown, IsRightControlKeyDown, IsLeftAltKeyDown, IsRightAltKeyDown = no, no, no, no
 IsLeftShiftKeyDown, IsRightShiftKeyDown = no, no
 GetTime = function() return 100 end
+debugprofilestop = function() return os.clock() * 1000 end
 StaticPopupDialogs = {}
 StaticPopup_Show = function() end
 SlashCmdList = {}

@@ -484,9 +484,12 @@ local function LogPass(tip, what, hidden)
     local db = ns.DB()
     db.passLog = db.passLog or {}
     local ok, h, l, t = pcall(function() return tip:GetHeight(), tip:GetLeft(), tip:GetTop() end)
-    table.insert(db.passLog, 1, ("%.3f %s %s lines=%d hidden=%s h=%s at=%s,%s"):format(GetTime(), tip:GetName(),
+    local p = ns.profile
+    local owners = p and p.owners > 0 and (" owners=%d/%.2fms"):format(p.owners, p.ownerMs) or ""
+    if p then p.owners, p.ownerMs = 0, 0 end
+    table.insert(db.passLog, 1, ("%.3f %s %s lines=%d hidden=%s h=%s at=%s,%s%s"):format(GetTime(), tip:GetName(),
         what or "show", tip:NumLines(), tostring(hidden or "-"), ok and Num(h) or "?", ok and Num(l) or "?",
-        ok and Num(t) or "?"))
+        ok and Num(t) or "?", owners))
     for k = #db.passLog, 151, -1 do db.passLog[k] = nil end
 end
 ns.LogPass = LogPass
@@ -542,12 +545,16 @@ function ns.Tidy(tip, cause)
     end
     s.lastSig = sig -- before the pass: lines another addon adds during it make the next one differ
     s.busy = true -- per tooltip: a comparison tooltip rebuilt while the main one is being tidied is tidied too
+    local t0 = debugprofilestop and debugprofilestop()
     local ok, res = pcall(Pass, tip, s, db)
     local n = tip:NumLines()
     pcall(tip.Show, tip) -- resize to the lines still shown
     s.busy = false
     if not ok then geterrorhandler()(res) end
-    if ns.IsDevBuild() then LogPass(tip, type(cause) == "string" and cause or nil, ok and tonumber(res) or -1) end
+    if ns.IsDevBuild() then
+        local ms = t0 and (debugprofilestop() - t0) or 0
+        LogPass(tip, (type(cause) == "string" and cause or "show") .. (" %.2fms"):format(ms), ok and tonumber(res) or -1)
+    end
     -- Lines another addon's Show hook added during that Show weren't sorted: one more pass, next frame.
     if tip:NumLines() ~= n and not s.again then
         s.again = true
@@ -676,14 +683,34 @@ local function Caller()
     return host
 end
 
+-- The owner of a line's text, remembered: the game refills a tooltip and its comparison five times a second with
+-- the same lines, and reading the call stack for each of them cost frames. A line with new text is read once.
+local ownerOf, ownerCount = {}, 0
+local profile = { ownerMs = 0, owners = 0 } -- dev builds: time spent finding owners since the last logged pass
+local clock = debugprofilestop
 local function Added(tip)
     local s = state[tip]
     if s and not s.busy then
         local n = tip:NumLines()
-        if not s.drawn or n > s.drawn then s.owner[n] = Caller() end
+        if not s.drawn or n > s.drawn then
+            local L = FS(tip, "Left", n)
+            local text = L and L:GetText()
+            if type(text) == "string" and Readable(text) then
+                local known = ownerOf[text]
+                if known == nil then
+                    local t0 = clock and clock()
+                    known = Caller() or false
+                    if clock then profile.ownerMs, profile.owners = profile.ownerMs + clock() - t0, profile.owners + 1 end
+                    if ownerCount > 4000 then wipe(ownerOf); ownerCount = 0 end
+                    ownerOf[text], ownerCount = known, ownerCount + 1
+                end
+                s.owner[n] = known or nil
+            end
+        end
     end
     Later(tip)
 end
+ns.profile = profile
 
 local function Track(tip)
     state[tip] = { hidden = {}, right = {}, faded = {}, moved = {}, owner = {}, gen = 0 }
