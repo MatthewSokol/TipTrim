@@ -9,7 +9,7 @@
   },
   "versionFiles": [],
   "stages": {
-    "setup": [],
+    "setup": ["npm --prefix tools install --no-audit --no-fund"],
     "check": [
       "node \"{skills}/wow-mod-dev/scripts/check-brackets.js\" TipTrim"
     ],
