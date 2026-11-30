@@ -39,7 +39,7 @@ local function Blocks()
 end
 
 local function Dump()
-    local last = ns.last
+    local last = ns.LastDump()
     if not last then Print("no item tooltip tidied yet: hover an item, then type /trim dump."); return end
     Print(("last item tooltip, %d line(s) (the first %d are the game's own), tidied %d time(s):"):format(
         #last.lines, last.protected or 1, last.passes or 0))

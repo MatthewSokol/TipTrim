@@ -8,12 +8,12 @@ local _, ns = ...
 local TIPS = { "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2",
     "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2" }
 local state = setmetatable({}, { __mode = "k" }) -- per tooltip: item, protected, hidden, right, faded, hint, gen
-ns.last = nil -- the last item tooltip tidied, for /trim dump: { lines = { {text, tag}, ... } }
+-- /trim dump reads the last pass through ns.LastDump (built when asked: see Remember).
 
 -- Secret values (combat-restricted text) can't be read or compared; such lines are left alone.
 local function Readable(v)
     if v == nil then return true end
-    if canaccessvalue and not canaccessvalue(v) then return false end
+    if canaccessvalue then return canaccessvalue(v) and true or false end -- one call: a pass makes thousands
     if issecretvalue and issecretvalue(v) then return false end
     return true
 end
@@ -162,6 +162,31 @@ local function Unfade(s)
     wipe(s.faded)
 end
 
+-- The tooltip's regions and child frames (and theirs), listed again only when one of the counts changes: a tooltip
+-- refilled every frame (a loot roll) would otherwise build these lists on every pass.
+local regionCache = setmetatable({}, { __mode = "k" })
+local function Regions(tip)
+    local nr, nc = tip:GetNumRegions(), tip:GetNumChildren()
+    local c = regionCache[tip]
+    if c and c.nr == nr and c.nc == nc then
+        local same = true
+        for i, f in ipairs(c.frames) do
+            if f:GetNumRegions() ~= c.inner[i] then same = false; break end
+        end
+        if same then return c end
+    end
+    c = { nr = nr, nc = nc, regions = { tip:GetRegions() }, frames = { tip:GetChildren() }, inner = {}, all = {},
+        known = {} }
+    for _, r in ipairs(c.regions) do c.known[r] = true end
+    for i, f in ipairs(c.frames) do
+        c.known[f] = true
+        c.inner[i] = f:GetNumRegions()
+        for _, r in ipairs({ f:GetRegions() }) do c.known[r] = true; c.all[#c.all + 1] = r end
+    end
+    regionCache[tip] = c
+    return c
+end
+
 local function Fade(tip, s)
     local hidden, lines = {}, {}
     for i = 1, tip:NumLines() do
@@ -170,12 +195,8 @@ local function Fade(tip, s)
         if R then lines[R] = true; if s.hidden[i] then hidden[R] = true end end
     end
     if not next(hidden) then return end
-    local regions, frames, inner, known, memo = { tip:GetRegions() }, { tip:GetChildren() }, {}, {}, {}
-    for _, r in ipairs(regions) do known[r] = true end
-    for _, f in ipairs(frames) do
-        known[f] = true
-        for _, r in ipairs({ f:GetRegions() }) do known[r] = true; inner[#inner + 1] = r end
-    end
+    local c = Regions(tip)
+    local regions, frames, inner, known, memo = c.regions, c.frames, c.all, c.known, {}
     local function Hangs(obj, depth) -- does obj hang from a hidden line, directly or through other regions?
         if hidden[obj] then return true end
         if memo[obj] ~= nil then return memo[obj] end
@@ -478,24 +499,41 @@ local function Tag(e)
     return "shown [" .. block .. "]" .. side
 end
 
+-- The last pass's lines, kept raw (texts and entries); /trim dump and the copy saved at logout (lastDump, to read
+-- from disk while tuning the rules) build their lines from them when asked, not on every pass.
+local lastRaw
 local function Remember(tip, s, list)
-    local lines = {}
-    for _, e in ipairs(list) do
-        local text
+    local raw = {}
+    for k, e in ipairs(list) do
+        local a, b
         if e.right then
-            text = s.right[e.i] and s.right[e.i][1] or e.text
+            a = s.right[e.i] and s.right[e.i][1] or e.text
         elseif s.hidden[e.i] then
-            text = (s.hidden[e.i][1] or "") .. "  " .. (s.hidden[e.i][3] or "")
+            a, b = s.hidden[e.i][1], s.hidden[e.i][3]
         else
             local L, R = FS(tip, "Left", e.i), FS(tip, "Right", e.i)
             local lt, rt = L and L:GetText(), R and R:IsShown() and R:GetText()
-            text = (Readable(lt) and lt or "?") .. "  " .. (Readable(rt) and rt or "")
+            a, b = Readable(lt) and lt or "?", Readable(rt) and rt or nil
         end
-        lines[#lines + 1] = { ns.Plain(text), Tag(e) }
+        raw[k] = { e = e, a = a, b = b }
     end
-    ns.last = { lines = lines, protected = s.protected, passes = s.passes }
-    ns.DB().lastDump = ns.last -- saved at logout or /reload, so it can be read from disk while tuning the rules
+    lastRaw = { raw = raw, protected = s.protected, passes = s.passes }
 end
+function ns.LastDump()
+    if not lastRaw then return nil end
+    local lines = {}
+    for k, r in ipairs(lastRaw.raw) do
+        local text = r.e.right and (r.a or "") or ((r.a or "") .. "  " .. (r.b or ""))
+        lines[k] = { ns.Plain(text), Tag(r.e) }
+    end
+    return { lines = lines, protected = lastRaw.protected, passes = lastRaw.passes }
+end
+local logoutFrame = CreateFrame("Frame")
+logoutFrame:RegisterEvent("PLAYER_LOGOUT")
+logoutFrame:SetScript("OnEvent", function()
+    local db = ns.DB()
+    if db then db.lastDump = ns.LastDump() end
+end)
 
 -- Dev builds: the last 80 passes (tooltip, what started it, lines, lines hidden), saved with the settings, to see a
 -- tooltip being tidied over and over (flicker) from disk.

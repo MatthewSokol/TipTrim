@@ -105,3 +105,11 @@ scheduled = 0
 RUN_TIMERS()
 EXPECT("its flush sets no further timer", scheduled == 0, scheduled)
 C_Timer.After = realAfter
+
+-- /trim dump builds its lines from the last pass when asked.
+local dump = SAY("dump")
+local joined = table.concat(dump, "\n")
+EXPECT("/trim dump lists the last tooltip's lines", #dump >= 5, #dump)
+EXPECT("it says how a hidden line was sorted", joined:find("Killed 3 times", 1, true) ~= nil and joined:find("hidden [", 1, true) ~= nil, joined)
+FIRE("PLAYER_LOGOUT")
+EXPECT("logging out saves the dump to disk", TipTrimDB.lastDump ~= nil and #TipTrimDB.lastDump.lines >= 4)
