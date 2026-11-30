@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **5 changes, 47 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **6 changes, 48 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -76,3 +76,7 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 - [ ] 2.5.5 `/trim dupes` lists the same; `/trim mute owned <addon>` and `/trim unmute owned <addon>` do what the tick box does.
 - [ ] 2.5.6 `/trim dump` after hovering an item shows each addon line's addon, e.g. `shown [Owned quantities, Altoholic]`.
 - [ ] 2.5.7 Hover bag items with Shift held (comparison up) for a minute: no frame-rate drop, and the comparison tooltip keeps its size, its stat-change lines inside it.
+
+### 2.6 Standards fixes (#19)
+
+- [ ] 2.6.1 `/trim` opens the settings, `/trim help` and `/trim ?` list the commands, and `/trim xyzzy` prints one line pointing at `/trim help`. *auto validated (tools/smoke-slash.lua)*

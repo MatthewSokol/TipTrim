@@ -14,7 +14,8 @@
       "node \"{skills}/wow-mod-dev/scripts/check-brackets.js\" TipTrim"
     ],
     "test": [
-      "node tools/check-toc.js TipTrim"
+      "node tools/check-toc.js TipTrim",
+      "node tools/harness.js tools/smoke-slash.lua"
     ],
     "tryout": [
       "node \"{skills}/wow-mod-dev/scripts/install.js\" --flavor _forever_ TipTrim"
@@ -24,7 +25,8 @@
     ],
     "changeTests": [
       "node \"{skills}/wow-mod-dev/scripts/check-brackets.js\" TipTrim",
-      "node tools/check-toc.js TipTrim"
+      "node tools/check-toc.js TipTrim",
+      "node tools/harness.js tools/smoke-slash.lua"
     ],
     "package": [
       "powershell -NoProfile -ExecutionPolicy Bypass -File package.ps1 -Version {version}"

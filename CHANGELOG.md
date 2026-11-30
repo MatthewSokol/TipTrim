@@ -4,6 +4,10 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ## [Unreleased]
 
+### Changed
+
+- `/trim ?` lists the commands, like `/trim help`; an unknown word says `/trim help` lists them.
+
 ## [0.2.0] - 2026-11-29
 
 ### Added

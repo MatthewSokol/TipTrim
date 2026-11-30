@@ -149,7 +149,7 @@ SlashCmdList.TIPTRIM = function(msg)
     local larg = arg:lower()
     if cmd == "" then
         if ns.OpenOptions then ns.OpenOptions() else Help() end
-    elseif cmd == "help" then Help()
+    elseif cmd == "help" or cmd == "?" then Help()
     elseif cmd == "on" then ns.SetEnabled(true)
     elseif cmd == "off" then ns.SetEnabled(false)
     elseif cmd == "toggle" then ns.Toggle()
@@ -202,7 +202,7 @@ SlashCmdList.TIPTRIM = function(msg)
         elseif ns.SetChatLevel(larg) then ns.Changed(); Print("chat log: " .. ns.ChatLevel() .. ".")
         else Print("usage: /trim log off || basic || verbose") end
     else
-        Print("unknown command '" .. Esc(cmd) .. "'. /trim help lists them.")
+        Print("Unknown command '" .. Esc(cmd) .. "': /trim help lists them.")
     end
 end
 
