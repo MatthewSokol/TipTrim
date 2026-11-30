@@ -519,18 +519,31 @@ local function LogPass(tip, what, hidden)
 end
 ns.LogPass = LogPass
 
+-- Dev builds: milliseconds per step of the pass, summed for the perf log (steps=...).
+local steps, stepAt = {}, 0
+local function Step(name)
+    if not clock then return end
+    local now = clock()
+    if name then steps[name] = (steps[name] or 0) + now - stepAt end
+    stepAt = now
+end
+
 local function Pass(tip, s, db)
+    Step()
     ClearHint(tip, s)
     Restore(tip, s)
+    Step("restore")
     if not db.enabled then return 0 end
     local first = FS(tip, "Left", 1)
     if first and not Readable(first:GetText()) then return 0 end -- secret (a unit in combat): left as the game drew it
     local list = Classify(tip, s)
+    Step("classify")
     Gate(list, db)
     Learn(list, db)
     if db.dedupe then Dedupe(list, s) end
     HideOrphanHeaders(list)
     if db.blanks then MergeBlanks(list) end
+    Step("rules")
     local hiddenCount, gated = 0, {}
     for _, e in ipairs(list) do
         if e.why then
@@ -539,13 +552,18 @@ local function Pass(tip, s, db)
             if e.why == e.group then gated[ns.SlotOf(e.group)] = true end
         end
     end
+    Step("hide")
     if not Exp("norelink") then Relink(tip, s) end
+    Step("relink")
     local ok, err = true, nil
     if not Exp("nofade") then ok, err = pcall(Fade, tip, s) end
     if not ok then ns.Log("verbose", "fading: " .. tostring(err)) end
+    Step("fade")
     if db.hint then SetHint(tip, s, HintText(gated)) end
     s.passes = (s.passes or 0) + 1
+    Step("hint")
     Remember(tip, s, list)
+    Step("remember")
     ns.Log("verbose", ("tidied %s: %d line(s) hidden"):format(tip:GetName(), hiddenCount))
     return hiddenCount
 end
@@ -877,6 +895,11 @@ local function PerfSample()
     table.sort(exps)
     line = line .. (" own=%s resets=%d/%.1fms exp=%s"):format(OwnerName(GameTooltip), perf.resets, perf.resetMs,
         #exps > 0 and table.concat(exps, ",") or "-")
+    local parts = {}
+    for _, name in ipairs({ "restore", "classify", "rules", "hide", "relink", "fade", "hint", "remember" }) do
+        parts[#parts + 1] = ("%s=%.1f"):format(name, steps[name] or 0)
+    end
+    line = line .. " steps " .. table.concat(parts, " ")
     db.perfLog = db.perfLog or {}
     table.insert(db.perfLog, 1, line)
     for k = #db.perfLog, 91, -1 do db.perfLog[k] = nil end
@@ -898,6 +921,7 @@ local function StartPerfLog()
         local ok, err = pcall(PerfSample)
         if not ok then ns.Log("verbose", "perf log: " .. tostring(err)) end
         for k in pairs(perf) do perf[k] = 0 end
+        wipe(steps)
     end)
 end
 
