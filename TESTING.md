@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **10 changes, 57 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **10 changes, 58 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -98,3 +98,4 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 
 - [ ] 2.9.1 `/trim stress`, hover the button for 5 seconds: the frame rate is about the same as with `/trim off`. *auto validated in part (tools/smoke-defer.lua: no chain of same-frame timers)*
 - [ ] 2.9.2 In a group, hover a loot roll's item for 5 seconds: no frame drop, and the tooltip is trimmed with no flicker.
+- [ ] 2.9.3 Hover bag gear, mobs and comparisons, pressing and releasing Ctrl, Alt and Shift: hidden lines come back with their text and hide again, with no gaps and no tiny text. *auto validated in part (tools/smoke-incremental.lua)*

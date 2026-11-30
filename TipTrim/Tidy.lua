@@ -300,7 +300,9 @@ local function Classify(tip, s)
         e.blank = e.text == ""
         list[#list + 1] = e
         local mine = s.gameRight and s.gameRight[i] -- what the game put on the right of this line ("" for nothing)
-        local rt = mine and R and R:IsShown() and R:GetText()
+        local kept = s.right[i] -- its right side, hidden on the last pass and still blank: as it was then
+        local rt
+        if kept then rt = mine and kept[2] and kept[1] else rt = mine and R and R:IsShown() and R:GetText() end
         if rt and Readable(rt) then
             local group, kind, key = ns.Classify(nil, rt)
             if key ~= "" and key ~= mine then
@@ -314,8 +316,14 @@ local function Classify(tip, s)
     local section, parent
     for i = (s.protected or 1) + 1, n do
         local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
-        local lt = L and L:IsShown() and L:GetText() or nil
-        local rt = R and R:IsShown() and R:GetText() or nil
+        local lt, rt
+        local saved = s.hidden[i] -- hidden on the last pass and still blank: the texts as they were then
+        if saved then
+            lt, rt = saved[2] and saved[1] or nil, saved[4] and saved[3] or nil
+        else
+            lt = L and L:IsShown() and L:GetText() or nil
+            rt = R and R:IsShown() and R:GetText() or nil
+        end
         local e = { i = i, text = "", owner = s.owner[i] }
         if Readable(lt) and Readable(rt) then
             local opens, weak
@@ -557,6 +565,44 @@ local function LogPass(tip, what, hidden)
 end
 ns.LogPass = LogPass
 
+-- A pass changes only what changed. A line hidden on the last pass stays as it was (blank, squeezed) while it is to
+-- stay hidden; it is put back only if it is to show now, or if another addon wrote to it meanwhile (then it is that
+-- addon's, sorted afresh). Lines added since are sorted and hidden as usual. A refill still puts everything back
+-- (Reset), so the first pass after it starts clean. On a tooltip that gets its lines in three batches every frame
+-- (a loot roll's item), each batch after the first costs only its own lines.
+local function Written(fs)
+    if not fs then return false end
+    local t = fs:GetText()
+    return not (Readable(t) and (t == nil or t == ""))
+end
+local function Reconcile(tip, s)
+    local n = tip:NumLines()
+    for i, saved in pairs(s.hidden) do
+        local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
+        if i > n or Written(L) or Written(R) then
+            Unflatten(tip, i)
+            Put(L, saved[1], saved[2])
+            Put(R, saved[3], saved[4])
+            s.hidden[i] = nil
+        end
+    end
+    for i in pairs(s.right) do
+        if i > n or Written(FS(tip, "Right", i)) then s.right[i] = nil end -- that addon's text and colour now
+    end
+end
+-- A line kept hidden: hidden again if an addon showed it, and squeezed again if one set its font.
+local function Rehide(fs)
+    if not fs then return end
+    if fs:IsShown() then fs:Hide() end
+    local saved = squeezed[fs]
+    if saved then
+        local ok, _, size = pcall(fs.GetFont, fs)
+        if ok and Readable(size) and type(size) == "number" and size > TINY + 0.5 then
+            pcall(fs.SetFont, fs, saved[1], TINY, saved[3])
+        end
+    end
+end
+
 -- Dev builds: milliseconds per step of the pass, summed for the perf log (steps=...).
 local steps, stepAt = {}, 0
 local function Step(name)
@@ -569,11 +615,16 @@ end
 local function Pass(tip, s, db)
     Step()
     ClearHint(tip, s)
-    Restore(tip, s)
-    Step("restore")
-    if not db.enabled then return 0 end
+    Unlink(s) -- anchors and fades are worked out afresh each pass
+    Unfade(s)
+    if not db.enabled then Restore(tip, s) return 0 end
     local first = FS(tip, "Left", 1)
-    if first and not Readable(first:GetText()) then return 0 end -- secret (a unit in combat): left as the game drew it
+    if first and not Readable(first:GetText()) then -- secret (a unit in combat): left as the game drew it
+        Restore(tip, s)
+        return 0
+    end
+    Reconcile(tip, s)
+    Step("restore")
     local list = Classify(tip, s)
     Step("classify")
     Gate(list, db)
@@ -582,10 +633,36 @@ local function Pass(tip, s, db)
     HideOrphanHeaders(list)
     if db.blanks then MergeBlanks(list) end
     Step("rules")
-    local hiddenCount, gated = 0, {}
+    local hiddenCount, gated, wantLine, wantRight = 0, {}, {}, {}
     for _, e in ipairs(list) do
         if e.why then
-            if e.right then HideRight(tip, s, e.i) else HideLine(tip, s, e.i) end
+            if e.right then wantRight[e.i] = true else wantLine[e.i] = true end
+        end
+    end
+    for i, saved in pairs(s.hidden) do -- hidden last pass, to show now
+        if not wantLine[i] then
+            Unflatten(tip, i)
+            Put(FS(tip, "Left", i), saved[1], saved[2])
+            Put(FS(tip, "Right", i), saved[3], saved[4])
+            s.hidden[i] = nil
+        end
+    end
+    for i, saved in pairs(s.right) do
+        if not wantRight[i] then
+            Put(FS(tip, "Right", i), saved[1], saved[2], saved[3])
+            s.right[i] = nil
+        end
+    end
+    for _, e in ipairs(list) do
+        if e.why then
+            if e.right then
+                if s.right[e.i] then Rehide(FS(tip, "Right", e.i)) else HideRight(tip, s, e.i) end
+            elseif s.hidden[e.i] then
+                Rehide(FS(tip, "Left", e.i))
+                Rehide(FS(tip, "Right", e.i))
+            else
+                HideLine(tip, s, e.i)
+            end
             hiddenCount = hiddenCount + 1
             if e.why == e.group then gated[ns.SlotOf(e.group)] = true end
         end

@@ -15,7 +15,7 @@
     ],
     "test": [
       "node tools/check-toc.js TipTrim",
-      "node tools/harness.js tools/smoke-slash.lua tools/smoke-log-dev.lua tools/smoke-log-fresh.lua tools/smoke-log-kept.lua tools/smoke-log-release.lua tools/smoke-log-once.lua tools/smoke-perf.lua tools/smoke-defer.lua tools/smoke-ways.lua tools/smoke-stress.lua"
+      "node tools/harness.js tools/smoke-slash.lua tools/smoke-log-dev.lua tools/smoke-log-fresh.lua tools/smoke-log-kept.lua tools/smoke-log-release.lua tools/smoke-log-once.lua tools/smoke-perf.lua tools/smoke-defer.lua tools/smoke-ways.lua tools/smoke-stress.lua tools/smoke-incremental.lua"
     ],
     "tryout": [
       "node \"{skills}/wow-mod-dev/scripts/install.js\" --flavor _forever_ TipTrim"
@@ -26,7 +26,7 @@
     "changeTests": [
       "node \"{skills}/wow-mod-dev/scripts/check-brackets.js\" TipTrim",
       "node tools/check-toc.js TipTrim",
-      "node tools/harness.js tools/smoke-slash.lua tools/smoke-log-dev.lua tools/smoke-log-fresh.lua tools/smoke-log-kept.lua tools/smoke-log-release.lua tools/smoke-log-once.lua tools/smoke-perf.lua tools/smoke-defer.lua tools/smoke-ways.lua tools/smoke-stress.lua"
+      "node tools/harness.js tools/smoke-slash.lua tools/smoke-log-dev.lua tools/smoke-log-fresh.lua tools/smoke-log-kept.lua tools/smoke-log-release.lua tools/smoke-log-once.lua tools/smoke-perf.lua tools/smoke-defer.lua tools/smoke-ways.lua tools/smoke-stress.lua tools/smoke-incremental.lua"
     ],
     "package": [
       "powershell -NoProfile -ExecutionPolicy Bypass -File package.ps1 -Version {version}"
