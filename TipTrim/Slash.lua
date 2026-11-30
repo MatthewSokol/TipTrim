@@ -138,7 +138,7 @@ local function Help()
     print("  /trim log off || basic || verbose  - chat logging; /trim log shows it")
     if ns.IsDevBuild() then
         print("  /trim stress  - test builds: a button whose item tooltip refills every frame, like a loot roll")
-        print("  /trim exp nosqueeze || norelink || nofade  - test builds: switch one part of the tidying off")
+        print("  /trim exp nosqueeze || norelink || nofade || parkall  - test builds: switch one part of the tidying")
     end
 end
 
@@ -216,14 +216,14 @@ SlashCmdList.TIPTRIM = function(msg)
         if ns.OpenOptions then ns.OpenOptions() else Print("the settings window isn't in this build; /trim blocks shows the layout.") end
     elseif cmd == "stress" and ns.IsDevBuild() then ns.StressTest()
     elseif cmd == "exp" and ns.IsDevBuild() then
-        local known = { nosqueeze = true, norelink = true, nofade = true }
+        local known = { nosqueeze = true, norelink = true, nofade = true, parkall = true }
         db.exp = db.exp or {}
         if known[larg] then db.exp[larg] = not db.exp[larg] or nil; ns.Changed() end
         local on = {}
         for k in pairs(known) do if db.exp[k] then on[#on + 1] = k end end
         table.sort(on)
         Print("experiments on: " .. (#on > 0 and table.concat(on, ", ") or "none")
-            .. " (toggle: /trim exp nosqueeze || norelink || nofade)")
+            .. " (toggle: /trim exp nosqueeze || norelink || nofade || parkall)")
     elseif cmd == "log" then
         if larg == "" then Print("chat log: " .. ns.ChatLevel() .. ".")
         elseif ns.SetChatLevel(larg) then ns.Changed(); Print("chat log: " .. ns.ChatLevel() .. ".")

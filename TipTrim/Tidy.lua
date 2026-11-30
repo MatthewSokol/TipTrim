@@ -66,7 +66,8 @@ local function SetPoints(fs, list)
 end
 
 -- Dev builds' experiments (/trim exp <name>): one part of the tidying switched off, to measure what it costs with
--- /trim stress. nosqueeze: hidden lines keep their font; norelink: no re-anchoring; nofade: no fading.
+-- /trim stress. nosqueeze: hidden lines keep their font; norelink: no re-anchoring; nofade: no fading; parkall: every
+-- hidden line parked under the last shown line (as before 0.2.1), not just the tooltip's last line.
 local function Exp(name)
     local db = ns.DB()
     return db and db.exp and db.exp[name] or false
@@ -108,15 +109,16 @@ local function Unlink(s)
 end
 
 -- A hidden line itself is parked just under the last shown line, taking no room: a line the game adds after the
--- pass (the comparison's stat changes, added with no Show after them) then lands in place at once.
+-- pass (the comparison's stat changes, added with no Show after them) then lands in place at once. Such a line hangs
+-- from the tooltip's last line, so only that one needs parking (Relink). false: its anchors can't be read (secret).
 local function Park(L, last, s)
     local points = ReadPoints(L)
-    if not points then return end
+    if not points then return false end
     local hit = false
     for _, pt in ipairs(points) do
         if type(pt[2]) == "table" and pt[2] ~= last and pt[1] == "TOP" then hit = true end
     end
-    if not hit then return end
+    if not hit then return true end
     s.moved[L] = points
     L:ClearAllPoints()
     for _, pt in ipairs(points) do
@@ -126,19 +128,26 @@ local function Park(L, last, s)
             pcall(L.SetPoint, L, pt[1], pt[2], pt[3], pt[4], pt[5])
         end
     end
+    return true
 end
 
-local function Relink(tip, s)
-    local last -- the last shown left text
-    for i = 1, tip:NumLines() do
+-- Only the tooltip's last line is parked: where the other hidden lines sit shows nowhere (the box is sized from the
+-- shown lines, each shown line after a hidden run is anchored to the last shown one, and what hangs from a hidden line
+-- is faded). When a line can't be placed that way (secret anchors, or a shown line that doesn't hang from the line
+-- above it), every hidden line is parked, as before. Dev builds: /trim exp parkall always parks them all.
+local NONE = {}
+local function Relink(tip, s, n)
+    local all = Exp("parkall")
+    local last, missed -- the last shown left text; a line that couldn't be placed
+    for i = 1, n do
         local L = FS(tip, "Left", i)
         if L and s.hidden[i] and last then
-            Park(L, last, s)
+            if (all or i == n) and not Park(L, last, s) then missed = true end
         elseif L and not s.hidden[i] then
             local prev = FS(tip, "Left", i - 1)
             if last and prev ~= last then
                 -- Lines here hang from two points: TOP from the line above's BOTTOM, and LEFT from the tooltip.
-                local points, hit = ReadPoints(L) or {}, false
+                local points, hit = ReadPoints(L) or NONE, false
                 for _, pt in ipairs(points) do
                     if pt[2] == prev then hit = true end
                 end
@@ -148,8 +157,20 @@ local function Relink(tip, s)
                     for _, pt in ipairs(points) do
                         pcall(L.SetPoint, L, pt[1], pt[2] == prev and last or pt[2], pt[3], pt[4], pt[5])
                     end
+                else
+                    missed = true
                 end
             end
+            last = L
+        end
+    end
+    if all or not missed then return end
+    last = nil
+    for i = 1, n do
+        local L = FS(tip, "Left", i)
+        if L and s.hidden[i] and last then
+            if not s.moved[L] then Park(L, last, s) end
+        elseif L and not s.hidden[i] then
             last = L
         end
     end
@@ -744,7 +765,7 @@ local function Pass(tip, s, db)
         end
     end
     Step("hide")
-    if not Exp("norelink") then Relink(tip, s) end
+    if not Exp("norelink") then Relink(tip, s, tip:NumLines()) end
     Step("relink")
     local ok, err = true, nil
     if not Exp("nofade") then ok, err = pcall(Fade, tip, s) end
@@ -1061,9 +1082,52 @@ local function TinyScan(db)
         end
     end
 end
+local function ExpList(db)
+    local exps = {}
+    for name, on in pairs(db.exp or {}) do if on then exps[#exps + 1] = name end end
+    table.sort(exps)
+    return #exps > 0 and table.concat(exps, ",") or "-"
+end
+-- Lines out of place: a shown line below the tooltip's bottom edge, or more than 8 px under the shown line above it.
+-- Each second, every tooltip TipTrim tracks is checked, and each case goes in TipTrimDB.gapLog (the last 20).
+local function Coord(v) return (Readable(v) and type(v) == "number") and v or nil end
+local function GapScan(db)
+    for _, name in ipairs(TIPS) do
+        local tip = _G[name]
+        local s = tip and state[tip]
+        if s and s.item and tip:IsShown() then
+            local ok, edge = pcall(tip.GetBottom, tip)
+            edge = ok and Coord(edge)
+            local above, hidden = nil, 0 -- the bottom of the shown line above; lines hidden
+            for _ in pairs(s.hidden) do hidden = hidden + 1 end
+            for i = 1, tip:NumLines() do
+                local L = FS(tip, "Left", i)
+                if L and L:IsShown() then
+                    local ok2, top, bottom = pcall(function() return L:GetTop(), L:GetBottom() end)
+                    top, bottom = ok2 and Coord(top), ok2 and Coord(bottom)
+                    local why
+                    if edge and bottom and bottom < edge - 1 then
+                        why = ("%.0f px below the box"):format(edge - bottom)
+                    elseif above and top and above - top > 8 then
+                        why = ("%.0f px under the line above"):format(above - top)
+                    end
+                    if why then
+                        local text = L:GetText()
+                        text = (Readable(text) and type(text) == "string") and ns.Plain(text):sub(1, 30) or "?"
+                        db.gapLog = db.gapLog or {}
+                        table.insert(db.gapLog, 1, ("%.0f %s line %d: %s (lines=%d hidden=%d exp=%s) %s"):format(
+                            GetTime(), name, i, why, tip:NumLines(), hidden, ExpList(db), text))
+                        for k = #db.gapLog, 21, -1 do db.gapLog[k] = nil end
+                    end
+                    above = bottom or above
+                end
+            end
+        end
+    end
+end
 local function PerfSample()
     local db, s = ns.DB(), state[GameTooltip]
-    if db then TinyScan(db) end
+    if db then TinyScan(db); GapScan(db) end
     if not (db and s and s.item and GameTooltip:IsShown()) then return end
     local cmp = ShoppingTooltip1 and ShoppingTooltip1:IsShown()
     local line = ("%.0f fps=%.0f cmp=%d shift=%d on=%d tidy=%d defer=%d pass=%d/%.1f+%.1fms skip=%d add=%d "
@@ -1084,11 +1148,8 @@ local function PerfSample()
             end
         end
     end
-    local exps = {}
-    for name, on in pairs(db.exp or {}) do if on then exps[#exps + 1] = name end end
-    table.sort(exps)
     line = line .. (" own=%s resets=%d/%.1fms exp=%s"):format(OwnerName(GameTooltip), perf.resets, perf.resetMs,
-        #exps > 0 and table.concat(exps, ",") or "-")
+        ExpList(db))
     local parts = {}
     for _, name in ipairs({ "restore", "classify", "rules", "hide", "relink", "fade", "hint", "remember" }) do
         parts[#parts + 1] = ("%s=%.1f"):format(name, steps[name] or 0)
