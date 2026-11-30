@@ -155,3 +155,14 @@ function SAY(msg)
   for i = before + 1, #CHAT do said[#said + 1] = CHAT[i] end
   return said
 end
+
+-- TICK(elapsed): every frame's OnUpdate script runs once, as if one frame took that long.
+function TICK(elapsed)
+  for _, f in ipairs(frames) do
+    local fn = rawget(f, "__s_OnUpdate")
+    if fn then
+      local ok, err = xpcall(fn, debug.traceback, f, elapsed)
+      if not ok then print("ERROR in OnUpdate: " .. err) end
+    end
+  end
+end

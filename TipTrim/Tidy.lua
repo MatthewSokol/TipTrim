@@ -479,17 +479,19 @@ end
 -- tooltip being tidied over and over (flicker) from disk.
 -- Each line: time, tooltip, what happened (a pass and its cause, "skip" for a Show that changed nothing, "add" for a
 -- line added after the pass), its lines, lines hidden, and the tooltip's height and top left (to see it move).
+-- TipTrim's own work since the last perf log line (PerfSample): passes with the milliseconds of the pass and of the
+-- Show after it (other addons' Show hooks run in it), skipped Shows, lines added late, and owner look-ups.
+local perf = { calls = 0, passes = 0, passMs = 0, showMs = 0, skips = 0, adds = 0, owners = 0, ownerMs = 0 }
+local clock = debugprofilestop
+
 local function Num(v) return (Readable(v) and type(v) == "number") and ("%.1f"):format(v) or "?" end
 local function LogPass(tip, what, hidden)
     local db = ns.DB()
     db.passLog = db.passLog or {}
     local ok, h, l, t = pcall(function() return tip:GetHeight(), tip:GetLeft(), tip:GetTop() end)
-    local p = ns.profile
-    local owners = p and p.owners > 0 and (" owners=%d/%.2fms"):format(p.owners, p.ownerMs) or ""
-    if p then p.owners, p.ownerMs = 0, 0 end
-    table.insert(db.passLog, 1, ("%.3f %s %s lines=%d hidden=%s h=%s at=%s,%s%s"):format(GetTime(), tip:GetName(),
+    table.insert(db.passLog, 1, ("%.3f %s %s lines=%d hidden=%s h=%s at=%s,%s"):format(GetTime(), tip:GetName(),
         what or "show", tip:NumLines(), tostring(hidden or "-"), ok and Num(h) or "?", ok and Num(l) or "?",
-        ok and Num(t) or "?", owners))
+        ok and Num(t) or "?"))
     for k = #db.passLog, 151, -1 do db.passLog[k] = nil end
 end
 ns.LogPass = LogPass
@@ -538,22 +540,36 @@ end
 function ns.Tidy(tip, cause)
     local s, db = state[tip], ns.DB()
     if not db or not s or s.busy or not s.item or not tip:IsShown() then return end
+    perf.calls = perf.calls + 1
+    if not db.enabled then -- /trim off: what a pass hid goes back, once; nothing else runs
+        if s.hint or next(s.hidden) or next(s.right) or next(s.faded) or next(s.moved) then
+            ClearHint(tip, s)
+            Restore(tip, s)
+            pcall(tip.Show, tip)
+        end
+        s.lastSig = nil
+        return
+    end
     local sig = Signature(tip, s)
     if sig == s.lastSig then
+        perf.skips = perf.skips + 1
         if ns.IsDevBuild() then LogPass(tip, "skip " .. (type(cause) == "string" and cause or "show")) end
         return
     end
     s.lastSig = sig -- before the pass: lines another addon adds during it make the next one differ
     s.busy = true -- per tooltip: a comparison tooltip rebuilt while the main one is being tidied is tidied too
-    local t0 = debugprofilestop and debugprofilestop()
+    local t0 = clock and clock()
     local ok, res = pcall(Pass, tip, s, db)
+    local t1 = clock and clock()
     local n = tip:NumLines()
     pcall(tip.Show, tip) -- resize to the lines still shown
     s.busy = false
+    local passMs, showMs = t0 and t1 - t0 or 0, t1 and clock() - t1 or 0
+    perf.passes, perf.passMs, perf.showMs = perf.passes + 1, perf.passMs + passMs, perf.showMs + showMs
     if not ok then geterrorhandler()(res) end
     if ns.IsDevBuild() then
-        local ms = t0 and (debugprofilestop() - t0) or 0
-        LogPass(tip, (type(cause) == "string" and cause or "show") .. (" %.2fms"):format(ms), ok and tonumber(res) or -1)
+        LogPass(tip, ("%s %.2f+%.2fms"):format(type(cause) == "string" and cause or "show", passMs, showMs),
+            ok and tonumber(res) or -1)
     end
     -- Lines another addon's Show hook added during that Show weren't sorted: one more pass, next frame.
     if tip:NumLines() ~= n and not s.again then
@@ -658,8 +674,9 @@ local function Flush()
     end
 end
 local function Later(tip)
-    local s = state[tip]
-    if not s or not s.item or s.busy then return end
+    local s, db = state[tip], ns.DB()
+    if not s or not s.item or s.busy or not (db and db.enabled) then return end
+    perf.adds = perf.adds + 1
     if ns.IsDevBuild() then LogPass(tip, "add") end
     if s.later then return end
     s.later = true
@@ -686,11 +703,9 @@ end
 -- The owner of a line's text, remembered: the game refills a tooltip and its comparison five times a second with
 -- the same lines, and reading the call stack for each of them cost frames. A line with new text is read once.
 local ownerOf, ownerCount = {}, 0
-local profile = { ownerMs = 0, owners = 0 } -- dev builds: time spent finding owners since the last logged pass
-local clock = debugprofilestop
 local function Added(tip)
-    local s = state[tip]
-    if s and not s.busy then
+    local s, db = state[tip], ns.DB()
+    if s and not s.busy and db and db.enabled then
         local n = tip:NumLines()
         if not s.drawn or n > s.drawn then
             local L = FS(tip, "Left", n)
@@ -700,7 +715,7 @@ local function Added(tip)
                 if known == nil then
                     local t0 = clock and clock()
                     known = Caller() or false
-                    if clock then profile.ownerMs, profile.owners = profile.ownerMs + clock() - t0, profile.owners + 1 end
+                    if clock then perf.ownerMs, perf.owners = perf.ownerMs + clock() - t0, perf.owners + 1 end
                     if ownerCount > 4000 then wipe(ownerOf); ownerCount = 0 end
                     ownerOf[text], ownerCount = known, ownerCount + 1
                 end
@@ -710,7 +725,52 @@ local function Added(tip)
     end
     Later(tip)
 end
-ns.profile = profile
+
+-- Dev builds: once a second while an item or mob tooltip shows, a line in TipTrimDB.perfLog (the last 90): the frame
+-- rate, whether the comparison is up, Shift held and TipTrim on, TipTrim's own work in that second (perf), and the
+-- game's addon profiler in milliseconds per frame (its recent average): TipTrim's, all addons', the whole frame's,
+-- and the six busiest addons. Read from disk after a /reload, it says where holding Shift over gear costs frames.
+local function Metric(fn, ...)
+    if type(fn) ~= "function" then return -1 end
+    local ok, v = pcall(fn, ...)
+    return (ok and Readable(v) and type(v) == "number") and v or -1
+end
+local function PerfSample()
+    local db, s = ns.DB(), state[GameTooltip]
+    if not (db and s and s.item and GameTooltip:IsShown()) then return end
+    local cmp = ShoppingTooltip1 and ShoppingTooltip1:IsShown()
+    local line = ("%.0f fps=%.0f cmp=%d shift=%d on=%d tidy=%d pass=%d/%.1f+%.1fms skip=%d add=%d owner=%d/%.1fms")
+        :format(GetTime(), GetFramerate(), cmp and 1 or 0, IsShiftKeyDown() and 1 or 0, db.enabled and 1 or 0,
+            perf.calls, perf.passes, perf.passMs, perf.showMs, perf.skips, perf.adds, perf.owners, perf.ownerMs)
+    local P, M = rawget(_G, "C_AddOnProfiler"), Enum and Enum.AddOnProfilerMetric
+    local metric = M and M.RecentAverageTime
+    if type(P) == "table" and metric then
+        line = line .. (" ; ms/frame TipTrim=%.2f addons=%.2f frame=%.2f ;"):format(
+            Metric(P.GetAddOnMetric, "TipTrim", metric), Metric(P.GetOverallMetric, metric),
+            Metric(P.GetApplicationMetric, metric))
+        local ok, top = pcall(P.GetTopKAddOnsForMetric, metric, 6)
+        for _, r in ipairs(ok and type(top) == "table" and top or {}) do
+            local name, v = type(r) == "table" and r.addOnName, type(r) == "table" and r.metricValue
+            if Readable(name) and Readable(v) and type(v) == "number" then
+                line = line .. (" %s=%.2f"):format(tostring(name), v)
+            end
+        end
+    end
+    db.perfLog = db.perfLog or {}
+    table.insert(db.perfLog, 1, line)
+    for k = #db.perfLog, 91, -1 do db.perfLog[k] = nil end
+end
+local function StartPerfLog()
+    local elapsed = 0
+    CreateFrame("Frame"):SetScript("OnUpdate", function(_, e)
+        elapsed = elapsed + e
+        if elapsed < 1 then return end
+        elapsed = 0
+        local ok, err = pcall(PerfSample)
+        if not ok then ns.Log("verbose", "perf log: " .. tostring(err)) end
+        for k in pairs(perf) do perf[k] = 0 end
+    end)
+end
 
 local function Track(tip)
     state[tip] = { hidden = {}, right = {}, faded = {}, moved = {}, owner = {}, gen = 0 }
@@ -742,6 +802,7 @@ table.insert(ns.onLoad, function()
             end
         end
     end
+    if ns.IsDevBuild() then StartPerfLog() end
     local f = CreateFrame("Frame")
     f:RegisterEvent("MODIFIER_STATE_CHANGED")
     f:SetScript("OnEvent", ns.RefreshAll)

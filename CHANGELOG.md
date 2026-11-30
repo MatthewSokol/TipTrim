@@ -7,6 +7,7 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 ### Changed
 
 - `/trim ?` lists the commands, like `/trim help`; an unknown word says `/trim help` lists them.
+- `/trim off` stops all of TipTrim's tooltip work, not only the hiding.
 - Chat logging: a test install that showed basic under the old dev-build default keeps basic, saved once; new installs start off, and a saved choice is never changed. Only a clean release version (1.2.0 or v1.2.0) counts as a release build.
 
 ### Fixed

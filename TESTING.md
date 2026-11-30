@@ -85,4 +85,4 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 ### 2.7 Secret anchors and call stacks (0.2.1)
 
 - [ ] 2.7.1 Hover mobs, players and items for a few minutes, in and out of combat: no TipTrim errors in BugSack (`/reload` first, so I can read them from disk). *auto validated (BugGrabber)*
-- [ ] 2.7.2 Hold Shift over gear in your bags for 10 seconds (comparison up): the frame rate stays as it is with `/trim off`. My pass log then shows each pass's milliseconds.
+- [ ] 2.7.2 Hold Shift over gear in your bags for 10 seconds (comparison up), then again after `/trim off`: the frame rate is about the same both times. *auto validated (dev builds: TipTrimDB.perfLog has the frame rate and each addon's ms per frame)*
