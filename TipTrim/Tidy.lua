@@ -783,9 +783,9 @@ local function PerfSample()
     if not (db and s and s.item and GameTooltip:IsShown()) then return end
     local cmp = ShoppingTooltip1 and ShoppingTooltip1:IsShown()
     local line = ("%.0f fps=%.0f cmp=%d shift=%d on=%d tidy=%d defer=%d pass=%d/%.1f+%.1fms skip=%d add=%d "
-        .. "owner=%d/%.1fms"):format(GetTime(), GetFramerate(), cmp and 1 or 0, IsShiftKeyDown() and 1 or 0, db.enabled and 1 or 0,
-            perf.calls, perf.deferred, perf.passes, perf.passMs, perf.showMs, perf.skips, perf.adds, perf.owners,
-            perf.ownerMs)
+        .. "owner=%d/%.1fms"):format(GetTime(), GetFramerate(), cmp and 1 or 0, IsShiftKeyDown() and 1 or 0,
+            db.enabled and 1 or 0, perf.calls, perf.deferred, perf.passes, perf.passMs, perf.showMs, perf.skips,
+            perf.adds, perf.owners, perf.ownerMs)
     local P, M = rawget(_G, "C_AddOnProfiler"), Enum and Enum.AddOnProfilerMetric
     local metric = M and M.RecentAverageTime
     if type(P) == "table" and metric then
