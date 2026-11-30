@@ -135,6 +135,9 @@ local function Help()
     print("  /trim dupes  ||  /trim mute <block> <addon>  ||  /trim unmute <block> <addon>  - hide one addon's lines in a block")
     print("  /trim dump  - how each line of the last item tooltip was sorted (what was hidden and why)")
     print("  /trim log off || basic || verbose  - chat logging; /trim log shows it")
+    if ns.IsDevBuild() then
+        print("  /trim stress  - test builds: a button whose item tooltip refills every frame, like a loot roll")
+    end
 end
 
 local FLAGS = { repeats = "dedupe", blanks = "blanks", hint = "hint" }
@@ -198,6 +201,7 @@ SlashCmdList.TIPTRIM = function(msg)
         for _, l in ipairs(ns.SupportedLines()) do print("  " .. l) end
     elseif cmd == "settings" or cmd == "options" or cmd == "config" then
         if ns.OpenOptions then ns.OpenOptions() else Print("the settings window isn't in this build; /trim blocks shows the layout.") end
+    elseif cmd == "stress" and ns.IsDevBuild() then ns.StressTest()
     elseif cmd == "log" then
         if larg == "" then Print("chat log: " .. ns.ChatLevel() .. ".")
         elseif ns.SetChatLevel(larg) then ns.Changed(); Print("chat log: " .. ns.ChatLevel() .. ".")

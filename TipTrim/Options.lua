@@ -1009,3 +1009,61 @@ table.insert(ns.onLoad, function()
         if not ok then ns.Log("verbose", "addon compartment: " .. tostring(err)) end
     end
 end)
+
+-- /trim stress (dev builds): a stand-in for the loot roll window, to test solo. A button showing the first piece of
+-- gear in your bags; while you hover it, its item tooltip is filled again every frame from the button's own
+-- per-frame update, as the roll window's item does (Shift brings up the comparison, as anywhere). Hover it with
+-- TipTrim on and with /trim off and compare the frame rate. /trim stress again (or a right-click) closes it.
+local stress
+local function FirstGear()
+    local Slots = C_Container and C_Container.GetContainerNumSlots or rawget(_G, "GetContainerNumSlots")
+    local Link = C_Container and C_Container.GetContainerItemLink or rawget(_G, "GetContainerItemLink")
+    local Instant = C_Item and C_Item.GetItemInfoInstant or rawget(_G, "GetItemInfoInstant")
+    if not (Slots and Link and Instant) then return nil end
+    for bag = 0, 4 do
+        for slot = 1, Slots(bag) or 0 do
+            local link = Link(bag, slot)
+            if link then
+                local _, _, _, equipLoc, icon = Instant(link)
+                if equipLoc and equipLoc ~= "" and equipLoc ~= "INVTYPE_BAG" and equipLoc ~= "INVTYPE_AMMO"
+                    and equipLoc ~= "INVTYPE_NON_EQUIP_IGNORE" then
+                    return bag, slot, icon
+                end
+            end
+        end
+    end
+end
+function ns.StressTest()
+    if stress and stress:IsShown() then stress:Hide(); return end
+    local bag, slot, icon = FirstGear()
+    if not bag then ns.Print("stress test: no gear in your bags to show.") return end
+    if not stress then
+        stress = CreateFrame("Button", "TipTrimStressButton", UIParent)
+        stress:SetSize(48, 48)
+        stress:SetPoint("CENTER", 0, 120)
+        stress:SetFrameStrata("DIALOG")
+        stress:SetMovable(true)
+        stress:RegisterForDrag("LeftButton")
+        stress:RegisterForClicks("RightButtonUp")
+        stress:SetScript("OnDragStart", stress.StartMoving)
+        stress:SetScript("OnDragStop", stress.StopMovingOrSizing)
+        stress:SetScript("OnClick", function(b) b:Hide() end)
+        stress.icon = stress:CreateTexture(nil, "ARTWORK")
+        stress.icon:SetAllPoints()
+        stress.label = stress:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        stress.label:SetPoint("TOP", stress, "BOTTOM", 0, -4)
+        stress.label:SetText("TipTrim stress test: hover me (right-click closes)")
+        stress:SetScript("OnEnter", function(b)
+            GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+            GameTooltip:SetBagItem(b.bag, b.slot)
+        end)
+        stress:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        stress:SetScript("OnUpdate", function(b) -- every frame, like the roll window's item
+            if GameTooltip:IsOwned(b) then GameTooltip:SetBagItem(b.bag, b.slot) end
+        end)
+    end
+    stress.bag, stress.slot = bag, slot
+    stress.icon:SetTexture(icon)
+    stress:Show()
+    ns.Print("stress test: hover the button for a few seconds with TipTrim on, then with /trim off, and compare the frame rate.")
+end
