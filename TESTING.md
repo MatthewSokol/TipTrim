@@ -22,33 +22,33 @@ Tiers: **[beta]** the minimum bar for a CurseForge Beta (clean install, upgrade,
 
 ### 2.1 Tooltip tidying and settings window (#1, #2)
 
-- [ ] 2.1.1 [release] After a full game restart, no Lua errors from TipTrim at login (`/console scriptErrors 1`). *auto validated (BugGrabber)*
+- [ ] 2.1.1 [backlog] After a full game restart, no Lua errors from TipTrim at login (`/console scriptErrors 1`). *auto validated (BugGrabber)*
 - [ ] 2.1.2 [beta] Hover a bag item that several addons price: no price lines until you hold Shift; holding it shows them, releasing hides them again.
 - [ ] 2.1.3 [backlog] Hover an item your alts also have: the owned counts show with no key held.
 - [ ] 2.1.4 [backlog] Hover any item: no item ID lines until you hold Ctrl, and no drop source lines until you hold Alt.
 - [ ] 2.1.5 [backlog] The grey hint beside the item's name lists only the keys that would show something (e.g. "Ctrl Shift"). `/trim hint off` removes it.
 - [ ] 2.1.6 [backlog] Holding Shift, each price appears once: one vendor sell price, no line said twice.
 - [ ] 2.1.7 [backlog] No double blank lines and no blank line at the bottom of an item tooltip, with any key held.
-- [ ] 2.1.8 [release] The game's own lines (name, binding, stats, durability, "Requires", sell price) never disappear.
+- [ ] 2.1.8 [backlog] The game's own lines (name, binding, stats, durability, "Requires", sell price) never disappear.
 - [ ] 2.1.9 [backlog] A recipe your alts know or could learn shows "Already known by" / "Could be learned by" while you hold Shift.
 - [ ] 2.1.10 [backlog] `/trim dump` after hovering an item lists every line with "game", "shown [block]" or "hidden [block: key]".
-- [ ] 2.1.11 [release] `/trim off` shows the full tooltips again; `/trim on` tidies them. The key binding (Key Bindings > AddOns > TipTrim) does the same.
-- [ ] 2.1.12 [release] `/trim settings` and `/trim options` open the window; every switch and button has a tooltip.
-- [ ] 2.1.13 [release] Settings survive `/reload`.
+- [ ] 2.1.11 [backlog] `/trim off` shows the full tooltips again; `/trim on` tidies them. The key binding (Key Bindings > AddOns > TipTrim) does the same.
+- [ ] 2.1.12 [backlog] `/trim settings` and `/trim options` open the window; every switch and button has a tooltip.
+- [ ] 2.1.13 [backlog] Settings survive `/reload`.
 - [ ] 2.1.14 [release] Hidden lines leave no gaps, no icon floats where a hidden line was, and the tooltip edge holds still while you hover a bag item for 10 seconds.
 
 ### 2.2 Blocks on six keys, layout window, blocks of your own (#6, #7, #8)
 
-- [ ] 2.2.1 [release] With no key held, a bag item's tooltip shows only the game's own lines, the owned counts and the grey key hint: no ItemTree block or divider (AllTheThings' "Collected" waits for Alt).
+- [ ] 2.2.1 [backlog] With no key held, a bag item's tooltip shows only the game's own lines, the owned counts and the grey key hint: no ItemTree block or divider (AllTheThings' "Collected" waits for Alt).
 - [ ] 2.2.2 [backlog] On gear, either Ctrl shows System IDs, Item details and upgrade notes (Pawn, GearQuest, best in slot).
-- [ ] 2.2.3 [release] Either Alt shows quest lines, sources, collection and ItemTree's block, with its divider and icons in place.
-- [ ] 2.2.4 [release] Either Shift shows auction and vendor prices, professions, recipe known by, crafting cost and disenchanting.
+- [ ] 2.2.3 [backlog] Either Alt shows quest lines, sources, collection and ItemTree's block, with its divider and icons in place.
+- [ ] 2.2.4 [backlog] Either Shift shows auction and vendor prices, professions, recipe known by, crafting cost and disenchanting.
 - [ ] 2.2.5 [backlog] In the settings window, untick "link" under Ctrl and drag Vendor prices to Right Ctrl: the next hover shows vendor prices only with Right Ctrl.
 - [ ] 2.2.6 [backlog] Untick "link" under Alt: the box splits into Left and Right Alt, each showing its own blocks. Tick it again: one box, either Alt shows all.
 - [ ] 2.2.7 [backlog] Hover a block in the settings window: its tooltip says which keys show it ("Left or Right Alt" while linked) and what it holds.
 - [ ] 2.2.8 [backlog] Right-click a block and pick Always shown: it's on every tooltip with no key. Pick Never shown: it never shows.
 - [ ] 2.2.9 [backlog] New block...: name it "Test block", words "item level", drag it to Left Ctrl. Item Level lines now show as Test block (`/trim dump` says so). Delete it (it asks first): the line goes back to Item details.
-- [ ] 2.2.10 [release] Hover gear with comparison tooltips showing: they're trimmed the same way, and "If you replace this item, the following stat changes will occur" with its stat lines stays.
+- [ ] 2.2.10 [backlog] Hover gear with comparison tooltips showing: they're trimmed the same way, and "If you replace this item, the following stat changes will occur" with its stat lines stays.
 - [ ] 2.2.11 [backlog] Hover a bag item 10 seconds with no key, then hold Right Alt: the edge holds still both ways, and ItemTree's divider appears only with its block.
 - [ ] 2.2.12 [backlog] On a fresh install (or after `/trim reset`), the blocks start where the README's table says, every key linked and the hint on (`/trim blocks`).
 - [ ] 2.2.13 [backlog] From chat: `/trim move vendor rctrl`, `/trim link alt on`, `/trim words owned bags`, `/trim reset` each work, and an open settings window follows.
@@ -63,8 +63,8 @@ Tiers: **[beta]** the minimum bar for a CurseForge Beta (clean install, upgrade,
 
 ### 2.4 Mob tooltips, quest status shown, logging off (#12)
 
-- [ ] 2.4.1 [release] Hover a quest mob with no key: the game's lines and the Questie quest line with its progress ("0/7 Putrid Claw") show; no NpcID, threat, MobInfo2 stats, drop list or AllTheThings lines.
-- [ ] 2.4.2 [release] Hold Alt over the mob: MobInfo2's stats (XP, Loots, Value, Loc) and drop counts, and threat, show. Ctrl shows its IDs.
+- [ ] 2.4.1 [backlog] Hover a quest mob with no key: the game's lines and the Questie quest line with its progress ("0/7 Putrid Claw") show; no NpcID, threat, MobInfo2 stats, drop list or AllTheThings lines.
+- [ ] 2.4.2 [backlog] Hold Alt over the mob: MobInfo2's stats (XP, Loots, Value, Loc) and drop counts, and threat, show. Ctrl shows its IDs.
 - [ ] 2.4.3 [backlog] A fresh install (or `/trim log` after clearing the saved choice) starts with chat logging off; your saved basic or verbose choice is kept.
 - [ ] 2.4.4 [backlog] With MobInfo2 on its default (its own window), about 8 seconds after login TipTrim offers to switch MobInfo2 to the Game-Tooltip. Switch it: the mob tooltip keeps its basic lines and quest progress, and MobInfo2's kills, XP, loot and drops wait for Alt.
 - [ ] 2.4.5 [backlog] "Don't ask again" stops the login offer (after `/reload` too); `/trim advice` still shows it, and the Supported addons tab notes it under MobInfo2.
@@ -73,8 +73,8 @@ Tiers: **[beta]** the minimum bar for a CurseForge Beta (clean install, upgrade,
 
 ### 2.5 Duplicates tab, secret values, comparison flicker (#16, #17)
 
-- [ ] 2.5.1 [release] Hover mobs and players under the cursor, also in combat, for a minute: no Lua errors from TipTrim (`/reload`, then BugSack). *auto validated (BugGrabber)*
-- [ ] 2.5.2 [release] Hold Shift over gear for 10 seconds: the comparison tooltips hold still (no flicker).
+- [ ] 2.5.1 [backlog] Hover mobs and players under the cursor, also in combat, for a minute: no Lua errors from TipTrim (`/reload`, then BugSack). *auto validated (BugGrabber)*
+- [ ] 2.5.2 [backlog] Hold Shift over gear for 10 seconds: the comparison tooltips hold still (no flicker).
 - [ ] 2.5.3 [backlog] Hover a few items, then `/trim`, Duplicates tab: Owned quantities lists each addon that adds counts (Altoholic, Syndicator, ForeverPlus...) with its icon and a sample line.
 - [ ] 2.5.4 [backlog] Untick one of them: its count lines are gone from the tooltip, also while holding a key; tick it again and they're back.
 - [ ] 2.5.5 [backlog] `/trim dupes` lists the same; `/trim mute owned <addon>` and `/trim unmute owned <addon>` do what the tick box does.
@@ -88,7 +88,7 @@ Tiers: **[beta]** the minimum bar for a CurseForge Beta (clean install, upgrade,
 
 ### 2.7 Secret anchors and call stacks (0.2.1)
 
-- [ ] 2.7.1 [release] Hover mobs, players and items for a few minutes, in and out of combat: no TipTrim errors in BugSack (`/reload` first, so I can read them from disk). *auto validated (BugGrabber)*
+- [ ] 2.7.1 [backlog] Hover mobs, players and items for a few minutes, in and out of combat: no TipTrim errors in BugSack (`/reload` first, so I can read them from disk). *auto validated (BugGrabber)*
 - [ ] 2.7.2 [release] Hold Shift over gear in your bags for 10 seconds (comparison up), then again after `/trim off`: the frame rate is about the same both times. *auto validated (dev builds: TipTrimDB.perfLog has the frame rate and each addon's ms per frame)*
 - [ ] 2.7.3 [backlog] With Shift held, move across gear in your bags and press and release Shift a few times: neither tooltip ever shows its hidden lines for a moment (no flicker), and no gaps. *auto validated in part (tools/smoke-defer.lua: one pass per frame, after the game's update)*
 
@@ -101,5 +101,5 @@ Tiers: **[beta]** the minimum bar for a CurseForge Beta (clean install, upgrade,
 ### 2.9 Loot roll slowdown (#29)
 
 - [ ] 2.9.1 [beta] `/trim stress`, hover the button for 5 seconds: the frame rate is about the same as with `/trim off`. *auto validated in part (tools/smoke-defer.lua: no chain of same-frame timers)*
-- [ ] 2.9.2 [release] In a group, hover a loot roll's item for 5 seconds: no frame drop, and the tooltip is trimmed with no flicker.
+- [ ] 2.9.2 [backlog] In a group, hover a loot roll's item for 5 seconds: no frame drop, and the tooltip is trimmed with no flicker.
 - [ ] 2.9.3 [release] Hover bag gear, mobs and comparisons, pressing and releasing Ctrl, Alt and Shift: hidden lines come back with their text and hide again, with no gaps and no tiny text. *auto validated in part (tools/smoke-incremental.lua)*
