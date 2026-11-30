@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **9 changes, 55 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **10 changes, 57 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -93,3 +93,8 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 - [ ] 2.8.1 Esc > Options > AddOns lists TipTrim; its page has an Open TipTrim settings button (with a tooltip) that closes the options and opens TipTrim's window.
 - [ ] 2.8.2 The minimap's addon menu lists TipTrim with its icon; hovering says what a click does, and clicking opens the settings window.
 - [ ] 2.8.3 `/trim help` names both new ways. *auto validated in part (tools/smoke-ways.lua: both are registered, the menu entry opens the window)*
+
+### 2.9 Loot roll slowdown (#29)
+
+- [ ] 2.9.1 `/trim stress`, hover the button for 5 seconds: the frame rate is about the same as with `/trim off`. *auto validated in part (tools/smoke-defer.lua: no chain of same-frame timers)*
+- [ ] 2.9.2 In a group, hover a loot roll's item for 5 seconds: no frame drop, and the tooltip is trimmed with no flicker.

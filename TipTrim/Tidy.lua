@@ -566,7 +566,9 @@ end
 -- the last fill is drawn. So while that update is still to run this frame, a pass waits for TipTrim's hook at its
 -- end, which tidies each tooltip that changed once. A comparison tooltip filled but not placed yet (it can't be
 -- seen until AnchorShoppingTooltips places it) waits for that. Anything else is tidied at once, as before, and a
--- next-frame timer catches what is still waiting.
+-- next-frame timer catches what is still waiting. One timer at most, and a tooltip deferred while that timer's own
+-- flush runs waits for the hooks instead of setting another: a zero-delay timer set from a timer runs in the same
+-- frame, and the stress test showed that chain running about 49,000 times a second.
 local dirty = {}
 local gtUpdatedAt, gtShownAt = -1, -1 -- frame times: GameTooltip's per-frame update last ended; it was last shown
 local comparison = {} -- the comparison tooltips, once the game's AnchorShoppingTooltips is hooked
@@ -580,12 +582,23 @@ local function Flush()
         if s and s.item and tip:IsShown() then ns.Tidy(tip, "later") end
     end
 end
-local function Mark(tip)
+local timerSet, inTimer = false, false
+local function TimerFlush()
+    timerSet, inTimer = false, true
+    Flush()
+    inTimer = false
+end
+-- withTimer: also catch it on the next frame (not needed while GameTooltip's update hook is still to run).
+local function Mark(tip, withTimer)
     local s = state[tip]
-    if s.later then return end
-    s.later = true
-    dirty[tip] = true
-    C_Timer.After(0, Flush)
+    if not s.later then
+        s.later = true
+        dirty[tip] = true
+    end
+    if withTimer ~= false and not timerSet and not inTimer then
+        timerSet = true
+        C_Timer.After(0, TimerFlush)
+    end
 end
 -- GameTooltip's update is still to run this frame: it ran last frame (so TipTrim's hook at its end is alive and runs
 -- every frame), not yet in this one, and GameTooltip wasn't just shown (the frame's updates may be over).
@@ -632,7 +645,7 @@ function ns.Tidy(tip, cause)
     if UpdatePending() or Unplaced(tip) then
         perf.deferred = perf.deferred + 1
         NoteLoop(tip, (UpdatePending() and "pending " or "") .. (Unplaced(tip) and "unplaced" or ""))
-        Mark(tip)
+        Mark(tip, not UpdatePending())
         return
     end
     local sig = Signature(tip, s)

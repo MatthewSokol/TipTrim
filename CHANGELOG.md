@@ -16,6 +16,7 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ### Fixed
 
+- Hovering a loot roll's item could drop the frame rate to about 15: a tidy pass put off to the end of the frame kept setting timers that ran again in the same frame.
 - Errors on tooltips the game fills inside its protected code: a call stack or line anchors the game keeps secret are never read or handed back (`SetPoint(): Usage`, "attempt to index local 'stack'").
 - Frame drops while Shift held comparison tooltips up: the game and other addons refill the comparison several times in one frame, and TipTrim tidied it after each refill. Each tooltip is now tidied once per frame, when the game's tooltip update ends, and each line's addon is looked up once per new line text.
 

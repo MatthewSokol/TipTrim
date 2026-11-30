@@ -79,3 +79,29 @@ NOW = 101
 Fill(GameTooltip)
 GameTooltip:Show()
 EXPECT("with no recent update, a refill is tidied at once", Tidied(GameTooltip))
+
+-- A pass deferred while the update is pending sets no timer; one deferred because the tooltip is unplaced sets one,
+-- and that timer's own flush never sets another (zero-delay timers set from a timer run in the same frame: the
+-- stress test showed that chain running about 49,000 times a second).
+local scheduled = 0
+local realAfter = C_Timer.After
+C_Timer.After = function(d, fn) scheduled = scheduled + 1; realAfter(d, fn) end
+RUN_TIMERS()
+scheduled = 0
+NOW = 102
+TICK(0.016) -- GameTooltip's update ran this frame
+NOW = 102.016 -- next frame: its update is pending
+Fill(GameTooltip) -- (the item post call sets its own next-frame check)
+scheduled = 0
+GameTooltip:Show()
+EXPECT("a pass deferred while the update is pending sets no timer", scheduled == 0, scheduled)
+TICK(0.016) -- the update ran this frame: no longer pending
+rawset(ShoppingTooltip1, "__points", 0)
+Fill(ShoppingTooltip1)
+scheduled = 0
+ShoppingTooltip1:Show()
+EXPECT("an unplaced comparison sets one timer", scheduled == 1, scheduled)
+scheduled = 0
+RUN_TIMERS()
+EXPECT("its flush sets no further timer", scheduled == 0, scheduled)
+C_Timer.After = realAfter
