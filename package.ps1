@@ -13,7 +13,7 @@ $tag = $null
 if (-not $Version) {
     # git writes to stderr on an untagged commit, which "Stop" would turn into an error
     $ErrorActionPreference = "Continue"
-    $tag = git -C $PSScriptRoot describe --tags --exact-match --match "v[0-9]*" 2>$null
+    $tag = git -C $PSScriptRoot describe --tags --exact-match --match "v[0-9]*.[0-9]*.[0-9]*" --exclude "*-*" 2>$null
     $ErrorActionPreference = "Stop"
     if (-not $tag) { Write-Error "HEAD has no release tag. Tag the release on main first (git tag vX.Y.Z), or pass -Version for a test build."; exit 1 }
     $Version = $tag -replace "^v", ""
@@ -32,7 +32,7 @@ if ($start.Success) {
     $prev = $null
     if ($tag) {
         $ErrorActionPreference = "Continue"
-        $prev = git -C $PSScriptRoot describe --tags --abbrev=0 --match "v[0-9]*" "$tag^" 2>$null
+        $prev = git -C $PSScriptRoot describe --tags --abbrev=0 --match "v[0-9]*.[0-9]*.[0-9]*" --exclude "*-*" "$tag^" 2>$null
         $ErrorActionPreference = "Stop"
     }
     $next = if ($tag -and $prev) { "(?m)^## \[" + [regex]::Escape(($prev -replace '^v', '')) + "\]" } elseif ($tag) { "(?!)" } else { "(?m)(?<!\A)^## \[" }
