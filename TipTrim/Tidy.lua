@@ -27,16 +27,35 @@ local function FS(tip, side, i) return _G[tip:GetName() .. "Text" .. side .. i] 
 local TINY = 1
 local squeezed = {} -- font string -> { font, size, flags, points } as it was before the first squeeze
 
+-- A font string's anchors, or nil when any of them is secret (inside the game's secure tooltip code): such a line
+-- is left where it is. Kept as five explicit values, so a nil "relative to" doesn't cut the list short.
+local function ReadPoints(fs)
+    local n = fs:GetNumPoints()
+    if not Readable(n) then return nil end
+    local list = {}
+    for p = 1, n do
+        local point, rel, relPoint, x, y = fs:GetPoint(p)
+        if not (Readable(point) and Readable(rel) and Readable(relPoint) and Readable(x) and Readable(y)) then
+            return nil
+        end
+        list[p] = { point, rel, relPoint, x, y }
+    end
+    return list
+end
+local function SetPoints(fs, list)
+    fs:ClearAllPoints()
+    for _, p in ipairs(list) do pcall(fs.SetPoint, fs, p[1], p[2], p[3], p[4], p[5]) end
+end
+
 local function Squeeze(fs)
     if not fs or squeezed[fs] then return end
     local ok, font, size, flags = pcall(fs.GetFont, fs)
     -- Inside the game's secure tooltip code a line's font can be secret: never compared, the line left as it is.
     if not (ok and Readable(font) and Readable(size) and Readable(flags)) then return end
     if not (type(font) == "string" and font ~= "" and tonumber(size)) then return end
-    local n = fs:GetNumPoints()
-    if not Readable(n) then return end
-    local saved = { font, size, flags, {} }
-    for p = 1, n do saved[4][p] = { fs:GetPoint(p) } end
+    local points = ReadPoints(fs)
+    if not points then return end
+    local saved = { font, size, flags, points }
     local set_ok, set = pcall(fs.SetFont, fs, font, TINY, flags)
     if not set_ok or set == false then return end
     squeezed[fs] = saved
@@ -49,10 +68,7 @@ local function Unsqueeze(fs)
     -- The exact font it had. Not SetFontObject: on this client, setting the font object it already has doesn't undo
     -- the squeeze, and the line came back 1 pixel tall.
     pcall(fs.SetFont, fs, saved[1], saved[2], saved[3])
-    if #saved[4] > 0 then
-        fs:ClearAllPoints()
-        for _, p in ipairs(saved[4]) do fs:SetPoint(unpack(p)) end
-    end
+    if #saved[4] > 0 then SetPoints(fs, saved[4]) end
 end
 
 local function Unflatten(tip, i)
@@ -64,31 +80,28 @@ end
 -- so a run of hidden lines still pushes everything under it down. The first shown line after a run is
 -- therefore anchored straight to the last shown line above it (same offsets), and put back afterwards.
 local function Unlink(s)
-    for fs, points in pairs(s.moved) do
-        fs:ClearAllPoints()
-        for _, p in ipairs(points) do fs:SetPoint(unpack(p)) end
-    end
+    for fs, points in pairs(s.moved) do SetPoints(fs, points) end
     wipe(s.moved)
 end
 
 -- A hidden line itself is parked just under the last shown line, taking no room: a line the game adds after the
 -- pass (the comparison's stat changes, added with no Show after them) then lands in place at once.
 local function Park(L, last, s)
-    local n = L:GetNumPoints()
-    if not Readable(n) then return end
-    local prev, points, hit = nil, {}, false
-    for p = 1, n do
-        points[p] = { L:GetPoint(p) }
-        local rel = points[p][2]
-        if Readable(rel) and Readable(points[p][1]) and type(rel) == "table" and rel ~= last and points[p][1] == "TOP" then
-            hit = true
-        end
+    local points = ReadPoints(L)
+    if not points then return end
+    local hit = false
+    for _, pt in ipairs(points) do
+        if type(pt[2]) == "table" and pt[2] ~= last and pt[1] == "TOP" then hit = true end
     end
     if not hit then return end
     s.moved[L] = points
     L:ClearAllPoints()
     for _, pt in ipairs(points) do
-        if Readable(pt[1]) and pt[1] == "TOP" then L:SetPoint("TOP", last, "BOTTOM", pt[4], TINY) else L:SetPoint(unpack(pt)) end
+        if pt[1] == "TOP" then
+            pcall(L.SetPoint, L, "TOP", last, "BOTTOM", pt[4], TINY)
+        else
+            pcall(L.SetPoint, L, pt[1], pt[2], pt[3], pt[4], pt[5])
+        end
     end
 end
 
@@ -102,17 +115,15 @@ local function Relink(tip, s)
             local prev = FS(tip, "Left", i - 1)
             if last and prev ~= last then
                 -- Lines here hang from two points: TOP from the line above's BOTTOM, and LEFT from the tooltip.
-                local points, hit = {}, false
-                local n = L:GetNumPoints()
-                for p = 1, Readable(n) and n or 0 do
-                    points[p] = { L:GetPoint(p) }
-                    if Readable(points[p][2]) and points[p][2] == prev then hit = true end
+                local points, hit = ReadPoints(L) or {}, false
+                for _, pt in ipairs(points) do
+                    if pt[2] == prev then hit = true end
                 end
                 if hit then
                     s.moved[L] = points
                     L:ClearAllPoints()
                     for _, pt in ipairs(points) do
-                        L:SetPoint(pt[1], (Readable(pt[2]) and pt[2] == prev) and last or pt[2], pt[3], pt[4], pt[5])
+                        pcall(L.SetPoint, L, pt[1], pt[2] == prev and last or pt[2], pt[3], pt[4], pt[5])
                     end
                 end
             end
@@ -190,7 +201,7 @@ local function Put(fs, text, shown, color)
     if not fs then return end
     local now = fs:GetText()
     if Readable(now) and (now == nil or now == "") then fs:SetText(text) end
-    if color then fs:SetTextColor(unpack(color)) end
+    if color then pcall(fs.SetTextColor, fs, unpack(color)) end
     if shown then fs:Show() end
 end
 
@@ -415,7 +426,7 @@ local function ClearHint(tip, s)
     if R then
         R:SetText("")
         R:Hide()
-        if s.hintColor then R:SetTextColor(unpack(s.hintColor)) end
+        if s.hintColor then pcall(R.SetTextColor, R, unpack(s.hintColor)) end
     end
     s.hint, s.hintColor = nil, nil
 end
@@ -655,7 +666,7 @@ ns.FlushLate = Flush
 -- Auctioneer's folder adds Enchantrix's lines, and those are Enchantrix's.
 local function Caller()
     local stack = debugstack and debugstack(2, 20, 0)
-    if type(stack) ~= "string" then return nil end
+    if type(stack) ~= "string" or not Readable(stack) then return nil end -- secret inside the game's secure code
     local host
     for folder, rest in stack:gmatch('AddOns[/\\]([^/\\%]"]+)[/\\]([^:%]"\n]*)') do
         if folder ~= "TipTrim" and not folder:find("^Blizzard_") then

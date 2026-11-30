@@ -9,6 +9,10 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 - `/trim ?` lists the commands, like `/trim help`; an unknown word says `/trim help` lists them.
 - Chat logging: a test install that showed basic under the old dev-build default keeps basic, saved once; new installs start off, and a saved choice is never changed. Only a clean release version (1.2.0 or v1.2.0) counts as a release build.
 
+### Fixed
+
+- Errors on tooltips the game fills inside its protected code: a call stack or line anchors the game keeps secret are never read or handed back (`SetPoint(): Usage`, "attempt to index local 'stack'").
+
 ## [0.2.0] - 2026-11-29
 
 ### Added

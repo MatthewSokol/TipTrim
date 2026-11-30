@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **6 changes, 49 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **7 changes, 50 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -81,3 +81,7 @@ Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it)
 
 - [ ] 2.6.1 `/trim` opens the settings, `/trim help` and `/trim ?` list the commands, and `/trim xyzzy` prints one line pointing at `/trim help`. *auto validated (tools/smoke-slash.lua)*
 - [ ] 2.6.2 Chat logging: a fresh install starts off; an existing dev install with no saved choice gets basic once; a saved choice is never changed; a release build never saves basic. *auto validated (tools/smoke-log-*.lua)*
+
+### 2.7 Secret anchors and call stacks (0.2.1)
+
+- [ ] 2.7.1 Hover mobs, players and items for a few minutes, in and out of combat: no TipTrim errors in BugSack (`/reload` first, so I can read them from disk). *auto validated (BugGrabber)*
