@@ -17,6 +17,12 @@ local function Readable(v)
     if issecretvalue and issecretvalue(v) then return false end
     return true
 end
+-- Several values at once: one call where the client has hasanysecretvalues (secret means unreadable to an addon).
+local AnySecret = rawget(_G, "hasanysecretvalues")
+local function AllReadable(a, b, c, d, e)
+    if AnySecret then return not AnySecret(a, b, c, d, e) end
+    return Readable(a) and Readable(b) and Readable(c) and Readable(d) and Readable(e)
+end
 
 -- Each tooltip's line font strings, found once by name: a pass reads every line several times.
 local lineCache = setmetatable({}, { __mode = "k" })
@@ -49,9 +55,7 @@ local function ReadPoints(fs)
     local list = {}
     for p = 1, n do
         local point, rel, relPoint, x, y = fs:GetPoint(p)
-        if not (Readable(point) and Readable(rel) and Readable(relPoint) and Readable(x) and Readable(y)) then
-            return nil
-        end
+        if not AllReadable(point, rel, relPoint, x, y) then return nil end
         list[p] = { point, rel, relPoint, x, y }
     end
     return list
@@ -68,19 +72,17 @@ local function Exp(name)
     return db and db.exp and db.exp[name] or false
 end
 
+-- Only the font: anchors are moved by Relink and Park alone (recorded in s.moved) and put back by Unlink, which runs
+-- before every Unflatten. (The squeeze once moved the anchor too and saved it here; it no longer does.)
 local function Squeeze(fs)
-    if Exp("nosqueeze") then return end
-    if not fs or squeezed[fs] then return end
+    if not fs or squeezed[fs] or Exp("nosqueeze") then return end
     local ok, font, size, flags = pcall(fs.GetFont, fs)
     -- Inside the game's secure tooltip code a line's font can be secret: never compared, the line left as it is.
-    if not (ok and Readable(font) and Readable(size) and Readable(flags)) then return end
+    if not (ok and AllReadable(font, size, flags)) then return end
     if not (type(font) == "string" and font ~= "" and tonumber(size)) then return end
-    local points = ReadPoints(fs)
-    if not points then return end
-    local saved = { font, size, flags, points }
     local set_ok, set = pcall(fs.SetFont, fs, font, TINY, flags)
     if not set_ok or set == false then return end
-    squeezed[fs] = saved
+    squeezed[fs] = { font, size, flags }
 end
 
 local function Unsqueeze(fs)
@@ -90,7 +92,6 @@ local function Unsqueeze(fs)
     -- The exact font it had. Not SetFontObject: on this client, setting the font object it already has doesn't undo
     -- the squeeze, and the line came back 1 pixel tall.
     pcall(fs.SetFont, fs, saved[1], saved[2], saved[3])
-    if #saved[4] > 0 then SetPoints(fs, saved[4]) end
 end
 
 local function Unflatten(tip, i)
@@ -264,7 +265,12 @@ end
 
 local function HideLine(tip, s, i)
     local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
-    s.hidden[i] = { L and L:GetText(), L and L:IsShown(), R and R:GetText(), R and R:IsShown() }
+    local raw = s.raw
+    if raw.pass[i] == s.passId then -- read by this pass's Snapshot, and nothing has touched the line since
+        s.hidden[i] = { raw.lt[i], raw.ls[i], raw.rt[i], raw.rs[i] }
+    else
+        s.hidden[i] = { L and L:GetText(), L and L:IsShown(), R and R:GetText(), R and R:IsShown() }
+    end
     if L then L:SetText(""); L:Hide(); Squeeze(L) end
     if R then R:SetText(""); R:Hide(); Squeeze(R) end
 end
@@ -279,19 +285,78 @@ local function HideRight(tip, s, i)
 end
 
 -- Is a line's left text indented: spaces before its words, after any color code?
+local indentMemo, indentCount = {}, 0
 local function Indented(t)
     if type(t) ~= "string" then return false end
-    return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")):find("^%s") ~= nil
+    local m = indentMemo[t]
+    if m == nil then
+        m = (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")):find("^%s") ~= nil
+        if indentCount > 4000 then wipe(indentMemo); indentCount = 0 end
+        indentMemo[t], indentCount = m, indentCount + 1
+    end
+    return m
+end
+
+-- Every line's text as Classify sees it, read once per pass into the tooltip's own reused tables (b): a line hidden
+-- on the last pass that stays hidden gives the texts saved then; the game's lines give their left text and the text
+-- an addon put on their right. The font strings' own texts and shown states go in s.raw, for HideLine. b.ok: no
+-- value Classify reads is secret.
+local function Snapshot(tip, s, b)
+    local n = tip:NumLines()
+    local prot = math.min(s.protected or 1, n)
+    local lt, rt, gr, own = b.lt, b.rt, b.gr, b.own
+    local raw = s.raw
+    local ok = true
+    for i = 1, n do
+        local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
+        if i <= prot then
+            local mine = s.gameRight and s.gameRight[i] -- what the game put on the right of this line ("" for nothing)
+            local kept = s.right[i] -- its right side, hidden on the last pass and still blank: as it was then
+            local r
+            if kept then r = mine and kept[2] and kept[1] else r = mine and R and R:IsShown() and R:GetText() end
+            lt[i], rt[i], gr[i], own[i] = L and L:GetText(), r, mine, nil
+        else
+            local saved = s.hidden[i] -- hidden on the last pass and still blank: the texts as they were then
+            if saved then
+                lt[i], rt[i] = saved[2] and saved[1] or nil, saved[4] and saved[3] or nil
+            else
+                local a, sa = L and L:GetText(), L and L:IsShown()
+                local c, sc = R and R:GetText(), R and R:IsShown()
+                raw.lt[i], raw.ls[i], raw.rt[i], raw.rs[i], raw.pass[i] = a, sa, c, sc, s.passId
+                lt[i], rt[i] = sa and a or nil, sc and c or nil
+            end
+            gr[i], own[i] = nil, s.owner[i]
+        end
+        if ok and not AllReadable(lt[i], rt[i]) then ok = false end
+    end
+    b.n, b.prot, b.ok = n, prot, ok
+    return b
+end
+
+-- The last pass's decisions stand when nothing they depend on changed: the same lines (texts as Classify reads them,
+-- the game's right-side texts, who added each line), the same settings (ns.version covers the layout, words, blocks,
+-- links, muted addons and switches), the same keys held and the same sell price. A tooltip refilled with the same
+-- item every frame (a loot roll) is then only re-hidden, not sorted again.
+local function SameAs(m, b, s, db)
+    if not (m and m.ok and b.ok) then return false end
+    if m.n ~= b.n or m.prot ~= b.prot or m.version ~= ns.version or m.keys ~= s.keys or m.sell ~= s.sellPrice
+        or m.dedupe ~= db.dedupe or m.blanks ~= db.blanks then
+        return false
+    end
+    local mlt, mrt, mgr, mown, blt, brt, bgr, bown = m.lt, m.rt, m.gr, m.own, b.lt, b.rt, b.gr, b.own
+    for i = 1, b.n do
+        if mlt[i] ~= blt[i] or mrt[i] ~= brt[i] or mgr[i] ~= bgr[i] or mown[i] ~= bown[i] then return false end
+    end
+    return true
 end
 
 -- Read and sort every line. Returns a list of entries in line order: the game's own lines (game = true), text
 -- added on their right side (right = true), then the lines addons added.
-local function Classify(tip, s)
-    local n = tip:NumLines()
+local function Classify(tip, s, b)
+    local n = b.n
     local list = {}
-    for i = 1, math.min(s.protected or 1, n) do
-        local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
-        local lt = L and L:GetText()
+    for i = 1, b.prot do
+        local lt = b.lt[i]
         local e = { i = i, game = true, text = "" }
         if Readable(lt) then
             local _, kind, key = ns.Classify(lt, nil)
@@ -299,10 +364,7 @@ local function Classify(tip, s)
         end
         e.blank = e.text == ""
         list[#list + 1] = e
-        local mine = s.gameRight and s.gameRight[i] -- what the game put on the right of this line ("" for nothing)
-        local kept = s.right[i] -- its right side, hidden on the last pass and still blank: as it was then
-        local rt
-        if kept then rt = mine and kept[2] and kept[1] else rt = mine and R and R:IsShown() and R:GetText() end
+        local mine, rt = b.gr[i], b.rt[i] -- what the game put on the right of this line, and what is there (Snapshot)
         if rt and Readable(rt) then
             local group, kind, key = ns.Classify(nil, rt)
             if key ~= "" and key ~= mine then
@@ -315,16 +377,8 @@ local function Classify(tip, s)
     -- isn't indented (parent) the same way: addons indent the rows of a list.
     local section, parent
     for i = (s.protected or 1) + 1, n do
-        local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
-        local lt, rt
-        local saved = s.hidden[i] -- hidden on the last pass and still blank: the texts as they were then
-        if saved then
-            lt, rt = saved[2] and saved[1] or nil, saved[4] and saved[3] or nil
-        else
-            lt = L and L:IsShown() and L:GetText() or nil
-            rt = R and R:IsShown() and R:GetText() or nil
-        end
-        local e = { i = i, text = "", owner = s.owner[i] }
+        local lt, rt = b.lt[i], b.rt[i]
+        local e = { i = i, text = "", owner = b.own[i] }
         if Readable(lt) and Readable(rt) then
             local opens, weak
             e.group, e.kind, e.text, opens, weak = ns.Classify(lt, rt)
@@ -374,14 +428,22 @@ end
 -- Hide each block whose key isn't held. A blank line belongs to no block, except inside a block that lays
 -- itself out.
 -- An addon you unticked for a block (the Duplicates tab) has its lines in that block hidden whatever key is held.
+local openNow = {} -- per pass: is each block's key held (the keys can't change during a pass)
 local function Gate(list, db)
+    wipe(openNow)
     for _, e in ipairs(list) do
         if not e.game and e.group ~= "game" and (e.region or not e.blank) then
             local muted = e.owner and not e.region and db.muted[e.group]
             if muted and muted[e.owner] then
                 e.why = "muted"
-            elseif not ns.BlockOpen(e.group) then
-                e.why = e.group
+            else
+                local g = e.group
+                local open
+                if g == nil then open = true else
+                    open = openNow[g]
+                    if open == nil then open = ns.BlockOpen(g); openNow[g] = open end
+                end
+                if not open then e.why = g end
             end
         end
     end
@@ -627,13 +689,25 @@ local function Pass(tip, s, db)
     end
     Reconcile(tip, s)
     Step("restore")
-    local list = Classify(tip, s)
-    Step("classify")
-    Gate(list, db)
-    Learn(list, db)
-    if db.dedupe then Dedupe(list, s) end
-    HideOrphanHeaders(list)
-    if db.blanks then MergeBlanks(list) end
+    s.passId = s.passId + 1
+    local b = (s.memo == s.bufA) and s.bufB or s.bufA -- the buffer the remembered decisions aren't in
+    Snapshot(tip, s, b)
+    local list
+    if SameAs(s.memo, b, s, db) then
+        list = s.memo.list
+        Step("classify")
+    else
+        list = Classify(tip, s, b)
+        Step("classify")
+        Gate(list, db)
+        Learn(list, db)
+        if db.dedupe then Dedupe(list, s) end
+        HideOrphanHeaders(list)
+        if db.blanks then MergeBlanks(list) end
+        b.list, b.version, b.keys, b.sell = list, ns.version, s.keys, s.sellPrice
+        b.dedupe, b.blanks = db.dedupe, db.blanks
+        s.memo = b
+    end
     Step("rules")
     local hiddenCount, gated, wantLine, wantRight = 0, {}, {}, {}
     for _, e in ipairs(list) do
@@ -693,7 +767,7 @@ local SIG_SLOTS = { "lctrl", "rctrl", "lalt", "ralt", "lshift", "rshift" }
 local function Signature(tip, s)
     local keys = ""
     for _, slot in ipairs(SIG_SLOTS) do keys = keys .. (ns.SlotDown(slot) and "1" or "0") end
-    return s.gen .. ":" .. tip:NumLines() .. ":" .. ns.version .. ":" .. keys
+    return s.gen .. ":" .. tip:NumLines() .. ":" .. ns.version .. ":" .. keys, keys
 end
 
 -- One pass per tooltip per frame. Inside GameTooltip's per-frame update the game refills a bag item's tooltip, and
@@ -743,8 +817,10 @@ local function UpdatePending()
 end
 local function Unplaced(tip)
     if not comparison[tip] then return false end
-    local ok, n, anchor = pcall(function() return tip:GetNumPoints(), tip:GetAnchorType() end)
-    return ok and Readable(n) and Readable(anchor) and n == 0 and anchor == "ANCHOR_NONE"
+    local ok, n = pcall(tip.GetNumPoints, tip)
+    if not (ok and Readable(n) and n == 0) then return false end
+    local ok2, anchor = pcall(tip.GetAnchorType, tip)
+    return ok2 and Readable(anchor) and anchor == "ANCHOR_NONE"
 end
 
 -- Dev builds: a runaway loop of Shows. The stress test logged about 49,000 deferred Shows in one second. The first
@@ -783,7 +859,8 @@ function ns.Tidy(tip, cause)
         Mark(tip, not UpdatePending())
         return
     end
-    local sig = Signature(tip, s)
+    local sig, keys = Signature(tip, s)
+    s.keys = keys
     if sig == s.lastSig then
         perf.skips = perf.skips + 1
         if ns.IsDevBuild() then LogPass(tip, "skip " .. (type(cause) == "string" and cause or "show")) end
@@ -1043,7 +1120,9 @@ local function StartPerfLog()
 end
 
 local function Track(tip)
-    state[tip] = { hidden = {}, right = {}, faded = {}, moved = {}, owner = {}, gen = 0 }
+    local function Buffer() return { lt = {}, rt = {}, gr = {}, own = {} } end
+    state[tip] = { hidden = {}, right = {}, faded = {}, moved = {}, owner = {}, gen = 0, passId = 0,
+        bufA = Buffer(), bufB = Buffer(), raw = { lt = {}, ls = {}, rt = {}, rs = {}, pass = {} } }
     hooksecurefunc(tip, "Show", ns.Tidy)
     for _, method in ipairs({ "AddLine", "AddDoubleLine" }) do
         if tip[method] then hooksecurefunc(tip, method, Added) end

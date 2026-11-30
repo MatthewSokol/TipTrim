@@ -259,11 +259,13 @@ local memo, memoVersion, memoSize = {}, -1, 0
 local Sort
 function ns.Classify(left, right)
     if memoVersion ~= ns.version or memoSize > 4000 then wipe(memo); memoVersion, memoSize = ns.version, 0 end
-    local k = (left or "") .. "\001" .. (right or "")
-    local r = memo[k]
+    local l, rk = left or "", right or "" -- nil and "" sort the same (Sort reads both as "")
+    local byLeft = memo[l]
+    if not byLeft then byLeft = {}; memo[l] = byLeft end
+    local r = byLeft[rk]
     if not r then
         r = { Sort(left, right) }
-        memo[k] = r
+        byLeft[rk] = r
         memoSize = memoSize + 1
     end
     return r[1], r[2], r[3], r[4], r[5]
@@ -294,10 +296,19 @@ end
 -- Addons whose tooltip block lays itself out (a divider over its first blank line, a line it keeps last). The
 -- line naming one of these, and its block from the blank line above it, is one block: shown or hidden whole.
 ns.FOREIGN = { itemtree = "itemtree" }
+local foreignMemo, foreignCount = {}, 0
 function ns.ForeignBlock(key)
-    for w, id in pairs(ns.FOREIGN) do
-        if HasWord(key, w) then return id end
+    if type(key) ~= "string" then return nil end
+    local m = foreignMemo[key]
+    if m == nil then
+        m = false
+        for w, id in pairs(ns.FOREIGN) do
+            if HasWord(key, w) then m = id; break end
+        end
+        if foreignCount > 4000 then wipe(foreignMemo); foreignCount = 0 end
+        foreignMemo[key], foreignCount = m, foreignCount + 1
     end
+    return m or nil
 end
 
 -- Changing the layout. Each change re-tidies the tooltips showing and tells the settings window (ns.listeners).
