@@ -120,7 +120,8 @@ end
 
 local function Help()
     Print("commands (/trim or /tiptrim; /trim alone opens the settings window):")
-    print("  /trim settings  - the settings window: drag blocks between keys (also /trim options)")
+    print("  /trim settings  - the settings window: drag blocks between keys (also /trim options, Esc > Options >")
+    print("    AddOns > TipTrim, or TipTrim in the minimap's addon menu)")
     print("  /trim blocks  - which block is on which key (also /trim status)")
     print("  /trim move <block> lctrl||rctrl||lalt||ralt||lshift||rshift||always||never  - move a block")
     print("  /trim link ctrl||alt||shift on||off  - left and right key act as one")

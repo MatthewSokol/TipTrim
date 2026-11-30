@@ -4,6 +4,10 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ## [Unreleased]
 
+### Added
+
+- Two more ways to open the settings window: TipTrim's page under Esc > Options > AddOns (with an Open button), and TipTrim in the minimap's addon menu.
+
 ### Changed
 
 - `/trim ?` lists the commands, like `/trim help`; an unknown word says `/trim help` lists them.

@@ -954,3 +954,58 @@ adviceFrame:RegisterEvent("PLAYER_LOGIN")
 adviceFrame:SetScript("OnEvent", function()
     C_Timer.After(8, function() ns.ShowAdvice(false) end) -- after the login rush of other addons' messages
 end)
+
+-- Two more ways to open the settings window, beside /trim: TipTrim's page under Esc > Options > AddOns (a button
+-- there opens the window), and an entry in the addon compartment (the minimap's addon menu), where the client has
+-- them. Each is skipped on a client without it.
+local function OpenFromOptions()
+    local panel = rawget(_G, "SettingsPanel")
+    if panel and panel:IsShown() then pcall(HideUIPanel, panel) end
+    ns.OpenOptions()
+end
+local function ShowTip(owner, title, text)
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    GameTooltip:SetText(title)
+    GameTooltip:AddLine(text, 1, 1, 1, true)
+    GameTooltip:Show()
+end
+table.insert(ns.onLoad, function()
+    local Settings = rawget(_G, "Settings")
+    if type(Settings) == "table" and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
+        local panel = CreateFrame("Frame")
+        panel.name = "TipTrim"
+        local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+        title:SetPoint("TOPLEFT", 16, -16)
+        title:SetText("TipTrim")
+        local note = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+        note:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
+        note:SetText("Blocks, keys, supported addons and duplicates are set in TipTrim's own window (also /trim).")
+        local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+        open:SetSize(200, 24)
+        open:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -12)
+        open:SetText("Open TipTrim settings")
+        open:SetScript("OnClick", OpenFromOptions)
+        open:SetScript("OnEnter", function(b)
+            ShowTip(b, "Open TipTrim settings", "Closes the game's options and opens TipTrim's settings window.")
+        end)
+        open:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        local ok, err = pcall(function()
+            Settings.RegisterAddOnCategory(Settings.RegisterCanvasLayoutCategory(panel, panel.name))
+        end)
+        if not ok then ns.Log("verbose", "options page: " .. tostring(err)) end
+    end
+    local compartment = rawget(_G, "AddonCompartmentFrame")
+    if type(compartment) == "table" and type(compartment.RegisterAddon) == "function" then
+        local ok, err = pcall(compartment.RegisterAddon, compartment, {
+            text = "TipTrim",
+            icon = ICON,
+            notCheckable = true,
+            func = function() ns.OpenOptions() end,
+            funcOnEnter = function(button)
+                ShowTip(button, "TipTrim", "Click: open the settings window (also /trim).")
+            end,
+            funcOnLeave = function() GameTooltip:Hide() end,
+        })
+        if not ok then ns.Log("verbose", "addon compartment: " .. tostring(err)) end
+    end
+end)

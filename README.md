@@ -81,7 +81,7 @@ show more. Every key starts linked, so either side shows the blocks of both:
 | Alt | Mob info, Sources, Collection, ItemTree summary, Other lines |
 | Shift | Auction prices, Vendor prices, Professions, Recipe known by, Crafting cost, Disenchanting |
 
-- `/trim` (or `/trim settings`, `/trim options`) opens the settings window; `/trim help` lists the commands. Drag a block to another key; hover a
+- `/trim` (or `/trim settings`, `/trim options`, the button on TipTrim's page under Esc > Options > AddOns, or TipTrim in the minimap's addon menu) opens the settings window; `/trim help` lists the commands. Drag a block to another key; hover a
   block to see which keys show it; right-click a block to move it, edit its words, or delete your own.
 - `/trim blocks` lists which block is on which key. `/trim move <block> <key>` moves one (keys: `lctrl`,
   `rctrl`, `lalt`, `ralt`, `lshift`, `rshift`, `always`, `never`).
