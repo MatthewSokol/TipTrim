@@ -11,10 +11,11 @@ local state = setmetatable({}, { __mode = "k" }) -- per tooltip: item, protected
 -- /trim dump reads the last pass through ns.LastDump (built when asked: see Remember).
 
 -- Secret values (combat-restricted text) can't be read or compared; such lines are left alone.
+local canaccess, issecret = rawget(_G, "canaccessvalue"), rawget(_G, "issecretvalue")
 local function Readable(v)
     if v == nil then return true end
-    if canaccessvalue then return canaccessvalue(v) and true or false end -- one call: a pass makes thousands
-    if issecretvalue and issecretvalue(v) then return false end
+    if canaccess then return canaccess(v) and true or false end -- one call: a pass makes thousands
+    if issecret and issecret(v) then return false end
     return true
 end
 -- Several values at once: one call where the client has hasanysecretvalues (secret means unreadable to an addon).
@@ -45,7 +46,9 @@ end
 -- a hidden line also gets a 1-pixel font (Relink closes the gap it leaves). The font is put back when the
 -- line is restored or the tooltip clears: the client keeps a font string's font for every later tooltip.
 local TINY = 1
-local squeezed = {} -- font string -> { font, size, flags, points } as it was before the first squeeze
+local squeezed = {} -- font string -> { font, size, flags } as it was before the first squeeze
+local fontRec = {} -- font string -> its record, reused: every refill squeezes the same font strings again
+local noSqueeze = false -- dev builds' /trim exp nosqueeze, read once per pass
 
 -- A font string's anchors, or nil when any of them is secret (inside the game's secure tooltip code): such a line
 -- is left where it is. Kept as five explicit values, so a nil "relative to" doesn't cut the list short.
@@ -76,14 +79,17 @@ end
 -- Only the font: anchors are moved by Relink and Park alone (recorded in s.moved) and put back by Unlink, which runs
 -- before every Unflatten. (The squeeze once moved the anchor too and saved it here; it no longer does.)
 local function Squeeze(fs)
-    if not fs or squeezed[fs] or Exp("nosqueeze") then return end
+    if not fs or squeezed[fs] or noSqueeze then return end
     local ok, font, size, flags = pcall(fs.GetFont, fs)
     -- Inside the game's secure tooltip code a line's font can be secret: never compared, the line left as it is.
     if not (ok and AllReadable(font, size, flags)) then return end
     if not (type(font) == "string" and font ~= "" and tonumber(size)) then return end
     local set_ok, set = pcall(fs.SetFont, fs, font, TINY, flags)
     if not set_ok or set == false then return end
-    squeezed[fs] = { font, size, flags }
+    local rec = fontRec[fs]
+    if not rec then rec = {}; fontRec[fs] = rec end
+    rec[1], rec[2], rec[3] = font, size, flags
+    squeezed[fs] = rec
 end
 
 local function Unsqueeze(fs)
@@ -254,7 +260,7 @@ local function Reset(tip, keepOwners)
     for i in pairs(s.hidden) do Unflatten(tip, i) end -- the lines get reused for the next tooltip
     s.item, s.protected, s.sellPrice, s.gameRight, s.hint, s.lastN, s.passes = nil, nil, nil, nil, nil, nil, nil
     s.drawn, s.drawnRight, s.drawnSell, s.again, s.restored = nil, nil, nil, nil, nil
-    s.later, s.lastSig = nil, nil
+    s.later, s.sigGen = nil, nil
     s.gen = s.gen + 1
     wipe(s.hidden)
     wipe(s.right)
@@ -286,14 +292,29 @@ end
 
 local function HideLine(tip, s, i)
     local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
-    local raw = s.raw
+    local raw, lt, ls, rt, rs = s.raw
     if raw.pass[i] == s.passId then -- read by this pass's Snapshot, and nothing has touched the line since
-        s.hidden[i] = { raw.lt[i], raw.ls[i], raw.rt[i], raw.rs[i] }
+        lt, ls, rt, rs = raw.lt[i], raw.ls[i], raw.rt[i], raw.rs[i]
     else
-        s.hidden[i] = { L and L:GetText(), L and L:IsShown(), R and R:GetText(), R and R:IsShown() }
+        lt, ls, rt, rs = L and L:GetText(), L and L:IsShown(), R and R:GetText(), R and R:IsShown()
     end
-    if L then L:SetText(""); L:Hide(); Squeeze(L) end
-    if R then R:SetText(""); R:Hide(); Squeeze(R) end
+    local t = s.tuples[i] -- reused: every refill hides the same lines again
+    if not t then t = {}; s.tuples[i] = t end
+    t[1], t[2], t[3], t[4] = lt, ls, rt, rs
+    -- A side that isn't shown wasn't sorted, so its text wasn't checked: kept (to put back, and for /trim dump) only
+    -- when it is readable.
+    if not ls and not Readable(lt) then t[1] = nil end
+    if not rs and not Readable(rt) then t[3] = nil end
+    s.hidden[i] = t
+    -- A side with no text that isn't shown has nothing to blank or hide: it is only squeezed.
+    if L then
+        if ls or lt ~= nil then L:SetText(""); L:Hide() end
+        Squeeze(L)
+    end
+    if R then
+        if rs or rt ~= nil then R:SetText(""); R:Hide() end
+        Squeeze(R)
+    end
 end
 
 -- Only the right side of one of the game's own lines: text an addon put there.
@@ -593,9 +614,9 @@ end
 
 -- The last pass's lines, kept raw (texts and entries); /trim dump and the copy saved at logout (lastDump, to read
 -- from disk while tuning the rules) build their lines from them when asked, not on every pass.
-local lastRaw
+local lastRaw = { raw = {}, n = 0 } -- reused: a pass every frame would otherwise make a table per line
 local function Remember(tip, s, list)
-    local raw = {}
+    local raw = lastRaw.raw
     for k, e in ipairs(list) do
         local a, b
         if e.right then
@@ -607,14 +628,17 @@ local function Remember(tip, s, list)
             local lt, rt = L and L:GetText(), R and R:IsShown() and R:GetText()
             a, b = Readable(lt) and lt or "?", Readable(rt) and rt or nil
         end
-        raw[k] = { e = e, a = a, b = b }
+        local r = raw[k]
+        if not r then r = {}; raw[k] = r end
+        r.e, r.a, r.b = e, a, b
     end
-    lastRaw = { raw = raw, protected = s.protected, passes = s.passes }
+    lastRaw.n, lastRaw.protected, lastRaw.passes, lastRaw.set = #list, s.protected, s.passes, true
 end
 function ns.LastDump()
-    if not lastRaw then return nil end
+    if not lastRaw.set then return nil end
     local lines = {}
-    for k, r in ipairs(lastRaw.raw) do
+    for k = 1, lastRaw.n do
+        local r = lastRaw.raw[k]
         local text = r.e.right and (r.a or "") or ((r.a or "") .. "  " .. (r.b or ""))
         lines[k] = { ns.Plain(text), Tag(r.e) }
     end
@@ -636,6 +660,7 @@ end)
 local perf = { calls = 0, deferred = 0, passes = 0, passMs = 0, showMs = 0, skips = 0, adds = 0, owners = 0,
     ownerMs = 0, resets = 0, resetMs = 0 }
 local clock = debugprofilestop
+local devBuild = false -- set at login: the version can't change while playing
 
 local function Num(v) return (Readable(v) and type(v) == "number") and ("%.1f"):format(v) or "?" end
 local function LogPass(tip, what, hidden)
@@ -689,7 +714,7 @@ end
 -- Dev builds: milliseconds per step of the pass, summed for the perf log (steps=...).
 local steps, stepAt = {}, 0
 local function Step(name)
-    if not clock then return end
+    if not (devBuild and clock) then return end
     local now = clock()
     if name then steps[name] = (steps[name] or 0) + now - stepAt end
     stepAt = now
@@ -726,6 +751,7 @@ local function Pass(tip, s, db)
         return 0
     end
     local n = tip:NumLines() -- a pass adds no lines (and TipTrim's own hooks wait while it runs: s.busy)
+    noSqueeze = Exp("nosqueeze")
     Reconcile(tip, s, n)
     Step("restore")
     s.passId = s.passId + 1
@@ -801,11 +827,13 @@ end
 -- What a pass depends on: the fill, its line count, the settings and the keys held. A Show with all of them as
 -- they were (each addon's post call shows the tooltip again; the game refills a bag item's tooltip and its
 -- comparison five times a second) changes nothing, so it is skipped.
-local SIG_SLOTS = { "lctrl", "rctrl", "lalt", "ralt", "lshift", "rshift" }
-local function Signature(tip, s)
-    local keys = ""
-    for _, slot in ipairs(SIG_SLOTS) do keys = keys .. (ns.SlotDown(slot) and "1" or "0") end
-    return s.gen .. ":" .. tip:NumLines() .. ":" .. ns.version .. ":" .. keys, keys
+local SIG_SLOTS, SIG_BITS = { "lctrl", "rctrl", "lalt", "ralt", "lshift", "rshift" }, { 1, 2, 4, 8, 16, 32 }
+local function KeysHeld()
+    local keys = 0
+    for k, slot in ipairs(SIG_SLOTS) do
+        if ns.SlotDown(slot) then keys = keys + SIG_BITS[k] end
+    end
+    return keys
 end
 
 -- One pass per tooltip per frame. Inside GameTooltip's per-frame update the game refills a bag item's tooltip, and
@@ -864,12 +892,13 @@ end
 -- Dev builds: a runaway loop of Shows. The stress test logged about 49,000 deferred Shows in one second. The first
 -- time a frame reaches 300 of them, the call stack is kept in TipTrimDB.loopLog (the last 3), to see who calls Show.
 local loopFrame, loopCount, loopKept = -1, 0, -1
-local function NoteLoop(tip, why)
+local function NoteLoop(tip, pending)
     local now = GetTime()
     if now ~= loopFrame then loopFrame, loopCount = now, 0 end
     loopCount = loopCount + 1
-    if loopCount < 300 or loopKept == now or not ns.IsDevBuild() then return end
+    if loopCount < 300 or loopKept == now or not devBuild then return end
     loopKept = now
+    local why = (pending and "pending " or "") .. (Unplaced(tip) and "unplaced" or "")
     local stack = debugstack and debugstack(3, 40, 0)
     if type(stack) ~= "string" or not Readable(stack) then stack = "(no readable stack)" end
     local db = ns.DB()
@@ -888,23 +917,25 @@ function ns.Tidy(tip, cause)
             Restore(tip, s)
             pcall(tip.Show, tip)
         end
-        s.lastSig = nil
+        s.sigGen = nil
         return
     end
-    if UpdatePending() or Unplaced(tip) then
+    local pending = UpdatePending()
+    if pending or Unplaced(tip) then
         perf.deferred = perf.deferred + 1
-        NoteLoop(tip, (UpdatePending() and "pending " or "") .. (Unplaced(tip) and "unplaced" or ""))
-        Mark(tip, not UpdatePending())
+        NoteLoop(tip, pending)
+        Mark(tip, not pending)
         return
     end
-    local sig, keys = Signature(tip, s)
+    local lines, keys = tip:NumLines(), KeysHeld()
     s.keys = keys
-    if sig == s.lastSig then
+    if s.sigGen == s.gen and s.sigLines == lines and s.sigVersion == ns.version and s.sigKeys == keys then
         perf.skips = perf.skips + 1
-        if ns.IsDevBuild() then LogPass(tip, "skip " .. (type(cause) == "string" and cause or "show")) end
+        if devBuild then LogPass(tip, "skip " .. (type(cause) == "string" and cause or "show")) end
         return
     end
-    s.lastSig = sig -- before the pass: lines another addon adds during it make the next one differ
+    -- Taken before the pass: lines another addon adds during it make the next one differ.
+    s.sigGen, s.sigLines, s.sigVersion, s.sigKeys = s.gen, lines, ns.version, keys
     s.busy = true -- per tooltip: a comparison tooltip rebuilt while the main one is being tidied is tidied too
     local t0 = clock and clock()
     local ok, res = pcall(Pass, tip, s, db)
@@ -915,7 +946,7 @@ function ns.Tidy(tip, cause)
     local passMs, showMs = t0 and t1 - t0 or 0, t1 and clock() - t1 or 0
     perf.passes, perf.passMs, perf.showMs = perf.passes + 1, perf.passMs + passMs, perf.showMs + showMs
     if not ok then geterrorhandler()(res) end
-    if ns.IsDevBuild() then
+    if devBuild then
         LogPass(tip, ("%s %.2f+%.2fms"):format(type(cause) == "string" and cause or "show", passMs, showMs),
             ok and tonumber(res) or -1)
     end
@@ -942,6 +973,16 @@ end
 -- Each line of the tooltip's data the game draws: how many tooltip lines there are once it's drawn (a sell price
 -- with a minimum and a maximum takes three lines, a line another addon hides takes none), and what the game put
 -- on that line's right side.
+local lowerMemo, lowerCount = {}, 0
+local function PlainLower(text) -- the same texts come back on every refill
+    local v = lowerMemo[text]
+    if v == nil then
+        v = string.lower(ns.Plain(text))
+        if lowerCount > 4000 then wipe(lowerMemo); lowerCount = 0 end
+        lowerMemo[text], lowerCount = v, lowerCount + 1
+    end
+    return v
+end
 local function OnDataLine(tip, line)
     local s = state[tip]
     if not s or type(line) ~= "table" then return end
@@ -949,7 +990,7 @@ local function OnDataLine(tip, line)
     s.drawn = n
     s.drawnRight = s.drawnRight or {}
     local rt = line.rightText
-    s.drawnRight[n] = (type(rt) == "string" and Readable(rt)) and string.lower(ns.Plain(rt)) or ""
+    s.drawnRight[n] = (type(rt) == "string" and Readable(rt)) and PlainLower(rt) or ""
     local sell = Enum.TooltipDataLineType and Enum.TooltipDataLineType.SellPrice
     if sell and Readable(line.type) and line.type == sell then s.drawnSell = true end
 end
@@ -974,7 +1015,7 @@ local function OnItem(tip, data)
             if sell and line.type == sell then s.sellPrice = true end
             if type(line.leftText) == "string" then shaped = true end
             local rt = line.rightText
-            right[i] = (type(rt) == "string" and Readable(rt)) and string.lower(ns.Plain(rt)) or ""
+            right[i] = (type(rt) == "string" and Readable(rt)) and PlainLower(rt) or ""
         end
         s.gameRight = shaped and right or nil -- unknown line data: leave the right side alone
     else -- an older client: every line there when the item was set is the game's
@@ -995,7 +1036,7 @@ local function OnHide(tip)
     if not s then return end
     ClearHint(tip, s)
     Restore(tip, s)
-    s.restored, s.lastSig = s.item, nil
+    s.restored, s.sigGen = s.item, nil
 end
 local function OnShow(tip)
     if tip == GameTooltip then gtShownAt = GetTime() end
@@ -1199,7 +1240,8 @@ end
 
 local function Track(tip)
     state[tip] = { hidden = {}, right = {}, faded = {}, moved = {}, owner = {}, gen = 0, passId = 0,
-        memos = {}, memoCount = 0, spare = Buffer(), raw = { lt = {}, ls = {}, rt = {}, rs = {}, pass = {} } }
+        memos = {}, memoCount = 0, spare = Buffer(), tuples = {},
+        raw = { lt = {}, ls = {}, rt = {}, rs = {}, pass = {} } }
     hooksecurefunc(tip, "Show", ns.Tidy)
     for _, method in ipairs({ "AddLine", "AddDoubleLine" }) do
         if tip[method] then hooksecurefunc(tip, method, Added) end
@@ -1234,7 +1276,8 @@ table.insert(ns.onLoad, function()
             end
         end
     end
-    if ns.IsDevBuild() then StartPerfLog() end
+    devBuild = ns.IsDevBuild()
+    if devBuild then StartPerfLog() end
     local f = CreateFrame("Frame")
     f:RegisterEvent("MODIFIER_STATE_CHANGED")
     f:SetScript("OnEvent", ns.RefreshAll)
