@@ -61,7 +61,15 @@ local function SetPoints(fs, list)
     for _, p in ipairs(list) do pcall(fs.SetPoint, fs, p[1], p[2], p[3], p[4], p[5]) end
 end
 
+-- Dev builds' experiments (/trim exp <name>): one part of the tidying switched off, to measure what it costs with
+-- /trim stress. nosqueeze: hidden lines keep their font; norelink: no re-anchoring; nofade: no fading.
+local function Exp(name)
+    local db = ns.DB()
+    return db and db.exp and db.exp[name] or false
+end
+
 local function Squeeze(fs)
+    if Exp("nosqueeze") then return end
     if not fs or squeezed[fs] then return end
     local ok, font, size, flags = pcall(fs.GetFont, fs)
     -- Inside the game's secure tooltip code a line's font can be secret: never compared, the line left as it is.
@@ -496,7 +504,7 @@ end
 -- TipTrim's own work since the last perf log line (PerfSample): passes with the milliseconds of the pass and of the
 -- Show after it (other addons' Show hooks run in it), skipped Shows, lines added late, and owner look-ups.
 local perf = { calls = 0, deferred = 0, passes = 0, passMs = 0, showMs = 0, skips = 0, adds = 0, owners = 0,
-    ownerMs = 0 }
+    ownerMs = 0, resets = 0, resetMs = 0 }
 local clock = debugprofilestop
 
 local function Num(v) return (Readable(v) and type(v) == "number") and ("%.1f"):format(v) or "?" end
@@ -531,8 +539,9 @@ local function Pass(tip, s, db)
             if e.why == e.group then gated[ns.SlotOf(e.group)] = true end
         end
     end
-    Relink(tip, s)
-    local ok, err = pcall(Fade, tip, s)
+    if not Exp("norelink") then Relink(tip, s) end
+    local ok, err = true, nil
+    if not Exp("nofade") then ok, err = pcall(Fade, tip, s) end
     if not ok then ns.Log("verbose", "fading: " .. tostring(err)) end
     if db.hint then SetHint(tip, s, HintText(gated)) end
     s.passes = (s.passes or 0) + 1
@@ -832,7 +841,11 @@ local function PerfSample()
             end
         end
     end
-    line = line .. " own=" .. OwnerName(GameTooltip)
+    local exps = {}
+    for name, on in pairs(db.exp or {}) do if on then exps[#exps + 1] = name end end
+    table.sort(exps)
+    line = line .. (" own=%s resets=%d/%.1fms exp=%s"):format(OwnerName(GameTooltip), perf.resets, perf.resetMs,
+        #exps > 0 and table.concat(exps, ",") or "-")
     db.perfLog = db.perfLog or {}
     table.insert(db.perfLog, 1, line)
     for k = #db.perfLog, 91, -1 do db.perfLog[k] = nil end
@@ -864,7 +877,13 @@ local function Track(tip)
         if tip[method] then hooksecurefunc(tip, method, Added) end
     end
     if tip.AppendText then hooksecurefunc(tip, "AppendText", Later) end
-    if tip:HasScript("OnTooltipCleared") then tip:HookScript("OnTooltipCleared", Reset) end
+    if tip:HasScript("OnTooltipCleared") then
+        tip:HookScript("OnTooltipCleared", function(t)
+            local t0 = clock and clock()
+            Reset(t)
+            if t0 then perf.resets, perf.resetMs = perf.resets + 1, perf.resetMs + clock() - t0 end
+        end)
+    end
     tip:HookScript("OnHide", OnHide)
     tip:HookScript("OnShow", OnShow)
     if not (TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall) and tip:HasScript("OnTooltipSetItem") then

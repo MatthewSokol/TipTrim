@@ -19,3 +19,9 @@ EXPECT("its tooltip is refilled every frame", filled == 3, filled)
 EXPECT("with the first gear in the bags (bag 0, slot 2)", LAST and LAST[1] == 0 and LAST[2] == 2)
 SAY("stress")
 EXPECT("/trim stress again closes it", not TipTrimStressButton:IsShown())
+
+-- /trim exp: one part of the tidying switched off for a measurement.
+local exp = SAY("exp nosqueeze")
+EXPECT("/trim exp nosqueeze switches it on", exp[1] ~= nil and exp[1]:find("experiments on: nosqueeze", 1, true) ~= nil, exp[1])
+exp = SAY("exp nosqueeze")
+EXPECT("again switches it off", exp[1] ~= nil and exp[1]:find("experiments on: none", 1, true) ~= nil, exp[1])
