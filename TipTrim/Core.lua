@@ -40,12 +40,19 @@ local LOG_LEVEL = { off = 0, basic = 1, verbose = 2 }
 ns.LOG_NAMES = { "off", "basic", "verbose" }
 local GetMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 function ns.Version() return (GetMeta and GetMeta(ADDON_NAME, "Version")) or "" end
+-- Only a clean release tag is a release: 1.2.0 or v1.2.0. Anything else (git describe output, a bare hash,
+-- candidate/..., dev, "", the unfilled @project-version@, or a -beta suffix) is a dev build.
 function ns.IsDevBuild(v)
     v = v or ns.Version()
-    return v == "" or v == "dev" or v:find("@project%-version@") ~= nil or v:find("%-g%x+") ~= nil
-        or v:find("dirty", 1, true) ~= nil
-        or v:match("^%x%x%x%x%x%x%x+$") ~= nil -- a bare commit hash (no tags yet)
-        or v:find("^candidate/") ~= nil
+    return v:match("^v?%d+%.%d+%.%d+$") == nil
+end
+
+-- Once: an existing dev install with no saved choice keeps the basic it showed under the old dev-build
+-- default. fresh: the saved settings were nil at load (a new install), which starts at off.
+local function MigrateChatLevel(db, fresh)
+    if db.chatLogMigrated then return end
+    if not fresh and db.chatLog == nil and ns.IsDevBuild() then db.chatLog = "basic" end
+    db.chatLogMigrated = true
 end
 function ns.ChatLevel()
     local v = TipTrimDB and TipTrimDB.chatLog
@@ -135,7 +142,9 @@ loader:RegisterEvent("ADDON_LOADED")
 loader:SetScript("OnEvent", function(self, _, name)
     if name ~= ADDON_NAME then return end
     self:UnregisterEvent("ADDON_LOADED")
+    local fresh = TipTrimDB == nil
     TipTrimDB = TipTrimDB or {}
+    MigrateChatLevel(TipTrimDB, fresh)
     Migrate(TipTrimDB)
     Merge(TipTrimDB, ns.DEFAULTS)
     TipTrimDB.geoLog = nil -- an old dev diagnostic
