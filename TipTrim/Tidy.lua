@@ -771,11 +771,13 @@ local function Pass(tip, s, db)
         b.list, b.version, b.keys, b.sell = list, ns.version, s.keys, s.sellPrice
         b.dedupe, b.blanks = db.dedupe, db.blanks
         Plan(b, list)
-        if not m then
-            s.memoCount = s.memoCount + 1
-            if s.memoCount > MEMOS then wipe(s.memos); s.memoCount = 1 end
+        if b.ok then -- decisions read from a secret value are never reused, so they don't replace kept ones
+            if not m then
+                s.memoCount = s.memoCount + 1
+                if s.memoCount > MEMOS then wipe(s.memos); s.memoCount = 1 end
+            end
+            s.memos[n], s.spare = b, m or Buffer()
         end
-        s.memos[n], s.spare = b, m or Buffer()
     end
     Step("rules")
     local list, wantLine, wantRight = b.list, b.wantLine, b.wantRight
