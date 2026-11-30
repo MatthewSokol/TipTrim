@@ -599,6 +599,23 @@ local function Unplaced(tip)
     return ok and Readable(n) and Readable(anchor) and n == 0 and anchor == "ANCHOR_NONE"
 end
 
+-- Dev builds: a runaway loop of Shows. The stress test logged about 49,000 deferred Shows in one second. The first
+-- time a frame reaches 300 of them, the call stack is kept in TipTrimDB.loopLog (the last 3), to see who calls Show.
+local loopFrame, loopCount, loopKept = -1, 0, -1
+local function NoteLoop(tip, why)
+    local now = GetTime()
+    if now ~= loopFrame then loopFrame, loopCount = now, 0 end
+    loopCount = loopCount + 1
+    if loopCount < 300 or loopKept == now or not ns.IsDevBuild() then return end
+    loopKept = now
+    local stack = debugstack and debugstack(3, 40, 0)
+    if type(stack) ~= "string" or not Readable(stack) then stack = "(no readable stack)" end
+    local db = ns.DB()
+    db.loopLog = db.loopLog or {}
+    table.insert(db.loopLog, 1, { time = now, tip = tip:GetName(), why = why, lines = tip:NumLines(), stack = stack })
+    for k = #db.loopLog, 4, -1 do db.loopLog[k] = nil end
+end
+
 function ns.Tidy(tip, cause)
     local s, db = state[tip], ns.DB()
     if not db or not s or s.busy or not s.item or not tip:IsShown() then return end
@@ -614,6 +631,7 @@ function ns.Tidy(tip, cause)
     end
     if UpdatePending() or Unplaced(tip) then
         perf.deferred = perf.deferred + 1
+        NoteLoop(tip, (UpdatePending() and "pending " or "") .. (Unplaced(tip) and "unplaced" or ""))
         Mark(tip)
         return
     end
