@@ -22,6 +22,26 @@ $tocVersion = if ($tag) { $tag } else { $Version }
 
 $dist = Join-Path $PSScriptRoot "dist"
 New-Item -ItemType Directory -Force $dist | Out-Null
+
+# The release notes for the upload: this version's CHANGELOG.md entry down to the previous release tag's entry
+# (dev-routine gives each candidate its own), or one entry for a test build. Written next to the zip.
+$changelog = [IO.File]::ReadAllText((Join-Path $PSScriptRoot "CHANGELOG.md"))
+$start = [regex]::Match($changelog, "(?m)^## \[" + [regex]::Escape($Version) + "\]")
+if ($start.Success) {
+    $rest = $changelog.Substring($start.Index)
+    $prev = $null
+    if ($tag) {
+        $ErrorActionPreference = "Continue"
+        $prev = git -C $PSScriptRoot describe --tags --abbrev=0 --match "v[0-9]*" "$tag^" 2>$null
+        $ErrorActionPreference = "Stop"
+    }
+    $next = if ($tag -and $prev) { "(?m)^## \[" + [regex]::Escape(($prev -replace '^v', '')) + "\]" } elseif ($tag) { "(?!)" } else { "(?m)(?<!\A)^## \[" }
+    $end = [regex]::Match($rest, $next)
+    $notes = if ($end.Success) { $rest.Substring(0, $end.Index) } else { $rest }
+    [IO.File]::WriteAllText((Join-Path $dist "TipTrim-$Version-changelog.md"), $notes.Trim() + "`n")
+} elseif ($tag) {
+    Write-Error "CHANGELOG.md has no '## [$Version]' entry"; exit 1
+}
 $zipPath = Join-Path $dist "TipTrim-$Version.zip"
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 

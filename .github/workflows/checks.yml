@@ -1,0 +1,21 @@
+# Offline checks on every push: the TOC check and the Lua VM smoke tests, the same as the pipeline's test stage.
+# In-game testing still happens in your game (TESTING.md).
+name: Checks
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm --prefix tools install --no-audit --no-fund
+      - run: node tools/check-toc.js TipTrim
+      - name: Smoke tests (every tools/smoke-*.lua)
+        run: node tools/harness.js tools/smoke-*.lua

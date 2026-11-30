@@ -17,8 +17,10 @@ if (!zip) {
 
 // Windows' own tar.exe (bsdtar) reads zips; Git Bash's GNU tar, often first on the PATH, doesn't.
 const sysTar = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe");
-const TAR = fs.existsSync(sysTar) ? sysTar : "tar";
-const entries = execFileSync(TAR, ["-tf", zip], { encoding: "utf8" }).split(/\r?\n/).filter(Boolean);
+const TAR = fs.existsSync(sysTar) ? sysTar : null; // elsewhere (a Linux runner) GNU tar can't read zips: unzip
+const list = () => TAR ? execFileSync(TAR, ["-tf", zip], { encoding: "utf8" }) : execFileSync("unzip", ["-Z1", zip], { encoding: "utf8" });
+const read = (name) => TAR ? execFileSync(TAR, ["-xOf", zip, name], { encoding: "utf8" }) : execFileSync("unzip", ["-p", zip, name], { encoding: "utf8" });
+const entries = list().split(/\r?\n/).filter(Boolean);
 const files = entries.filter((e) => !e.endsWith("/"));
 const problems = [];
 
@@ -30,7 +32,7 @@ if (!files.includes(`${ADDON}/LICENSE`)) problems.push("LICENSE missing");
 const tocName = `${ADDON}/${ADDON}.toc`;
 if (!files.includes(tocName)) problems.push(`${tocName} missing`);
 else {
-  const toc = execFileSync(TAR, ["-xOf", zip, tocName], { encoding: "utf8" });
+  const toc = read(tocName);
   const version = (toc.match(/^## Version:\s*(.+)$/m) || [])[1];
   if (!version || version.includes("@project-version@")) problems.push(`.toc version not filled in: ${version}`);
   else console.log(`.toc version: ${version.trim()}`);

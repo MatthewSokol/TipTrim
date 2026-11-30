@@ -43,15 +43,15 @@
       "title": "Push the release tag",
       "run": "git push origin {tag}",
       "mode": "github",
-      "note": "If the CurseForge/Wago packager builds from tags, this is the upload."
+      "note": "This is the upload: the Release workflow (.github/workflows/release.yml) runs the tests, builds and checks the zip, then uploads it to CurseForge as CF_RELEASE_TYPE (a repo variable: beta for now). Watch it with gh run watch."
     },
     {
-      "title": "Upload to CurseForge",
-      "manual": "Project page > Files > Upload File: {artifacts}, release type Release, game versions from the TOC, changelog from {notes}. Skip if the packager builds from the pushed tag."
+      "title": "Check CurseForge",
+      "manual": "The project's Files tab shows {version} (Under Review until CurseForge approves it). If the description or screenshots changed, the run's summary says what to paste or upload."
     },
     {
-      "title": "Upload to Wago",
-      "manual": "Same zip and notes on addons.wago.io (skip if the packager handles it)."
+      "title": "Upload by hand (only if the workflow failed)",
+      "manual": "Project page > Files > Upload File: {artifacts}, release type as CF_RELEASE_TYPE, game version 1.60.1, changelog from {notes}."
     }
   ],
   "intake": [

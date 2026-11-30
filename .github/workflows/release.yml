@@ -1,0 +1,71 @@
+# Release: a pushed vX.Y.Z tag on main builds the zip (package.ps1), checks it, and uploads it to CurseForge
+# (the project in the TOC's X-Curse-Project-ID). Pushing the tag publishes, so it's pushed only after the release's
+# tests pass and you say go (dev-routine's release steps). Ported from WaterboyReimagined's workflow.
+# Run it by hand (Actions > Release > Run workflow, or gh workflow run release.yml) for a dry run: a test build,
+# checked, and the CurseForge token and game version checked; nothing is uploaded.
+# Settings (Settings > Secrets and variables > Actions): secret CF_API_KEY (a CurseForge API token); variables
+# CF_GAME_VERSION (e.g. 1.60.1) and CF_RELEASE_TYPE (release, beta or alpha; default release).
+name: Release
+# A branch push that changes the release files is a dry run too (a manual run needs the workflow on main first).
+on:
+  push:
+    tags: ["v[0-9]*"]
+    branches: ["**"]
+    paths: [".github/workflows/release.yml", "tools/cf-upload.js", "tools/check-zip.js", "package.ps1"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Dry run: the CHANGELOG entry to build (empty = the newest release entry). Nothing is uploaded."
+        required: false
+        default: ""
+permissions:
+  contents: read
+concurrency: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      INPUT_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
+            v="${GITHUB_REF_NAME#v}"; echo "DRY=" >> "$GITHUB_ENV"
+          else
+            v="$INPUT_VERSION"; [ -n "$v" ] || v=$(grep -m1 -oP '^## \[\K[0-9][^\]]*' CHANGELOG.md)
+            echo "DRY=--dry-run" >> "$GITHUB_ENV"
+          fi
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - run: npm --prefix tools install --no-audit --no-fund
+      - run: node tools/check-toc.js TipTrim
+      - run: node tools/harness.js tools/smoke-*.lua
+      - name: Build the zip
+        shell: pwsh
+        run: if ($env:GITHUB_REF_TYPE -eq 'tag') { ./package.ps1 } else { ./package.ps1 -Version $env:VERSION }
+      - run: node tools/check-zip.js "dist/TipTrim-$VERSION.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TipTrim-${{ env.VERSION }}
+          path: dist/TipTrim-*
+      - name: Upload to CurseForge
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          CF_GAME_VERSION: ${{ vars.CF_GAME_VERSION }}
+          CF_GAME_VERSION_ID: ${{ vars.CF_GAME_VERSION_ID }}
+          CF_RELEASE_TYPE: ${{ vars.CF_RELEASE_TYPE }}
+        run: >-
+          node tools/cf-upload.js "dist/TipTrim-$VERSION.zip" --version "$VERSION"
+          --changelog "dist/TipTrim-$VERSION-changelog.md" $DRY
+      - name: What's left for you
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+          CF_RELEASE_TYPE: ${{ vars.CF_RELEASE_TYPE }}
+        run: bash tools/release-summary.sh
