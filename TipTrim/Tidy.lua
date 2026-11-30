@@ -209,9 +209,9 @@ local function Regions(tip)
     return c
 end
 
-local function Fade(tip, s)
+local function Fade(tip, s, n)
     local hidden, lines = {}, {}
-    for i = 1, tip:NumLines() do
+    for i = 1, n do
         local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
         if L then lines[L] = true; if s.hidden[i] then hidden[L] = true end end
         if R then lines[R] = true; if s.hidden[i] then hidden[R] = true end end
@@ -322,8 +322,7 @@ end
 -- on the last pass that stays hidden gives the texts saved then; the game's lines give their left text and the text
 -- an addon put on their right. The font strings' own texts and shown states go in s.raw, for HideLine. b.ok: no
 -- value Classify reads is secret.
-local function Snapshot(tip, s, b)
-    local n = tip:NumLines()
+local function Snapshot(tip, s, b, n)
     local prot = math.min(s.protected or 1, n)
     local lt, rt, gr, own = b.lt, b.rt, b.gr, b.own
     local raw = s.raw
@@ -660,8 +659,7 @@ local function Written(fs)
     local t = fs:GetText()
     return not (Readable(t) and (t == nil or t == ""))
 end
-local function Reconcile(tip, s)
-    local n = tip:NumLines()
+local function Reconcile(tip, s, n)
     for i, saved in pairs(s.hidden) do
         local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
         if i > n or Written(L) or Written(R) then
@@ -697,6 +695,25 @@ local function Step(name)
     stepAt = now
 end
 
+-- Each tooltip keeps the decisions for a few line counts: a fill that arrives in batches with a pass after each (a
+-- loot roll's item) then finds each batch's decisions again on the next fill.
+local MEMOS = 4
+local function Buffer() return { lt = {}, rt = {}, gr = {}, own = {}, wantLine = {}, wantRight = {}, gated = {} } end
+-- What a decided list does: the lines and right sides it hides, how many, and the hint (the keys that would show
+-- more). Worked out once and kept with the list.
+local function Plan(b, list)
+    local wantLine, wantRight, gated, count = b.wantLine, b.wantRight, b.gated, 0
+    wipe(wantLine); wipe(wantRight); wipe(gated)
+    for _, e in ipairs(list) do
+        if e.why then
+            if e.right then wantRight[e.i] = true else wantLine[e.i] = true end
+            count = count + 1
+            if e.why == e.group then gated[ns.SlotOf(e.group)] = true end
+        end
+    end
+    b.hiddenCount, b.hint = count, HintText(gated)
+end
+
 local function Pass(tip, s, db)
     Step()
     ClearHint(tip, s)
@@ -708,17 +725,17 @@ local function Pass(tip, s, db)
         Restore(tip, s)
         return 0
     end
-    Reconcile(tip, s)
+    local n = tip:NumLines() -- a pass adds no lines (and TipTrim's own hooks wait while it runs: s.busy)
+    Reconcile(tip, s, n)
     Step("restore")
     s.passId = s.passId + 1
-    local b = (s.memo == s.bufA) and s.bufB or s.bufA -- the buffer the remembered decisions aren't in
-    Snapshot(tip, s, b)
-    local list
-    if SameAs(s.memo, b, s, db) then
-        list = s.memo.list
+    local b, m = s.spare, s.memos[n] -- a free buffer, and the decisions kept for this line count
+    Snapshot(tip, s, b, n)
+    if SameAs(m, b, s, db) then
+        b = m
         Step("classify")
     else
-        list = Classify(tip, s, b)
+        local list = Classify(tip, s, b)
         Step("classify")
         Gate(list, db)
         Learn(list, db)
@@ -727,15 +744,15 @@ local function Pass(tip, s, db)
         if db.blanks then MergeBlanks(list) end
         b.list, b.version, b.keys, b.sell = list, ns.version, s.keys, s.sellPrice
         b.dedupe, b.blanks = db.dedupe, db.blanks
-        s.memo = b
+        Plan(b, list)
+        if not m then
+            s.memoCount = s.memoCount + 1
+            if s.memoCount > MEMOS then wipe(s.memos); s.memoCount = 1 end
+        end
+        s.memos[n], s.spare = b, m or Buffer()
     end
     Step("rules")
-    local hiddenCount, gated, wantLine, wantRight = 0, {}, {}, {}
-    for _, e in ipairs(list) do
-        if e.why then
-            if e.right then wantRight[e.i] = true else wantLine[e.i] = true end
-        end
-    end
+    local list, wantLine, wantRight = b.list, b.wantLine, b.wantRight
     for i, saved in pairs(s.hidden) do -- hidden last pass, to show now
         if not wantLine[i] then
             Unflatten(tip, i)
@@ -760,24 +777,24 @@ local function Pass(tip, s, db)
             else
                 HideLine(tip, s, e.i)
             end
-            hiddenCount = hiddenCount + 1
-            if e.why == e.group then gated[ns.SlotOf(e.group)] = true end
         end
     end
     Step("hide")
-    if not Exp("norelink") then Relink(tip, s, tip:NumLines()) end
+    if not Exp("norelink") then Relink(tip, s, n) end
     Step("relink")
     local ok, err = true, nil
-    if not Exp("nofade") then ok, err = pcall(Fade, tip, s) end
+    if not Exp("nofade") then ok, err = pcall(Fade, tip, s, n) end
     if not ok then ns.Log("verbose", "fading: " .. tostring(err)) end
     Step("fade")
-    if db.hint then SetHint(tip, s, HintText(gated)) end
+    if db.hint then SetHint(tip, s, b.hint) end
     s.passes = (s.passes or 0) + 1
     Step("hint")
     Remember(tip, s, list)
     Step("remember")
-    ns.Log("verbose", ("tidied %s: %d line(s) hidden"):format(tip:GetName(), hiddenCount))
-    return hiddenCount
+    if ns.ChatLevel() == "verbose" then
+        ns.Log("verbose", ("tidied %s: %d line(s) hidden"):format(tip:GetName(), b.hiddenCount))
+    end
+    return b.hiddenCount
 end
 
 -- cause: what started the pass, for the pass log (dev builds): show, later, again, defer, refresh, onshow.
@@ -1181,9 +1198,8 @@ local function StartPerfLog()
 end
 
 local function Track(tip)
-    local function Buffer() return { lt = {}, rt = {}, gr = {}, own = {} } end
     state[tip] = { hidden = {}, right = {}, faded = {}, moved = {}, owner = {}, gen = 0, passId = 0,
-        bufA = Buffer(), bufB = Buffer(), raw = { lt = {}, ls = {}, rt = {}, rs = {}, pass = {} } }
+        memos = {}, memoCount = 0, spare = Buffer(), raw = { lt = {}, ls = {}, rt = {}, rs = {}, pass = {} } }
     hooksecurefunc(tip, "Show", ns.Tidy)
     for _, method in ipairs({ "AddLine", "AddDoubleLine" }) do
         if tip[method] then hooksecurefunc(tip, method, Added) end

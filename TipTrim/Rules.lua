@@ -168,18 +168,30 @@ end
 local function HasWord(text, word) return find(text, WordPattern(word)) ~= nil end
 
 -- Every block: the built-in ones, then your own.
+local function Custom(c)
+    return { id = c.id, label = c.label, slot = c.slot or "never", custom = true,
+        tip = "A block of your own: the lines with any of its words." }
+end
 function ns.AllBlocks()
     local list = {}
     for _, b in ipairs(ns.BLOCKS) do list[#list + 1] = b end
     local db = ns.DB()
-    for _, c in ipairs(db and db.custom or {}) do
-        list[#list + 1] = { id = c.id, label = c.label, slot = c.slot or "never", custom = true,
-            tip = "A block of your own: the lines with any of its words." }
-    end
+    for _, c in ipairs(db and db.custom or {}) do list[#list + 1] = Custom(c) end
     return list
 end
+-- The built-in blocks by id (the first with each id), and your own looked up where they are: a pass asks for the
+-- slot of most lines' blocks, and building the whole list for each of them cost frames.
+local BUILTIN, NO_CUSTOM = {}, {}
+for _, b in ipairs(ns.BLOCKS) do BUILTIN[b.id] = BUILTIN[b.id] or b end
+local function CustomById(id)
+    local db = ns.DB()
+    for _, c in ipairs(db and db.custom or NO_CUSTOM) do if c.id == id then return c end end
+end
 function ns.BlockById(id)
-    for _, b in ipairs(ns.AllBlocks()) do if b.id == id then return b end end
+    local b = BUILTIN[id]
+    if b then return b end
+    local c = CustomById(id)
+    return c and Custom(c)
 end
 function ns.BlockLabel(id)
     if id == "game" then return "the game's own" end
@@ -192,8 +204,10 @@ function ns.SlotOf(id)
     local db = ns.DB()
     local slot = db and db.layout[id]
     if slot and ns.SLOT_LABEL[slot] then return slot end
-    local b = ns.BlockById(id)
-    return b and b.slot or "never"
+    local b = BUILTIN[id]
+    if b then return b.slot or "never" end
+    local c = CustomById(id)
+    return c and c.slot or "never"
 end
 -- Is a block on the tooltip right now? The game's own lines always are.
 function ns.BlockOpen(id)

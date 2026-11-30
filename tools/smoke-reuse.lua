@@ -89,3 +89,30 @@ EXPECT("the other addon line is still hidden", Hidden(4))
 sorts = 0
 Fill(secret)
 EXPECT("the same secret fill again still sorts afresh", sorts > 0, sorts)
+
+-- A fill in batches with a pass after each (a loot roll's item): the decisions are kept per line count, so the next
+-- fill in the same batches sorts nothing, and still hides the same lines and shows the same hint.
+local function Add(texts)
+  local n = rawget(GameTooltip, "__lines")
+  for k, text in ipairs(texts) do
+    local i = n + k
+    local L = _G["GameTooltipTextLeft" .. i] or CreateFrame("Frame", "GameTooltipTextLeft" .. i)
+    local R = _G["GameTooltipTextRight" .. i] or CreateFrame("Frame", "GameTooltipTextRight" .. i)
+    L:SetText(text); L:Show()
+    R:SetText(nil); R:Hide()
+  end
+  rawset(GameTooltip, "__lines", n + #texts)
+  GameTooltip:Show()
+end
+local FIRST, MORE = { "Test Sword", "Binds when picked up", "Killed 3 times" },
+  { "Standing Orders: 2 open", "Disenchants into: Strange Dust" }
+Fill(FIRST); Add(MORE)
+local hint = GameTooltipTextRight1:GetText()
+EXPECT("the batched fill shows a hint", type(hint) == "string" and hint ~= "", hint)
+sorts = 0
+Fill(FIRST)
+EXPECT("the next fill's first batch sorts nothing", sorts == 0 and Hidden(3), sorts)
+Add(MORE)
+EXPECT("nor does its second batch", sorts == 0, sorts)
+EXPECT("and the same lines are hidden", Hidden(3) and Hidden(4) and Hidden(5) and not Hidden(2))
+EXPECT("with the same hint", GameTooltipTextRight1:GetText() == hint, GameTooltipTextRight1:GetText(), hint)
