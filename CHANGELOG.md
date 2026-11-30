@@ -4,6 +4,8 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-30
+
 ### Added
 
 - Two more ways to open the settings window: TipTrim's page under Esc > Options > AddOns (with an Open button), and TipTrim in the minimap's addon menu.
