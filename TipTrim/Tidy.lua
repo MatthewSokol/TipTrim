@@ -778,8 +778,40 @@ local function Metric(fn, ...)
     local ok, v = pcall(fn, ...)
     return (ok and Readable(v) and type(v) == "number") and v or -1
 end
+-- The tooltip's owner frame by name (the bag slot, a loot roll...), for the perf log; "?" when it has none.
+local function OwnerName(tip)
+    local ok, name = pcall(function() local o = tip:GetOwner(); return o and o:GetName() end)
+    return (ok and type(name) == "string" and Readable(name)) and name or "?"
+end
+-- Tiny text: a line shown with text in a font squeezed to the hidden size. Each second, every tooltip TipTrim
+-- tracks is checked, and each case goes in TipTrimDB.tinyLog (the last 20) with what TipTrim knew of that line.
+local function TinyScan(db)
+    for _, name in ipairs(TIPS) do
+        local tip = _G[name]
+        local s = tip and state[tip]
+        if s and tip:IsShown() then
+            for i = 1, tip:NumLines() do
+                for _, side in ipairs({ "Left", "Right" }) do
+                    local fs = FS(tip, side, i)
+                    local ok, _, size = pcall(fs and fs.GetFont, fs)
+                    local text = fs and fs:IsShown() and fs:GetText()
+                    if ok and Readable(size) and type(size) == "number" and size < 3 and Readable(text)
+                        and type(text) == "string" and text ~= "" then
+                        db.tinyLog = db.tinyLog or {}
+                        local fmt = "%.0f %s %s%d size=%.1f squeezed=%s hidden=%s item=%s gen=%d %s"
+                        table.insert(db.tinyLog, 1, fmt:format(
+                            GetTime(), name, side, i, size, tostring(squeezed[fs] ~= nil), tostring(s.hidden[i] ~= nil),
+                            tostring(s.item), s.gen, ns.Plain(text):sub(1, 30)))
+                        for k = #db.tinyLog, 21, -1 do db.tinyLog[k] = nil end
+                    end
+                end
+            end
+        end
+    end
+end
 local function PerfSample()
     local db, s = ns.DB(), state[GameTooltip]
+    if db then TinyScan(db) end
     if not (db and s and s.item and GameTooltip:IsShown()) then return end
     local cmp = ShoppingTooltip1 and ShoppingTooltip1:IsShown()
     local line = ("%.0f fps=%.0f cmp=%d shift=%d on=%d tidy=%d defer=%d pass=%d/%.1f+%.1fms skip=%d add=%d "
@@ -800,9 +832,18 @@ local function PerfSample()
             end
         end
     end
+    line = line .. " own=" .. OwnerName(GameTooltip)
     db.perfLog = db.perfLog or {}
     table.insert(db.perfLog, 1, line)
     for k = #db.perfLog, 91, -1 do db.perfLog[k] = nil end
+    -- A slow second: kept with the pass log as it was then (TipTrimDB.slowLog, the last 5), so it can be read later.
+    if GetFramerate() < 30 and db.enabled then
+        local passes = {}
+        for k = 1, math.min(60, #(db.passLog or {})) do passes[k] = db.passLog[k] end
+        db.slowLog = db.slowLog or {}
+        table.insert(db.slowLog, 1, { perf = line, passes = passes })
+        for k = #db.slowLog, 6, -1 do db.slowLog[k] = nil end
+    end
 end
 local function StartPerfLog()
     local elapsed = 0
