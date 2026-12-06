@@ -438,6 +438,19 @@ local function Build()
         logChoices[3] = { "verbose", "Verbose", "Also a line for every tooltip tidied (for developers)." }
     end
     Dropdown(footer, logLabel, -4, logChoices, ns.ChatLevel, function(v) ns.SetChatLevel(v) end)
+    local placeLabel = footer:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    placeLabel:SetPoint("TOPLEFT", W / 2 + 4, -8)
+    placeLabel:SetText("Tooltip position")
+    local placeHit = CreateFrame("Frame", nil, footer)
+    placeHit:SetAllPoints(placeLabel)
+    Tip(placeHit, "Tooltip position", "Where the tooltip goes for what you point at in the world: a mob, a player, an "
+        .. "object. Also /trim cursor corner || cursor || left || right.")
+    Dropdown(footer, placeLabel, -4, {
+        { "corner", "Corner", "Where the game puts it, or an addon that places tooltips (such as ElvUI)." },
+        { "cursor", "Cursor", "At the cursor, following it, as MobInfo2's own window does." },
+        { "left", "Left of cursor", "Left of the cursor, following it." },
+        { "right", "Right of cursor", "Right of the cursor, following it." },
+    }, function() return ns.DB().place end, function(v) ns.SetPlace(v) end)
 
     local function Button(text, tip, x, y, width, onClick)
         local b = CreateFrame("Button", nil, footer, "UIPanelButtonTemplate")
@@ -902,13 +915,23 @@ ns.ADVICE = {
         end,
         text = "MobInfo2 shows mob info in a window of its own and hides the game's tooltip, so TipTrim can't keep "
             .. "the mob's basic lines and put its kill history and drops on a key.\n\nSwitch MobInfo2 to its option "
-            .. "\"Instead of MobInfo-Tooltip use the Game-Tooltip\"?",
+            .. "\"Instead of MobInfo-Tooltip use the Game-Tooltip\"? If its window follows the mouse, TipTrim then "
+            .. "shows the game's tooltip at the cursor the same way.",
         short = "turn on MobInfo2's \"Instead of MobInfo-Tooltip use the Game-Tooltip\" (/mi2) so TipTrim can sort its lines.",
         done = "MobInfo2 now uses the game's tooltip: its lines go to TipTrim's Mob info block (Alt to start with).",
+        -- Returns a line to add to done when TipTrim's tooltip position changed with it.
         fix = function()
+            local follow, mode = MobInfoConfig.MouseTooltip == 1, MobInfoConfig.TooltipMode
             MobInfoConfig.UseGameTT = 1
             if MI2_UpdateAnchor then pcall(MI2_UpdateAnchor) end
             if MI2_TooltipFrame then MI2_TooltipFrame:Hide() end
+            if follow and ns.DB().place == "corner" then
+                -- MobInfo2's window positions 1-2 hang right of the mouse, 3-4 left of it, 5-6 above or below it.
+                ns.SetPlace((mode == 1 or mode == 2) and "right" or (mode == 3 or mode == 4) and "left" or "cursor")
+                if ns.TooltipPlacer() then return nil end -- it said which addon places tooltips here
+                return "Tooltips for what you point at in the world now show at the cursor, as MobInfo2's window did "
+                    .. "(Tooltip position in TipTrim's settings)."
+            end
         end,
     },
 }
@@ -929,8 +952,8 @@ StaticPopupDialogs.TIPTRIM_ADVICE = {
     button2 = "Not now",
     button3 = "Don't ask again",
     OnAccept = function(_, a)
-        local ok = pcall(a.fix)
-        ns.Print(ok and a.done or "couldn't change that setting; " .. a.short)
+        local ok, extra = pcall(a.fix)
+        ns.Print(ok and (a.done .. (extra and (" " .. extra) or "")) or "couldn't change that setting; " .. a.short)
         ns.Changed()
     end,
     OnAlt = function(_, a)
