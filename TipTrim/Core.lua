@@ -22,6 +22,7 @@ ns.DEFAULTS = {
     dedupe = true,  -- hide repeated lines (same text, or a second vendor price / item ID)
     blanks = true,  -- merge blank spacer lines
     hint = true,    -- grey key names beside the item's name: the keys that would show more
+    place = "corner", -- the tooltip for what you point at in the world: corner (the game's place), cursor, left, right
     layout = {},    -- block id -> slot, for each block moved from the slot it starts in
     linked = { ctrl = true, alt = true, shift = true }, -- the left and right key act as one
     words = {},     -- block id -> { your own words, lowercase }, checked before TipTrim's own words

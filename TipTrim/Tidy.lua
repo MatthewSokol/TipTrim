@@ -1095,3 +1095,75 @@ table.insert(ns.onLoad, function()
         end
     end
 end)
+
+-- Tooltip position (/trim cursor, the settings window): the tooltip for what you point at in the world (a mob, a
+-- player, an object) shows at the cursor and follows it, instead of in the game's corner. MobInfo2's own window
+-- does that, so it isn't lost when MobInfo2 uses the game's tooltip. Only a tooltip the game itself put in its
+-- corner is moved: one another addon placed stays, and an addon set to place tooltips (ElvUI's tooltip module,
+-- Leatrix Plus's tooltip anchor, TipTac) is left to do it.
+do
+    local ANCHOR = { cursor = "ANCHOR_CURSOR", left = "ANCHOR_CURSOR_LEFT", right = "ANCHOR_CURSOR_RIGHT" }
+    local Loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or rawget(_G, "IsAddOnLoaded")
+
+    -- The addon set to place tooltips on this character, named as its setting is, or nil.
+    function ns.TooltipPlacer()
+        local elv = rawget(_G, "ElvUI")
+        local E = type(elv) == "table" and elv[1]
+        local tt = type(E) == "table" and type(E.private) == "table" and E.private.tooltip
+        if type(tt) == "table" and tt.enable then return "ElvUI's tooltip module (its Cursor Anchor option)" end
+        local lea = rawget(_G, "LeaPlusDB")
+        local menu = type(lea) == "table" and tonumber(lea.TooltipAnchorMenu)
+        if menu and menu ~= 1 and lea.TipModEnable == "On" then return "Leatrix Plus (its tooltip Anchor setting)" end
+        if Loaded and Loaded("TipTac") then return "TipTac" end
+        return nil
+    end
+
+    -- The mouse is over the 3D world, not over a frame of the interface.
+    local function OverWorld()
+        local Foci, Focus, focus = rawget(_G, "GetMouseFoci"), rawget(_G, "GetMouseFocus"), nil
+        if Foci then
+            local foci = Foci()
+            focus = type(foci) == "table" and foci[1] or nil
+        elseif Focus then
+            focus = Focus()
+        else
+            return false
+        end
+        return focus == nil or focus == rawget(_G, "WorldFrame")
+    end
+
+    -- Still where the game put it: no anchor of its own, at the bottom right of the screen or of the game's
+    -- tooltip box.
+    local function AtCorner(tip)
+        local ok, anchor = pcall(tip.GetAnchorType, tip)
+        if not (ok and Readable(anchor) and anchor == "ANCHOR_NONE") then return false end
+        local ok2, point, rel = pcall(tip.GetPoint, tip, 1)
+        if not (ok2 and Readable(point) and Readable(rel)) or point ~= "BOTTOMRIGHT" then return false end
+        local box = rawget(_G, "GameTooltipDefaultContainer")
+        return rel == UIParent or (box ~= nil and rel == box)
+    end
+
+    local function Place(tip, parent)
+        if tip ~= GameTooltip or not parent then return end
+        local db = ns.DB()
+        local anchor = db and db.enabled and ANCHOR[db.place]
+        if not anchor or ns.TooltipPlacer() or not OverWorld() or not AtCorner(tip) then return end
+        pcall(tip.SetOwner, tip, parent, anchor)
+    end
+
+    -- v: corner, cursor, left or right. Picking a place at the cursor where another addon places tooltips says so.
+    function ns.SetPlace(v)
+        if v ~= "corner" and not ANCHOR[v] then return false end
+        ns.DB().place = v
+        ns.Changed()
+        local other = v ~= "corner" and ns.TooltipPlacer()
+        if other then ns.Print("on this character " .. other .. " places tooltips, so TipTrim leaves them to it.") end
+        return true
+    end
+
+    table.insert(ns.onLoad, function()
+        if type(rawget(_G, "GameTooltip_SetDefaultAnchor")) == "function" then
+            hooksecurefunc("GameTooltip_SetDefaultAnchor", Place)
+        end
+    end)
+end

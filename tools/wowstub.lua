@@ -58,7 +58,17 @@ end
 
 -- hooksecurefunc(table, "method", fn): fn runs after the method, with its arguments.
 function hooksecurefunc(t, name, fn)
-  if type(t) == "string" then return end
+  if type(t) == "string" then -- hooksecurefunc("GlobalFunction", fn)
+    local global, hook = t, name
+    local orig = _G[global]
+    if type(orig) ~= "function" then return end
+    _G[global] = function(...)
+      local r = { orig(...) }
+      hook(...)
+      return table.unpack(r)
+    end
+    return
+  end
   local orig = t[name]
   rawset(t, name, function(...)
     local r = { orig(...) }

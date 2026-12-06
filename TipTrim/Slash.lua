@@ -130,6 +130,7 @@ local function Help()
     print("  /trim reset  - every block back where it starts (your words and blocks stay)")
     print("  /trim on || off || toggle  - tidy tooltips or leave them alone (also a key binding)")
     print("  /trim repeats || blanks || hint  on || off  - hide repeated lines, merge blank lines, show the key hint")
+    print("  /trim cursor corner || cursor || left || right  - where the tooltip goes for what you point at in the world")
     print("  /trim addons  - the supported addons, and the blocks their lines go to")
     print("  /trim advice  - suggestions for other addons' settings (also the ones you said not to ask about)")
     print("  /trim dupes  ||  /trim mute <block> <addon>  ||  /trim unmute <block> <addon>  - hide one addon's lines in a block")
@@ -142,6 +143,9 @@ local function Help()
 end
 
 local FLAGS = { repeats = "dedupe", blanks = "blanks", hint = "hint" }
+local PLACE_WORDS = { corner = "corner", off = "corner", cursor = "cursor", on = "cursor", left = "left", right = "right" }
+local PLACE_NAMES = { corner = "in the corner (where the game or another addon puts it)", cursor = "at the cursor",
+    left = "left of the cursor", right = "right of the cursor" }
 
 SLASH_TIPTRIM1 = "/trim"
 SLASH_TIPTRIM2 = "/tiptrim"
@@ -191,6 +195,14 @@ SlashCmdList.TIPTRIM = function(msg)
             ns.Changed()
         end
         Print(cmd .. " is " .. OnOff(db[FLAGS[cmd]]) .. ".")
+    elseif cmd == "cursor" then
+        local v = PLACE_WORDS[larg]
+        if larg ~= "" and not v then
+            Print("usage: /trim cursor corner || cursor || left || right")
+        else
+            if v then ns.SetPlace(v) end
+            Print("the tooltip for what you point at in the world shows " .. (PLACE_NAMES[db.place] or db.place) .. ".")
+        end
     elseif cmd == "dump" then Dump()
     elseif cmd == "dupes" or cmd == "duplicates" then Dupes()
     elseif cmd == "mute" then Mute(arg, true)
