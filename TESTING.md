@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **10 changes, 60 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **11 changes, 66 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -103,3 +103,12 @@ Tiers: **[beta]** the minimum bar for a CurseForge Beta (clean install, upgrade,
 - [ ] 2.9.1 [beta] `/trim stress`, hover the button for 5 seconds: the frame rate is about the same as with `/trim off`. *auto validated in part (tools/smoke-defer.lua: no chain of same-frame timers)*
 - [ ] 2.9.2 [backlog] In a group, hover a loot roll's item for 5 seconds: no frame drop, and the tooltip is trimmed with no flicker.
 - [ ] 2.9.3 [release] Hover bag gear, mobs and comparisons, pressing and releasing Ctrl, Alt and Shift: hidden lines come back with their text and hide again, with no gaps and no tiny text. *auto validated in part (tools/smoke-incremental.lua)*
+
+### 2.33 Tooltip position (#33)
+
+- [ ] 2.33.1 [beta] Settings window, Tooltip position: Right of cursor. Point at a mob: its tooltip shows right of the cursor and follows it. Hover a bag item: its tooltip is where it always was.
+- [ ] 2.33.2 [release] With MobInfo2 on the game tooltip, point at mobs, players and an object (a herb or a mailbox) with Cursor, Left of cursor and Right of cursor: each follows the cursor on its side, MobInfo2's rows still wait for Alt, and Corner puts it back.
+- [ ] 2.33.3 [release] On a character with ElvUI on, pick Right of cursor: TipTrim says ElvUI places tooltips, and the tooltip stays where ElvUI puts it.
+- [ ] 2.33.4 [backlog] Hover your target frame, party frames and action buttons: those tooltips stay where they were; only what you point at in the world moves.
+- [ ] 2.33.5 [backlog] With MobInfo2's own window following the mouse, `/trim advice`, Switch it: MobInfo2 uses the game tooltip, and Tooltip position is on the side MobInfo2's window was.
+- [ ] 2.33.6 [backlog] `/trim off`: the tooltip goes back to the corner; `/trim on` brings the cursor position back. *auto validated in part (tools/smoke-cursor.lua)*
