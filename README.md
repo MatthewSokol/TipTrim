@@ -99,6 +99,9 @@ show more. Every key starts linked, so either side shows the blocks of both:
   block (`/trim unmute` shows them again).
 - `/trim dump`: lists every line of the last item tooltip, its block and what happened to it, in chat.
 - `/trim hint off`: no grey key hint beside the item's name.
+- `/trim cursor right` (or `left`, `cursor`): the tooltip for what you point at in the world (a mob, a player, an
+  object) shows beside the cursor and follows it, as MobInfo2's own window does; `/trim cursor corner` puts it back
+  where the game puts it. Also in the settings window (Tooltip position).
 
 TipTrim works with lines from any addon. It sorts each line by its words and the coins in it, so it doesn't
 need to know the addon that added it.
