@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **11 changes, 66 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **12 changes, 67 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -112,3 +112,7 @@ Tiers: **[beta]** the minimum bar for a CurseForge Beta (clean install, upgrade,
 - [ ] 2.33.4 [backlog] Hover your target frame, party frames and action buttons: those tooltips stay where they were; only what you point at in the world moves.
 - [ ] 2.33.5 [backlog] With MobInfo2's own window following the mouse, `/trim advice`, Switch it: MobInfo2 uses the game tooltip, and Tooltip position is on the side MobInfo2's window was.
 - [ ] 2.33.6 [backlog] `/trim off`: the tooltip goes back to the corner; `/trim on` brings the cursor position back. *auto validated in part (tools/smoke-cursor.lua)*
+
+### 2.35 Quest lines behind Alt (#35)
+
+- [ ] 2.35.1 [release] With no key held, hover a mob for one of your quests, including a dungeon or elite quest (Questie shows "[60D]" or "[60+]" before its name): the quest title and its objectives show; MobInfo2's rows still wait for Alt. *auto validated in part (tools/smoke-quests.lua)*
