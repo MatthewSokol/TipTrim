@@ -65,6 +65,9 @@ end
 
 -- Kinds that should appear once: a second vendor price or item ID is a repeat even if worded differently.
 ns.SINGLE = { vendor = true, itemid = true }
+-- Addons whose every tooltip line belongs to one block, whatever its words: Questie's quest titles (a "[60D] "
+-- level tag, or none) and objectives name no quest word of their own.
+ns.OWNER_BLOCK = { Questie = "quests" }
 
 -- Headings the game itself adds after the tooltip's data (the stat changes on a comparison tooltip): never
 -- hidden, nor the lines under them up to the next blank line.
@@ -141,7 +144,7 @@ ns.RULES = {
         "rewarded by", "allthethings", "atlasloot", "boss:", "zone:", "instance:", "raid:", "encounter:", "faction:",
         "world drop", "drop" }, patterns = { "%d+%% %(%d+/%d+%)$" } },
     { block = "quests", words = { "quest", "quests", "questie", "objective", "objectives", "started by",
-        "starts a quest", "needed for", "turn in", "quest item", "completed by" }, patterns = { "^%[%d+%] " } },
+        "starts a quest", "needed for", "turn in", "quest item", "completed by" }, patterns = { "^%[%d+[^%]]*%] " } },
     { block = "upgrades", section = true, words = { "gearquest", "pawn", "stat summary", "forever leveling bis",
         "also for", "upgrade for", "recommended enchantment" } },
     { block = "upgrades", words = { "upgrade", "upgrades", "not ranked", "rank", "ranked", "bis", "best in slot",

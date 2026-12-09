@@ -12,6 +12,10 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 - MobInfo2's advice: when its window follows the mouse, switching it to the game's tooltip also puts that tooltip at the cursor.
 
+### Fixed
+
+- Questie's quest lines on mob and item tooltips show with no key held (Quest status), instead of waiting for Alt as Other lines: quest titles with a dungeon, elite or raid level tag ("[60D]", "[60+]"), or with none.
+
 ## [0.2.1] - 2026-11-30
 
 ### Added

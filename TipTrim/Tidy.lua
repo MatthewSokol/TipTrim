@@ -328,6 +328,8 @@ local function Classify(tip, s)
         if Readable(lt) and Readable(rt) then
             local opens, weak
             e.group, e.kind, e.text, opens, weak = ns.Classify(lt, rt)
+            local own = e.owner and ns.OWNER_BLOCK[e.owner]
+            if own and e.text ~= "" then e.group, opens, weak = own, false, false end
             e.blank, e.hasRight = e.text == "", rt ~= nil and rt ~= ""
             local unclaimed = not e.group or weak
             if e.blank then
