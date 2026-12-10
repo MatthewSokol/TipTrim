@@ -136,6 +136,28 @@ what those addons calculate, and it doesn't replace any of the game's own functi
 Install it with the CurseForge app, or copy the `TipTrim` folder into `_forever_\Interface\AddOns`, then
 restart the game.
 
+<!-- feature-status:start -->
+## Feature status
+
+### In Beta
+
+In the Beta version. To get Betas in the CurseForge app, right-click the addon and set its release type to Beta.
+
+- **More ways to open the settings:** TipTrim's page under Esc > Options > AddOns (with an Open button), and TipTrim in the minimap's addon menu.
+- **Duplicates tab:** for each block, the addons seen adding lines to it, with a sample line; untick one to hide its lines in that block (three addons all listing your alts' bags, say). Also `/trim dupes`, `/trim mute` and `/trim unmute`; `/trim dump` names each line's addon.
+- **Sorted tooltips:** item and mob tooltips look close to the game's own: every line other addons add is sorted into one of 16 blocks (System IDs, Item details, Upgrade notes, Owned quantities, Quest status, Mob info, Sources, Collection, ItemTree summary, Other lines, Auction and Vendor prices, Professions, Recipe known by, Crafting cost, Disenchanting) and stays hidden until you hold that block's key.
+- **Six keys:** left and right Ctrl, Alt and Shift can each show their own blocks; every key starts linked, so either side shows both lists. Blocks can also be always or never shown; owned quantities and quest status start always shown.
+- **Settings window** (`/trim`, `/trim settings` or `/trim options`): drag blocks between keys, hover a block to see which keys show it, right-click it for a menu; switches, chat logging (off unless you choose), and a button that explains the last tooltip.
+- **Your own blocks and words:** blocks of your own, and extra words for any block: lines containing the words join the block (`/trim new`, `/trim words`, or the settings window).
+- **No repeats, no gaps:** repeated lines and extra blank lines are hidden; hidden lines leave no gaps, and icons or dividers hung from them go too.
+- **Comparison tooltips:** trimmed too; the game's stat-change lines always stay.
+- **Mob tooltips:** MobInfo2's stats and drop counts, threat and kill counts go to Mob info (Alt), also when they arrive after the tooltip shows.
+- **Advice for other addons:** TipTrim offers to switch MobInfo2 to the game's tooltip, which its own window otherwise hides (Switch it, Not now, or Don't ask again; `/trim advice` shows it any time).
+- **Supported addons** (the settings window's tab, or `/trim addons`): the addons TipTrim's words were written for, with their own icons, whether each is loaded, and the blocks their lines go to.
+- **Chat commands:** `/trim dump` shows how each line of the last item tooltip was sorted; `/trim blocks`, `move`, `link` and `reset` manage the layout from chat; `/trim help` lists the commands.
+
+<!-- feature-status:end -->
+
 ## Support
 
 Found a line in the wrong block, or a tooltip that looks wrong? Leave a comment on the CurseForge page with
