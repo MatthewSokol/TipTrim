@@ -56,28 +56,39 @@ local function Top(i)
     end
   end
 end
+-- What line i's BOTTOM sits on (a line number), and its y offset: a parked line.
+local function Bottom(i)
+  for _, q in ipairs(rawget(L[i], "__pts")) do
+    if q[1] == "BOTTOM" then
+      for j, other in ipairs(L) do if q[2] == other then return j, q[5] end end
+      return "?", q[5]
+    end
+  end
+end
 local function Hidden(i) return L[i]:GetText() == "" and not L[i]:IsShown() end
 
 Fill()
 EXPECT("the addon lines but the bag count are hidden", Hidden(3) and Hidden(4) and Hidden(5) and not Hidden(6)
   and Hidden(7) and Hidden(8))
-local top6, top8, y8 = Top(6), Top(8)
+local top6, bottom8, y8 = Top(6), Bottom(8)
 EXPECT("the shown line after the hidden run hangs from the last shown line", top6 == 2, top6)
-EXPECT("the last line is parked under the last shown line", top8 == 6 and y8 == 1, top8, y8)
+EXPECT("the last line sits by its bottom on the last shown line's bottom", bottom8 == 6 and y8 == 0 and Top(8) == nil,
+  bottom8, y8)
 EXPECT("the other hidden lines stay where they are", Top(4) == 3 and Top(5) == 4 and Top(7) == 6,
   Top(4), Top(5), Top(7))
 
 -- Another pass puts every moved line back first (Unlink), then moves the same ones again.
 SAY("hint off")
-EXPECT("a second pass moves the same lines", Top(6) == 2 and Top(8) == 6 and Top(5) == 4, Top(6), Top(8), Top(5))
+EXPECT("a second pass moves the same lines", Top(6) == 2 and Bottom(8) == 6 and Top(5) == 4, Top(6), Bottom(8), Top(5))
 SAY("hint on")
 
 -- /trim exp parkall (dev builds): every hidden line after a shown one is parked, as before.
 SAY("exp parkall")
 Fill()
-EXPECT("parkall parks every hidden line under the last shown line", Top(4) == 2 and Top(5) == 2 and Top(8) == 6,
-  Top(4), Top(5), Top(8))
-EXPECT("parkall: a hidden line already under the last shown line stays", Top(3) == 2 and Top(7) == 6, Top(3), Top(7))
+EXPECT("parkall parks every hidden line on the last shown line", Bottom(4) == 2 and Bottom(5) == 2 and Bottom(8) == 6,
+  Bottom(4), Bottom(5), Bottom(8))
+EXPECT("parkall: a hidden line right under the last shown line is parked too", Bottom(3) == 2 and Bottom(7) == 6,
+  Bottom(3), Bottom(7))
 SAY("exp parkall")
 
 -- A shown line whose anchors are secret can't be anchored to the last shown line: every hidden line is parked.
@@ -85,10 +96,24 @@ rawset(L[6], "__secret", true)
 Fill()
 rawset(L[6], "__secret", nil)
 EXPECT("secret anchors on a shown line: every hidden line is parked, as before",
-  Top(4) == 2 and Top(5) == 2 and Top(8) == 6, Top(4), Top(5), Top(8))
+  Bottom(4) == 2 and Bottom(5) == 2 and Bottom(8) == 6, Bottom(4), Bottom(5), Bottom(8))
 EXPECT("and that line is left where it is", Top(6) == 5, Top(6))
 
 -- Back to normal on the next fill: the parked lines are put back where they were.
 Fill()
-EXPECT("the next fill parks only the last line again", Top(4) == 3 and Top(5) == 4 and Top(8) == 6 and Top(6) == 2,
-  Top(4), Top(5), Top(8), Top(6))
+EXPECT("the next fill parks only the last line again", Top(4) == 3 and Top(5) == 4 and Bottom(8) == 6 and Top(6) == 2,
+  Top(4), Top(5), Bottom(8), Top(6))
+
+-- Hidden lines keep their font: a 1-pixel font mixed with other addons that shrink tooltip lines (ItemTree, Forever
+-- Leveling BiS) and left later lines small. /trim exp squeeze (dev builds) brings it back to compare.
+local fontSets = 0
+rawset(L[4], "GetFont", function() return "Fonts\\FRIZQT__.TTF", 12, "" end)
+rawset(L[4], "SetFont", function(self, font, size) fontSets = fontSets + 1; rawset(self, "__size", size) end)
+Fill()
+EXPECT("a hidden line keeps its font", Hidden(4) and fontSets == 0, fontSets)
+SAY("exp squeeze")
+Fill()
+EXPECT("/trim exp squeeze gives it the 1-pixel font, as before", rawget(L[4], "__size") == 1, rawget(L[4], "__size"))
+SAY("exp squeeze")
+Fill()
+EXPECT("and the next fill puts its font back", rawget(L[4], "__size") == 12, rawget(L[4], "__size"))

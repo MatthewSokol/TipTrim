@@ -21,7 +21,7 @@ SAY("stress")
 EXPECT("/trim stress again closes it", not TipTrimStressButton:IsShown())
 
 -- /trim exp: one part of the tidying switched off for a measurement.
-local exp = SAY("exp nosqueeze")
-EXPECT("/trim exp nosqueeze switches it on", exp[1] ~= nil and exp[1]:find("experiments on: nosqueeze", 1, true) ~= nil, exp[1])
-exp = SAY("exp nosqueeze")
+local exp = SAY("exp squeeze")
+EXPECT("/trim exp squeeze switches it on", exp[1] ~= nil and exp[1]:find("experiments on: squeeze", 1, true) ~= nil, exp[1])
+exp = SAY("exp squeeze")
 EXPECT("again switches it off", exp[1] ~= nil and exp[1]:find("experiments on: none", 1, true) ~= nil, exp[1])

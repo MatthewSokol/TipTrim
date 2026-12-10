@@ -41,14 +41,16 @@ local function FS(tip, side, i)
     return fs
 end
 
--- On this client a hidden font string keeps its height, so each tooltip line below it stays where it was and
--- a gap is left. The client sizes each line from its font when the tooltip shows (SetHeight doesn't stick), so
--- a hidden line also gets a 1-pixel font (Relink closes the gap it leaves). The font is put back when the
--- line is restored or the tooltip clears: the client keeps a font string's font for every later tooltip.
+-- Hidden lines keep their font. Giving them a 1-pixel font fought other addons that shrink tooltip lines too
+-- (ItemTree's gap lines, Forever Leveling BiS's spacers): each puts back the size it saw, and the game reuses a line
+-- for later text, which then came out small or tiny. A hidden line's height doesn't show anyway: each shown line
+-- after a hidden run is anchored to the last shown line (Relink), and the tooltip's last line, which lines added
+-- later hang from, sits by its bottom on the last shown line (Park). Dev builds: /trim exp squeeze brings the
+-- 1-pixel font back, to compare; it is put back when the line is restored or the tooltip clears.
 local TINY = 1
 local squeezed = {} -- font string -> { font, size, flags } as it was before the first squeeze
 local fontRec = {} -- font string -> its record, reused: every refill squeezes the same font strings again
-local noSqueeze = false -- dev builds' /trim exp nosqueeze, read once per pass
+local squeezeOn = false -- dev builds' /trim exp squeeze, read once per pass
 
 -- A font string's anchors, or nil when any of them is secret (inside the game's secure tooltip code): such a line
 -- is left where it is. Kept as five explicit values, so a nil "relative to" doesn't cut the list short.
@@ -69,7 +71,7 @@ local function SetPoints(fs, list)
 end
 
 -- Dev builds' experiments (/trim exp <name>): one part of the tidying switched off, to measure what it costs with
--- /trim stress. nosqueeze: hidden lines keep their font; norelink: no re-anchoring; nofade: no fading; parkall: every
+-- /trim stress. squeeze: hidden lines get a 1-pixel font (as before); norelink: no re-anchoring; nofade: no fading; parkall: every
 -- hidden line parked under the last shown line (as before 0.2.1), not just the tooltip's last line.
 local function Exp(name)
     local db = ns.DB()
@@ -79,7 +81,7 @@ end
 -- Only the font: anchors are moved by Relink and Park alone (recorded in s.moved) and put back by Unlink, which runs
 -- before every Unflatten. (The squeeze once moved the anchor too and saved it here; it no longer does.)
 local function Squeeze(fs)
-    if not fs or squeezed[fs] or noSqueeze then return end
+    if not fs or squeezed[fs] or not squeezeOn then return end
     local ok, font, size, flags = pcall(fs.GetFont, fs)
     -- Inside the game's secure tooltip code a line's font can be secret: never compared, the line left as it is.
     if not (ok and AllReadable(font, size, flags)) then return end
@@ -114,22 +116,23 @@ local function Unlink(s)
     wipe(s.moved)
 end
 
--- A hidden line itself is parked just under the last shown line, taking no room: a line the game adds after the
--- pass (the comparison's stat changes, added with no Show after them) then lands in place at once. Such a line hangs
--- from the tooltip's last line, so only that one needs parking (Relink). false: its anchors can't be read (secret).
+-- A hidden line is parked by its bottom on the last shown line's bottom, taking no room whatever its height: a line
+-- the game adds after the pass (the comparison's stat changes, added with no Show after them) hangs from the
+-- tooltip's last line, so it lands in place at once. Only that line needs parking (Relink). false: its anchors can't
+-- be read (secret).
 local function Park(L, last, s)
     local points = ReadPoints(L)
     if not points then return false end
     local hit = false
     for _, pt in ipairs(points) do
-        if type(pt[2]) == "table" and pt[2] ~= last and pt[1] == "TOP" then hit = true end
+        if type(pt[2]) == "table" and pt[1] == "TOP" then hit = true end
     end
     if not hit then return true end
     s.moved[L] = points
     L:ClearAllPoints()
     for _, pt in ipairs(points) do
         if pt[1] == "TOP" then
-            pcall(L.SetPoint, L, "TOP", last, "BOTTOM", pt[4], TINY)
+            pcall(L.SetPoint, L, "BOTTOM", last, "BOTTOM", pt[4], 0)
         else
             pcall(L.SetPoint, L, pt[1], pt[2], pt[3], pt[4], pt[5])
         end
@@ -751,7 +754,7 @@ local function Pass(tip, s, db)
         return 0
     end
     local n = tip:NumLines() -- a pass adds no lines (and TipTrim's own hooks wait while it runs: s.busy)
-    noSqueeze = Exp("nosqueeze")
+    squeezeOn = Exp("squeeze")
     Reconcile(tip, s, n)
     Step("restore")
     s.passId = s.passId + 1
