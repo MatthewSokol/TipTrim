@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **12 changes, 67 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **13 changes, 70 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -116,3 +116,9 @@ Tiers: **[beta]** the minimum bar for a CurseForge Beta (clean install, upgrade,
 ### 2.35 Quest lines behind Alt (#35)
 
 - [ ] 2.35.1 [release] With no key held, hover a mob for one of your quests, including a dungeon or elite quest (Questie shows "[60D]" or "[60+]" before its name): the quest title and its objectives show; MobInfo2's rows still wait for Alt. *auto validated in part (tools/smoke-quests.lua)*
+
+### 2.36 Faster tidying (#36)
+
+- [ ] 2.36.1 [release] Hover a bag item with its comparison up for 10 seconds, then `/trim off` and hover it again, then `/trim on`: the frame rate is about the same both times. *auto validated in part (dev builds: TipTrimDB.perfLog has TipTrim's own milliseconds)*
+- [ ] 2.36.2 [release] Hover bag gear with its comparison, a long item with and without Right Alt (ItemTree's block), and mobs, pressing and releasing Ctrl, Alt and Shift: no gaps, no tiny text, nothing below the tooltip's edge, and each key shows and hides its blocks. *auto validated in part (tools/smoke-park.lua, tools/smoke-reuse.lua; dev builds log lines out of place in TipTrimDB.gapLog)*
+- [ ] 2.36.3 [backlog] `/trim stress`, hover the button for 5 seconds, then again after `/trim off`: about the same frame rate.
