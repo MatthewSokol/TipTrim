@@ -6,7 +6,7 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ### Added
 
-- Tooltip position (settings window, `/trim cursor`): the tooltip for what you point at in the world can show at the cursor, or left or right of it, following it, instead of in the corner, as MobInfo2's own window does. Off by default. Where ElvUI's tooltip module, Leatrix Plus's tooltip anchor or TipTac places tooltips, TipTrim leaves them to it.
+- **Tooltip position** (settings window, `/trim cursor`): the tooltip for what you point at in the world can show at the cursor, or left or right of it, following it, instead of in the corner, as MobInfo2's own window does. Off by default. Where ElvUI's tooltip module, Leatrix Plus's tooltip anchor or TipTac places tooltips, TipTrim leaves them to it.
 
 ### Changed
 
