@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **13 changes, 70 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **14 changes, 72 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -122,3 +122,8 @@ Tiers: **[beta]** the minimum bar for a CurseForge Beta (clean install, upgrade,
 - [ ] 2.36.1 [release] Hover a bag item with its comparison up for 10 seconds, then `/trim off` and hover it again, then `/trim on`: the frame rate is about the same both times. *auto validated in part (dev builds: TipTrimDB.perfLog has TipTrim's own milliseconds)*
 - [ ] 2.36.2 [release] Hover bag gear with its comparison, a long item with and without Right Alt (ItemTree's block), and mobs, pressing and releasing Ctrl, Alt and Shift: no gaps, no tiny text, nothing below the tooltip's edge, and each key shows and hides its blocks. *auto validated in part (tools/smoke-park.lua, tools/smoke-reuse.lua; dev builds log lines out of place in TipTrimDB.gapLog)*
 - [ ] 2.36.3 [backlog] `/trim stress`, hover the button for 5 seconds, then again after `/trim off`: about the same frame rate.
+
+### 2.38 Small text (#38)
+
+- [ ] 2.38.1 [release] Hover bag gear with its comparison and long items (with ItemTree's and Forever Leveling BiS's blocks, with and without Right Alt), and mobs, for a few minutes: every line is full size, including the lines at the bottom (Blackthornes Butler's "Sells for", Pawn's upgrade lines). *auto validated in part (tools/smoke-park.lua; dev builds log tiny text in TipTrimDB.tinyLog)*
+- [ ] 2.38.2 [release] Hold Shift over bag gear with the comparison up: the comparison's stat-change lines sit right under the last shown line, with no gap. *auto validated in part (tools/smoke-park.lua; dev builds log lines out of place in TipTrimDB.gapLog)*
