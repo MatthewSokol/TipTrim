@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: TipTrim: Cleaner Tooltips
 ## Notes: Cleans up item tooltips crowded by other addons: they look like the game's own, and each kind of extra line waits for a Ctrl, Alt or Shift key.
-## Author: MatthewSokol
+## Author: ViperXpyro
 ## Version: @project-version@
 ## SavedVariables: TipTrimDB
 ## IconTexture: Interface\AddOns\TipTrim\Media\Icon
