@@ -56,21 +56,34 @@ local function MigrateChatLevel(db, fresh)
     db.chatLogMigrated = true
 end
 function ns.ChatLevel()
-    local v = TipTrimDB and TipTrimDB.chatLog
+    local db = ns.DB()
+    local v = db and db.chatLog
     if LOG_LEVEL[v] then return v end
     return "off"
 end
 -- level: "off" | "basic" | "verbose", or nil for the build's default. Returns false for an unknown level.
 function ns.SetChatLevel(level)
     if level ~= nil and not LOG_LEVEL[level] then return false end
-    TipTrimDB.chatLog = level
+    ns.DB().chatLog = level
     return true
 end
 function ns.Log(level, msg)
     if LOG_LEVEL[ns.ChatLevel()] >= LOG_LEVEL[level] then ns.Print(msg) end
 end
 
-function ns.DB() return TipTrimDB end
+-- The settings every file reads and writes. During the demo tour (Demo.lua) they're an in-memory copy, so
+-- nothing the tour or the player changes then is saved; ending the tour puts the real ones back.
+function ns.DB() return ns.demoDB or TipTrimDB end
+
+-- The one guard for anything that acts outside TipTrim's own tooltips and window (changing another addon's
+-- settings): refused while the demo tour runs. TipTrim never spends gold or acts on the world.
+function ns.CanAct(what)
+    if ns.demo then
+        ns.Print("Not in demo mode: " .. what .. ". End the tour first (/trim demo off).")
+        return false
+    end
+    return true
+end
 
 -- Is the key for a slot held right now? A linked key counts either side. Where the client can't tell the
 -- sides apart, either side counts too.
@@ -144,6 +157,7 @@ loader:SetScript("OnEvent", function(self, _, name)
     if name ~= ADDON_NAME then return end
     self:UnregisterEvent("ADDON_LOADED")
     local fresh = TipTrimDB == nil
+    ns.freshInstall = fresh -- the welcome popup (WhatsNew.lua)
     TipTrimDB = TipTrimDB or {}
     MigrateChatLevel(TipTrimDB, fresh)
     Migrate(TipTrimDB)

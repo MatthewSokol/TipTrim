@@ -951,17 +951,22 @@ StaticPopupDialogs.TIPTRIM_ADVICE = {
     button1 = "Switch it",
     button2 = "Not now",
     button3 = "Don't ask again",
-    OnAccept = function(_, a)
-        local ok, extra = pcall(a.fix)
-        ns.Print(ok and (a.done .. (extra and (" " .. extra) or "")) or "couldn't change that setting; " .. a.short)
-        ns.Changed()
-    end,
+    OnAccept = function(_, a) ns.ApplyAdvice(a) end,
     OnAlt = function(_, a)
         ns.DB().ignoredAdvice[a.id] = true
         ns.Print("won't ask about that again. /trim advice shows it any time.")
     end,
     timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
 }
+
+-- Switch the other addon's setting: the only thing TipTrim changes outside itself, so the demo's guard sits here.
+function ns.ApplyAdvice(a)
+    if not ns.CanAct("changing " .. a.addon .. "'s settings") then return false end
+    local ok, extra = pcall(a.fix)
+    ns.Print(ok and (a.done .. (extra and (" " .. extra) or "")) or "couldn't change that setting; " .. a.short)
+    ns.Changed()
+    return ok
+end
 
 -- all: also advice you said not to ask about again (/trim advice).
 function ns.ShowAdvice(all)
@@ -975,7 +980,13 @@ end
 local adviceFrame = CreateFrame("Frame")
 adviceFrame:RegisterEvent("PLAYER_LOGIN")
 adviceFrame:SetScript("OnEvent", function()
-    C_Timer.After(8, function() ns.ShowAdvice(false) end) -- after the login rush of other addons' messages
+    -- After the login rush of other addons' messages; not during the demo tour, nor over the welcome popup.
+    local function Offer()
+        if ns.demo then return end
+        if ns.PopupShown and ns.PopupShown() then ns.afterPopup = Offer; return end
+        ns.ShowAdvice(false)
+    end
+    C_Timer.After(8, Offer)
 end)
 
 -- Two more ways to open the settings window, beside /trim: TipTrim's page under Esc > Options > AddOns (a button
