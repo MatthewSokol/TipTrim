@@ -3,7 +3,8 @@
 
 -- Only events that exist on Forever: registering an unknown event throws in game and stops the file loading,
 -- so the stub does the same.
-KNOWN_EVENTS = { ADDON_LOADED = true, PLAYER_LOGIN = true, MODIFIER_STATE_CHANGED = true, PLAYER_LOGOUT = true }
+KNOWN_EVENTS = { ADDON_LOADED = true, PLAYER_LOGIN = true, MODIFIER_STATE_CHANGED = true, PLAYER_LOGOUT = true,
+  PLAYER_ENTERING_WORLD = true, PLAYER_REGEN_ENABLED = true }
 
 -- Everything printed is kept in CHAT (one entry per print) as well as shown.
 CHAT = {}
@@ -165,6 +166,7 @@ function LOGIN()
   local ns = LOAD_ADDON()
   FIRE("ADDON_LOADED", ADDON_NAME)
   FIRE("PLAYER_LOGIN")
+  FIRE("PLAYER_ENTERING_WORLD")
   RUN_TIMERS()
   return ns
 end
