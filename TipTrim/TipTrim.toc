@@ -15,6 +15,7 @@ Tidy.lua
 Options.lua
 Slash.lua
 Demo.lua
+WhatsNew.lua
 #@do-not-package@
 DemoShots.lua
 #@end-do-not-package@
