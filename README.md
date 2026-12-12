@@ -70,6 +70,8 @@ Character names in the screenshots are blacked out.
 
 ## How to use it
 
+New here? Type `/trim demo` for a two-minute tour of every feature.
+
 Install it and hover any item or mob: the tooltip shows the game's own lines, how many you own and your quest
 progress. Hold a key to
 show more. Every key starts linked, so either side shows the blocks of both:
@@ -102,6 +104,8 @@ show more. Every key starts linked, so either side shows the blocks of both:
 - `/trim cursor right` (or `left`, `cursor`): the tooltip for what you point at in the world (a mob, a player, an
   object) shows beside the cursor and follows it, as MobInfo2's own window does; `/trim cursor corner` puts it back
   where the game puts it. Also in the settings window (Tooltip position).
+- `/trim demo`: a tour of every feature in the real tooltip and settings window, with made-up lines (`/trim demo next`, `back`, `off`). Nothing you change during it is saved, and its frames say DEMO.
+- `/trim whatsnew`: the window with what's new in this version (it also shows once after an update).
 
 TipTrim works with lines from any addon. It sorts each line by its words and the coins in it, so it doesn't
 need to know the addon that added it.

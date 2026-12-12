@@ -15,3 +15,21 @@ current tooltip was classified); chat logging `/trim log off|basic|verbose`.
   tooltip methods (that would taint). Lines Blizzard put there (the tooltip data's own lines) are never hidden.
 - Screenshots for public pages must not show character, player, guild or realm names.
 Pipeline: .devroutine/pipeline.json, run with the dev-routine skill.
+
+## Demo
+
+`/trim demo` (Demo.lua) feeds made-up lines from made-up addons (`Demo*` owners) onto a real item (Linen Cloth) in
+its own tooltip, `TipTrimDemoTooltip`, which TipTrim tracks like the game's. While it runs `ns.DB()` is an in-memory
+copy of the starting layout; `ns.CanAct` refuses switching another addon's settings (the advice), the only thing
+TipTrim changes outside itself. `/trim demo shots` (DemoShots.lua, dev builds only) hides the DEMO markers.
+
+| Step | Shows | Screenshot |
+|---|---|---|
+| item | the trimmed tooltip, no key held, with the grey key hint | after.png |
+| keys | hold Ctrl, Alt or Shift over it | shift.png |
+| layout | the settings window: blocks on keys, Always and Never shown, link boxes | settings.png |
+| custom | the same window: words and blocks of your own | - |
+| dupes | the Duplicates tab, two Demo addons on Auction prices | - |
+| repeats | Shift: one vendor price, blank lines merged | - |
+| mobs | explained only (mob and comparison tooltips need the real ones) | - |
+| start | how to start, and how to replay the tour | - |

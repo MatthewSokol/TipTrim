@@ -127,3 +127,10 @@ Tiers: **[beta]** the minimum bar for a CurseForge Beta (clean install, upgrade,
 
 - [ ] 2.38.1 [release] Hover bag gear with its comparison and long items (with ItemTree's and Forever Leveling BiS's blocks, with and without Right Alt), and mobs, for a few minutes: every line is full size, including the lines at the bottom (Blackthornes Butler's "Sells for", Pawn's upgrade lines). *auto validated in part (tools/smoke-park.lua; dev builds log tiny text in TipTrimDB.tinyLog)*
 - [ ] 2.38.2 [release] Hold Shift over bag gear with the comparison up: the comparison's stat-change lines sit right under the last shown line, with no gap. *auto validated in part (tools/smoke-park.lua; dev builds log lines out of place in TipTrimDB.gapLog)*
+
+### 2.40 Demo tour, welcome and What's new (#40, #41)
+
+- [ ] 2.40.1 [beta] `/trim demo`: run the whole tour with Next (8 steps). Each step's text shows in the panel beside the tooltip or window and in chat; the demo tooltip, the panel and the settings window say DEMO. During it, drag a block and hold Ctrl, Alt and Shift over the demo tooltip; on the Duplicates step untick one Demo addon. End tour: your own layout and settings are back, unchanged after a `/reload`. *auto validated in part (tools/smoke-demo.lua: nothing saved changes, the guard)*
+- [ ] 2.40.2 [beta] Upgrade: log in with this build over your old install: the What's new window shows this version's highlights, Take the tour starts the tour, and it doesn't show again after a `/reload`. *auto validated in part (tools/smoke-whatsnew.lua)*
+- [ ] 2.40.3 [backlog] `/trim demo back`, `/trim demo dupes`, `/trim demo list` and `/trim demo off` work from chat; dragging the panel keeps it where you put it for the rest of the tour.
+- [ ] 2.40.4 [backlog] Clean install: with no saved TipTrim settings the Welcome window shows once, with Take the tour and Close; `/trim whatsnew` shows the window again.

@@ -7,6 +7,8 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 ### Added
 
 - **Tooltip position** (settings window, `/trim cursor`): the tooltip for what you point at in the world can show at the cursor, or left or right of it, following it, instead of in the corner, as MobInfo2's own window does. Off by default. Where ElvUI's tooltip module, Leatrix Plus's tooltip anchor or TipTac places tooltips, TipTrim leaves them to it.
+- **A demo tour:** `/trim demo` walks you through every feature in about two minutes, in the real tooltip and settings window, with made-up lines from made-up addons. Nothing you change during the tour is saved, and every TipTrim frame in it says DEMO.
+- **Welcome and What's new:** a small window after a fresh install, and after an update with what's new since the version you last saw, each with a Take the tour button. `/trim whatsnew` shows it again.
 
 ### Changed
 
