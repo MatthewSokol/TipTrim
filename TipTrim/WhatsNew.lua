@@ -8,7 +8,8 @@ local _, ns = ...
 ns.WhatsNew = {
     { v = "0.3.0",
         "A demo tour: /trim demo shows every feature in about two minutes.",
-        "This window: what's new after each update, with a Take the tour button.",
+        "Tooltip position: mobs and players can show their tooltip at the cursor (settings).",
+        "Fixed: small text on tooltip lines, and Questie quest lines waiting for Alt.",
     },
 }
 -- Installs from before this window existed saved no version: they've seen everything up to this one.
