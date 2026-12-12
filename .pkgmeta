@@ -13,6 +13,7 @@ ignore:
   - CLAUDE.md
   - BACKLOG.md
   - TESTING.md
+  - TipTrim/DemoShots.lua
 
 manual-changelog:
   filename: CHANGELOG.md

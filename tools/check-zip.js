@@ -1,5 +1,6 @@
 // Checks a release zip before upload: one top-level TipTrim/ folder, LICENSE, every file the .toc lists,
-// the .toc version filled in (no @project-version@), and no dev files.
+// the .toc version filled in (no @project-version@), and no dev files: DemoShots.lua (the demo's screenshot mode,
+// which hides its DEMO markers) included, so players never get a demo without them.
 // Usage: node tools/check-zip.js [dist/TipTrim-<version>.zip]   (default: the newest zip in dist/)
 const fs = require("fs");
 const path = require("path");
@@ -43,7 +44,7 @@ else {
   }
 }
 
-const dev = /(^|\/)(tools|docs|dist|\.devroutine|\.git[^/]*|CLAUDE\.md|BACKLOG\.md|TESTING\.md|install\.ps1|package\.ps1)(\/|$)/;
+const dev = /(^|\/)(tools|docs|dist|\.devroutine|\.git[^/]*|CLAUDE\.md|DemoShots\.lua|BACKLOG\.md|TESTING\.md|install\.ps1|package\.ps1)(\/|$)/;
 for (const e of files) if (dev.test(e.slice(ADDON.length + 1))) problems.push(`dev file in the zip: ${e}`);
 
 console.log(`${path.basename(zip)}: ${files.length} files`);

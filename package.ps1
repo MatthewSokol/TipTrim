@@ -46,7 +46,10 @@ $zipPath = Join-Path $dist "TipTrim-$Version.zip"
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 
 $stamp = [DateTimeOffset]::new([DateTime]::UtcNow.Date, [TimeSpan]::Zero)
-$files = @(Get-ChildItem $src -Recurse -File)
+# Dev-only files stay out, as the BigWigs packager leaves them out (.pkgmeta ignore, do-not-package blocks):
+# DemoShots.lua is the demo's screenshot mode, which hides its DEMO markers.
+$devOnly = @("DemoShots.lua")
+$files = @(Get-ChildItem $src -Recurse -File | Where-Object { $devOnly -notcontains $_.Name })
 $zip = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)
 try {
     foreach ($f in $files) {
@@ -54,8 +57,10 @@ try {
         $entry = $zip.CreateEntry($name, [System.IO.Compression.CompressionLevel]::Optimal)
         $entry.LastWriteTime = $stamp
         if ($f.Extension -eq ".toc") {
-            # fill the version token, keeping the file's bytes otherwise
-            $bytes = [Text.Encoding]::UTF8.GetBytes([IO.File]::ReadAllText($f.FullName).Replace("@project-version@", $tocVersion))
+            # fill the version token and drop do-not-package blocks, keeping the file's bytes otherwise
+            $toc = [IO.File]::ReadAllText($f.FullName).Replace("@project-version@", $tocVersion)
+            $toc = [string]($toc -replace "(?s)#@do-not-package@.*?#@end-do-not-package@\r?\n?", "")
+            $bytes = [Text.Encoding]::UTF8.GetBytes($toc)
         } else {
             $bytes = [IO.File]::ReadAllBytes($f.FullName)
         }

@@ -14,3 +14,7 @@ Rules.lua
 Tidy.lua
 Options.lua
 Slash.lua
+Demo.lua
+#@do-not-package@
+DemoShots.lua
+#@end-do-not-package@

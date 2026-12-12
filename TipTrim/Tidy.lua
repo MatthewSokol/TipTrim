@@ -1373,3 +1373,15 @@ do
         end
     end)
 end
+
+-- The demo tour's own tooltip (Demo.lua): tidied like the game's, and refreshed with them when a key changes.
+-- Its made-up lines name a made-up addon as their owner, as a real addon's lines would (the Duplicates tab).
+function ns.TrackTooltip(tip)
+    if state[tip] then return end
+    TIPS[#TIPS + 1] = tip:GetName()
+    Track(tip)
+end
+function ns.SetLineOwner(tip, i, folder)
+    local s = state[tip]
+    if s then s.owner[i] = folder end
+end
