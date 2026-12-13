@@ -26,6 +26,16 @@ local LINES = {
 }
 ns.DEMO_LINES = LINES
 
+-- The mobs step: a mob that exists in the game, with made-up quest progress and MobInfo2-style rows.
+local MOB_GAME = { { "Defias Pillager", 1, 0.1, 0.1 }, { "Level 14 Humanoid", 1, 1, 1 } }
+local MOB_LINES = {
+    { "DemoQuests", "[14D] The Defias Brotherhood" },
+    { "DemoQuests", "    Defias Pillager slain: 3/10" },
+    { "DemoMobInfo", "Kills: 3" },
+    { "DemoMobInfo", "XP: 255" },
+}
+ns.DEMO_MOB_LINES = MOB_LINES
+
 -- One step per feature, in the README's order. at: the frame the step shows ("tip", "options", both, or none).
 local STEPS = {
     { name = "item", at = "tip", lines = {
@@ -52,8 +62,8 @@ local STEPS = {
         "Hold Shift: two addons' vendor prices show once, and the blank lines between addons are merged.",
         "Hidden lines leave no gaps, whatever key you hold.",
     } },
-    { name = "mobs", lines = {
-        "Mob tooltips too: point at a mob and its kill counts, XP and drops (MobInfo2) wait for Alt; your quest progress stays.",
+    { name = "mobs", at = "tip", mob = true, lines = {
+        "Mob tooltips too: your quest progress stays, while kill counts and XP (MobInfo2) wait for Alt.",
         "Comparison tooltips of the gear you wear are trimmed the same way; the game's stat changes always stay.",
     } },
     { name = "start", lines = {
@@ -63,7 +73,21 @@ local STEPS = {
 }
 ns.DEMO_STEPS = STEPS
 
+-- Outside the tour, for the listing's screenshots: /trim demo <name> shows one. Next goes to the tour's first step.
+local SCENES = {
+    { name = "before", at = "tip", untrimmed = true, lines = {
+        "The same tooltip with nothing trimmed: every addon's lines at once.",
+        "/trim demo item shows it trimmed.",
+    } },
+    { name = "supported", at = "options", tab = 2, lines = {
+        "The Supported addons tab: addons TipTrim sorts by name, installed ones first, with the blocks their lines go to.",
+        "Lines from any other addon are sorted by their words.",
+    } },
+}
+ns.DEMO_SCENES = SCENES
+
 local current, panel, tip, openedOptions = 0, nil, nil, false
+local untrimmedFrom -- the tour's enabled setting while the before scene shows (nil: not showing)
 local markers = {}
 
 -- A red DEMO label, shown while the tour runs (hidden in the dev-only screenshot mode, DemoShots.lua).
@@ -105,15 +129,17 @@ local function Tooltip()
 end
 
 -- The item, then the made-up lines, each owned by its made-up addon, then Show: TipTrim tidies it as any tooltip.
-local function Fill()
+local function Fill(mob)
+    local game, lines = GAME, LINES
+    if mob then game, lines = MOB_GAME, MOB_LINES end
     local t = Tooltip()
     t:SetOwner(UIParent, "ANCHOR_NONE")
     t:ClearAllPoints()
     t:SetPoint("LEFT", UIParent, "LEFT", 60, 80)
     t:ClearLines()
-    for _, g in ipairs(GAME) do t:AddLine(g[1], g[2], g[3], g[4]) end
-    ns.DemoItem(t, #GAME)
-    for _, l in ipairs(LINES) do
+    for _, g in ipairs(game) do t:AddLine(g[1], g[2], g[3], g[4]) end
+    ns.DemoItem(t, #game)
+    for _, l in ipairs(lines) do
         if l[3] then t:AddDoubleLine(l[2], l[3], 0.6, 0.8, 1, 1, 1, 1) else t:AddLine(l[2], 0.6, 0.8, 1) end
         ns.SetLineOwner(t, t:NumLines(), l[1])
     end
@@ -179,13 +205,16 @@ end
 
 -- Show step i: its frames, the panel beside them, and its lines in the panel and in chat (always printed:
 -- you asked for the tour).
-function ns.DemoGo(i)
-    if not ns.demo then return end
-    if i < 1 or i > #STEPS then return end
-    current = i
-    local step = STEPS[i]
+-- Show a step or scene. label: its count in the panel ("3/8", or the scene's name).
+local function Show(step, label, back, nxt)
+    -- the before scene trims nothing; leaving it puts back what the tour had (/trim off in the tour stays off)
+    if step.untrimmed and untrimmedFrom == nil then
+        untrimmedFrom, ns.demoDB.enabled = ns.demoDB.enabled, false
+    elseif not step.untrimmed and untrimmedFrom ~= nil then
+        ns.demoDB.enabled, untrimmedFrom = untrimmedFrom, nil
+    end
     local wantTip = step.at == "tip" or step.tip
-    if wantTip then Fill() elseif tip then tip:Hide() end
+    if wantTip then Fill(step.mob) elseif tip then tip:Hide() end
     local options = rawget(_G, OPTIONS)
     if step.at == "options" then
         if not (options and options:IsShown()) then ns.OpenOptions(); openedOptions = true end
@@ -196,24 +225,32 @@ function ns.DemoGo(i)
     end
     local p = Panel()
     Place(p, step.at == "tip" and Tooltip() or step.at == "options" and options or nil)
-    p.count:SetText(("%d/%d"):format(i, #STEPS))
+    p.count:SetText(label)
     p.text:SetText(table.concat(step.lines, "\n\n"))
     p:SetHeight(math.max(120, (p.text:GetStringHeight() or 0) + 76))
-    p.back:SetEnabled(i > 1)
-    p.next:SetEnabled(i < #STEPS)
+    p.back:SetEnabled(back)
+    p.next:SetEnabled(nxt)
     p:Show()
     ns.DemoMarkers()
     for k, line in ipairs(step.lines) do
-        Print((k == 1 and ("tour %d/%d: "):format(i, #STEPS) or "") .. line)
+        Print((k == 1 and ("tour %s: "):format(label) or "") .. line)
     end
 end
 
+function ns.DemoGo(i)
+    if not ns.demo then return end
+    if i < 1 or i > #STEPS then return end
+    current = i
+    Show(STEPS[i], ("%d/%d"):format(i, #STEPS), i > 1, i < #STEPS)
+end
+
 function ns.DemoStart(name)
-    local first = 1
+    local first, scene = 1, nil
     if name then
         first = nil
         for i, s in ipairs(STEPS) do if s.name == name then first = i end end
-        if not first then
+        for _, s in ipairs(SCENES) do if s.name == name then scene = s end end
+        if not (first or scene) then
             Print(("no tour step '%s'. /trim demo list names them."):format(name))
             return
         end
@@ -221,10 +258,16 @@ function ns.DemoStart(name)
     if not ns.demo then
         ns.demo, ns.demoDB = true, DemoSettings()
         openedOptions = false
+        untrimmedFrom = nil
         if panel then panel.moved = nil end
         ns.Changed() -- the tooltips and an open settings window show the tour's settings
     end
-    ns.DemoGo(first)
+    if scene then
+        current = 0
+        Show(scene, scene.name, false, true)
+    else
+        ns.DemoGo(first)
+    end
 end
 
 function ns.DemoStop()
@@ -251,6 +294,9 @@ function ns.DemoCommand(arg)
         local names = {}
         for _, s in ipairs(STEPS) do names[#names + 1] = s.name end
         Print("tour steps: " .. table.concat(names, ", ") .. " (/trim demo <step> jumps to one).")
+        names = {}
+        for _, s in ipairs(SCENES) do names[#names + 1] = s.name end
+        Print("also, for screenshots: " .. table.concat(names, ", ") .. ".")
     elseif arg == "shots" and ns.DemoShots then ns.DemoShots()
     else ns.DemoStart(arg) end
 end

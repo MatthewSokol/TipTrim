@@ -29,7 +29,13 @@ TipTrim changes outside itself. `/trim demo shots` (DemoShots.lua, dev builds on
 | keys | hold Ctrl, Alt or Shift over it | shift.png |
 | layout | the settings window: blocks on keys, Always and Never shown, link boxes | settings.png |
 | custom | the same window: words and blocks of your own | - |
-| dupes | the Duplicates tab, two Demo addons on Auction prices | - |
+| dupes | the Duplicates tab, two Demo addons on Auction prices | duplicates.png |
 | repeats | Shift: one vendor price, blank lines merged | - |
-| mobs | explained only (mob and comparison tooltips need the real ones) | - |
+| mobs | a made-up mob tooltip (Defias Pillager): quest progress shown, kill counts on Alt | mob.png |
 | start | how to start, and how to replay the tour | - |
+| before (scene) | the item tooltip with nothing trimmed (not in the tour: `/trim demo before`) | before.png |
+| supported (scene) | the Supported addons tab (`/trim demo supported`) | supported.png |
+| any step | the panel beside its frame | tour.png |
+
+Every listing screenshot is staged this way, with `/trim demo shots` on (any character). A new shot gets a step or
+scene first.
