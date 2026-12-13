@@ -260,7 +260,7 @@ end
 local function Reset(tip, keepOwners)
     local s = state[tip]
     if not s then return end
-    if keepOwners ~= true then wipe(s.owner) end
+    if keepOwners ~= true then wipe(s.owner); wipe(s.pinned) end
     Unlink(s)
     Unfade(s)
     for i in pairs(s.hidden) do Unflatten(tip, i) end -- the lines get reused for the next tooltip
@@ -377,7 +377,7 @@ local function Snapshot(tip, s, b, n)
         if not fine then ok = false end
         if i > prot then -- who added it: by its text where known (ownerOf), else by the line it was added on
             local t, o = lt[i], s.owner[i]
-            if fine and t and t ~= "" then o = ownerOf[t] or o end
+            if fine and t and t ~= "" and not s.pinned[i] then o = ownerOf[t] or o end
             gr[i], own[i] = nil, o
         end
     end
@@ -1260,7 +1260,7 @@ local function StartPerfLog()
 end
 
 local function Track(tip)
-    state[tip] = { hidden = {}, right = {}, faded = {}, moved = {}, owner = {}, gen = 0, passId = 0,
+    state[tip] = { hidden = {}, right = {}, faded = {}, moved = {}, owner = {}, pinned = {}, gen = 0, passId = 0,
         memos = {}, memoCount = 0, spare = Buffer(), tuples = {},
         raw = { lt = {}, ls = {}, rt = {}, rs = {}, pass = {} } }
     hooksecurefunc(tip, "Show", ns.Tidy)
@@ -1406,7 +1406,9 @@ function ns.DemoItem(tip, n)
     s.item, s.protected, s.gameRight = true, n, {}
     for i = 1, n do s.gameRight[i] = "" end
 end
+-- Set by line number, it wins over the owner found by the line's text (a made-up line can share its text with a
+-- real addon's, such as "Sells for").
 function ns.SetLineOwner(tip, i, folder)
     local s = state[tip]
-    if s then s.owner[i] = folder end
+    if s then s.owner[i], s.pinned[i] = folder, true end
 end

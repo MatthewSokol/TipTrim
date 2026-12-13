@@ -61,3 +61,26 @@ EXPECT("but not the ID", Hidden(9))
 ALT = false
 FIRE("MODIFIER_STATE_CHANGED")
 EXPECT("releasing Alt hides the block again, the owned counts stay", Hidden(4) and not Hidden(6) and not Hidden(8))
+
+-- A line whose owner is set by number (the demo's made-up addons) keeps it, even when a real addon once added the
+-- same text: "Sells for" here was first added by Blackthornes Butler.
+GameTooltip:ClearLines()
+local cleared = rawget(GameTooltip, "__h_OnTooltipCleared")
+for _, hook in ipairs(cleared or {}) do hook(GameTooltip) end
+n = 0
+Line("Linen Cloth")
+Line("Crafting Reagent")
+Line("Sells for", "Blackthornes_Butler")
+OnItem(GameTooltip, { lines = { { leftText = "Linen Cloth" }, { leftText = "Crafting Reagent" } } })
+GameTooltip:Show()
+for _, hook in ipairs(cleared or {}) do hook(GameTooltip) end
+n = 0
+Line("Linen Cloth")
+Line("Crafting Reagent")
+Line("Sells for")
+ns.SetLineOwner(GameTooltip, 3, "DemoAuctions")
+OnItem(GameTooltip, { lines = { { leftText = "Linen Cloth" }, { leftText = "Crafting Reagent" } } })
+GameTooltip:Show()
+local dump2 = table.concat(SAY("dump"), "\n")
+EXPECT("an owner set by line number wins over one found by the text", dump2:find("DemoAuctions", 1, true) ~= nil
+  and dump2:find("Blackthornes_Butler", 1, true) == nil, dump2)
