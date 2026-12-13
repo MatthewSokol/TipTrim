@@ -66,6 +66,14 @@ Most tooltip addons add lines or restyle the tooltip. TipTrim takes lines away:
 
 *The Supported addons tab.*
 
+![The Duplicates tab: which addons add lines to each block](docs/screenshots/duplicates.png)
+
+*The Duplicates tab: which addons add lines to each block (here the tour's made-up addons); untick one to hide its lines there.*
+
+![The tour beside its tooltip](docs/screenshots/tour.png)
+
+*`/trim demo` walks through every feature in the real tooltip and settings window.*
+
 Character names in the screenshots are blacked out.
 
 ## How to use it
