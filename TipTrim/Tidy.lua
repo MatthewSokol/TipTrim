@@ -494,9 +494,11 @@ local function Gate(list, db)
 end
 
 -- Which addons add lines to which block, for the Duplicates tab: one sample line each, kept in the settings.
+-- During the demo tour only its made-up addons are learned: a real addon's sample can name your characters.
 local function Learn(list, db)
     for _, e in ipairs(list) do
-        if e.owner and e.group and e.group ~= "game" and not e.game and not e.blank and not e.locked then
+        if e.owner and e.group and e.group ~= "game" and not e.game and not e.blank and not e.locked
+            and not (ns.demo and not e.owner:find("^Demo")) then
             local seen = db.seen[e.group]
             if not seen then seen = {}; db.seen[e.group] = seen end
             if not seen[e.owner] then seen[e.owner] = { sample = e.text:sub(1, 80) } end
