@@ -18,7 +18,7 @@ Pipeline: .devroutine/pipeline.json, run with the dev-routine skill.
 
 ## Demo
 
-`/trim demo` (Demo.lua) feeds made-up lines from made-up addons (`Demo*` owners) onto a real item (Linen Cloth) in
+`/trim demo` (Demo.lua) feeds made-up lines from made-up addons (`Demo*` owners) onto a made-up item (Linen Cloth, not the real one, so no installed addon adds lines) in
 its own tooltip, `TipTrimDemoTooltip`, which TipTrim tracks like the game's. While it runs `ns.DB()` is an in-memory
 copy of the starting layout; `ns.CanAct` refuses switching another addon's settings (the advice), the only thing
 TipTrim changes outside itself. `/trim demo shots` (DemoShots.lua, dev builds only) hides the DEMO markers.

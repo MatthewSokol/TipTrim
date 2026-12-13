@@ -1383,6 +1383,15 @@ function ns.TrackTooltip(tip)
     TIPS[#TIPS + 1] = tip:GetName()
     Track(tip)
 end
+-- The demo fills its tooltip with no real item, so no installed addon adds its lines (they can name your
+-- characters). It marks the fill as an item itself: its first n lines are the game's, with nothing on their right.
+function ns.DemoItem(tip, n)
+    local s = state[tip]
+    if not s then return end
+    Reset(tip)
+    s.item, s.protected, s.gameRight = true, n, {}
+    for i = 1, n do s.gameRight[i] = "" end
+end
 function ns.SetLineOwner(tip, i, folder)
     local s = state[tip]
     if s then s.owner[i] = folder end

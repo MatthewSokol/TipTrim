@@ -1,11 +1,13 @@
--- The demo tour: /trim demo walks through each feature in the real tooltip and settings window, with made-up
--- lines from made-up addons on a real item. While it runs, the settings are an in-memory copy of the starting
+-- The demo tour: /trim demo walks through each feature in the real tooltip and settings window, with
+-- made-up lines from made-up addons on a made-up item. While it runs, the settings are an in-memory copy of the starting
 -- layout (ns.DB in Core.lua): nothing the tour or the player changes is saved, and the one thing TipTrim does
 -- outside itself (switching another addon's setting) is refused (ns.CanAct). /reload or logging out ends it.
 local _, ns = ...
 local Print = ns.Print
 
-local ITEM = 2589 -- Linen Cloth: a real item everyone knows; its lines below are made up
+-- The item everyone knows, its name line made up too: a real item would bring every installed addon's lines
+-- (prices, alts, mail notes with your characters' names).
+local GAME = { { "Linen Cloth", 1, 1, 1 } }
 local OPTIONS = "TipTrimOptionsFrame"
 
 -- The made-up addons' lines: { owner folder, left, right }. Each lands in the block its words say (Rules.lua).
@@ -27,7 +29,7 @@ ns.DEMO_LINES = LINES
 -- One step per feature, in the README's order. at: the frame the step shows ("tip", "options", both, or none).
 local STEPS = {
     { name = "item", at = "tip", lines = {
-        "A real item tooltip, filled by made-up addons. With no key held you see the game's own lines and how many you own.",
+        "An item tooltip, filled by made-up addons. With no key held you see the game's own lines and how many you own.",
         "The grey keys beside the item's name are the ones that show more.",
     } },
     { name = "keys", at = "tip", lines = {
@@ -108,21 +110,14 @@ local function Fill()
     t:SetOwner(UIParent, "ANCHOR_NONE")
     t:ClearAllPoints()
     t:SetPoint("LEFT", UIParent, "LEFT", 60, 80)
-    t:SetItemByID(ITEM)
+    t:ClearLines()
+    for _, g in ipairs(GAME) do t:AddLine(g[1], g[2], g[3], g[4]) end
+    ns.DemoItem(t, #GAME)
     for _, l in ipairs(LINES) do
         if l[3] then t:AddDoubleLine(l[2], l[3], 0.6, 0.8, 1, 1, 1, 1) else t:AddLine(l[2], 0.6, 0.8, 1) end
         ns.SetLineOwner(t, t:NumLines(), l[1])
     end
     t:Show()
-end
-local function ShowTooltip()
-    local ItemMixin = rawget(_G, "Item")
-    if ItemMixin and ItemMixin.CreateFromItemID then -- the item may not be in the cache yet
-        local item = ItemMixin:CreateFromItemID(ITEM)
-        item:ContinueOnItemLoad(function() if ns.demo then Fill() end end)
-    else
-        Fill()
-    end
 end
 
 -- The tour panel, in the settings window's style: the step's lines, Back, Next, End tour and the step count.
@@ -190,7 +185,7 @@ function ns.DemoGo(i)
     current = i
     local step = STEPS[i]
     local wantTip = step.at == "tip" or step.tip
-    if wantTip then ShowTooltip() elseif tip then tip:Hide() end
+    if wantTip then Fill() elseif tip then tip:Hide() end
     local options = rawget(_G, OPTIONS)
     if step.at == "options" then
         if not (options and options:IsShown()) then ns.OpenOptions(); openedOptions = true end
