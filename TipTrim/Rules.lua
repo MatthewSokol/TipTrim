@@ -310,6 +310,22 @@ end
 -- Addons whose tooltip block lays itself out (a divider over its first blank line, a line it keeps last). The
 -- line naming one of these, and its block from the blank line above it, is one block: shown or hidden whole.
 ns.FOREIGN = { itemtree = "itemtree" }
+-- Where such a block ends: its own last line ("Ctrl + right click or ALT-I for the full tree"). The lines after it,
+-- added by other addons, aren't the block's.
+ns.FOREIGN_END = { itemtree = { "full tree" } }
+local NO_END = {}
+function ns.ForeignEnd(id, key)
+    if type(key) ~= "string" then return false end
+    for _, w in ipairs(ns.FOREIGN_END[id] or NO_END) do
+        if HasWord(key, w) then return true end
+    end
+    return false
+end
+-- A line inside such a block that another addon added (its owner, an addon folder, isn't the block's: "ItemTree",
+-- "ItemTree_Data" ...) keeps its own block. ItemTree moves lines added after it above its last line.
+function ns.OwnedElsewhere(id, owner)
+    return type(owner) == "string" and lower(owner):sub(1, #id) ~= id
+end
 local foreignMemo, foreignCount = {}, 0
 function ns.ForeignBlock(key)
     if type(key) ~= "string" then return nil end

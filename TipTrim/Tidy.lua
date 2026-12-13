@@ -8,6 +8,9 @@ local _, ns = ...
 local TIPS = { "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2",
     "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2" }
 local state = setmetatable({}, { __mode = "k" }) -- per tooltip: item, protected, hidden, right, faded, hint, gen
+-- Each line text's owner (the addon that added it), found once by its text (Added). By text, not by line number:
+-- an addon that moves lines (ItemTree keeps its last line last) moves their texts, not who added them.
+local ownerOf, ownerCount = {}, 0
 -- /trim dump reads the last pass through ns.LastDump (built when asked: see Remember).
 
 -- Secret values (combat-restricted text) can't be read or compared; such lines are left alone.
@@ -369,9 +372,14 @@ local function Snapshot(tip, s, b, n)
                 raw.lt[i], raw.ls[i], raw.rt[i], raw.rs[i], raw.pass[i] = a, sa, c, sc, s.passId
                 lt[i], rt[i] = sa and a or nil, sc and c or nil
             end
-            gr[i], own[i] = nil, s.owner[i]
         end
-        if ok and not AllReadable(lt[i], rt[i]) then ok = false end
+        local fine = AllReadable(lt[i], rt[i])
+        if not fine then ok = false end
+        if i > prot then -- who added it: by its text where known (ownerOf), else by the line it was added on
+            local t, o = lt[i], s.owner[i]
+            if fine and t and t ~= "" then o = ownerOf[t] or o end
+            gr[i], own[i] = nil, o
+        end
     end
     b.n, b.prot, b.ok = n, prot, ok
     return b
@@ -450,7 +458,8 @@ local function Classify(tip, s, b)
     end
     -- An addon's block that lays itself out (ItemTree draws a divider over the blank line its block starts with,
     -- and keeps its "Ctrl + right click" line last) is one block, shown or hidden whole: from the blank line above
-    -- its marker line to the end of the tooltip, except the game's own lines there.
+    -- its marker line to its own last line (or the tooltip's end), except the game's own lines there and the lines
+    -- another addon added (they keep their own block: ItemTree moves lines added after it above its last line).
     for k, e in ipairs(list) do
         local id = not (e.game or e.right or e.locked) and ns.ForeignBlock(e.text)
         if id then
@@ -459,9 +468,15 @@ local function Classify(tip, s, b)
                 if list[j].game or list[j].right then break end
                 if list[j].blank then first = j; break end
             end
-            for j = first, #list do
+            local last = #list
+            for j = k, #list do
+                if ns.ForeignEnd(id, list[j].text) then last = j; break end
+            end
+            for j = first, last do
                 local x = list[j]
-                if not (x.game or x.right) and x.group ~= "game" then x.group, x.region, x.unsorted = id, true, nil end
+                if not (x.game or x.right) and x.group ~= "game" and (x.blank or not ns.OwnedElsewhere(id, x.owner)) then
+                    x.group, x.region, x.unsorted = id, true, nil
+                end
             end
             break
         end
@@ -1083,7 +1098,6 @@ end
 
 -- The owner of a line's text, remembered: the game refills a tooltip and its comparison five times a second with
 -- the same lines, and reading the call stack for each of them cost frames. A line with new text is read once.
-local ownerOf, ownerCount = {}, 0
 local function Added(tip)
     local s, db = state[tip], ns.DB()
     if s and not s.busy and db and db.enabled then

@@ -16,6 +16,7 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ### Fixed
 
+- Lines other addons add after ItemTree's block no longer wait for Alt with it: ItemTree's block ends at its own last line, and a line another addon added inside it (ItemTree moves them up) keeps its own block, so owned counts and quest lines show and prices wait for Shift.
 - Small or tiny text on tooltip lines: TipTrim no longer changes the font of the lines it hides. Their 1-pixel font mixed with other addons that shrink tooltip lines too (ItemTree, Forever Leveling BiS), and a later line could come out small. Hidden lines still take no room.
 - Item tooltips refilled with the same item over and over (a loot roll, a bag item with its comparison) cost fewer frames: the same lines are sorted once, not on every refill, and only a tooltip's last hidden line is moved out of the way.
 - Questie's quest lines on mob and item tooltips show with no key held (Quest status), instead of waiting for Alt as Other lines: quest titles with a dungeon, elite or raid level tag ("[60D]", "[60+]"), or with none.
