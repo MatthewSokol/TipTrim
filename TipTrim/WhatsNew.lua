@@ -144,9 +144,12 @@ function ns.PopupShown() return frame ~= nil and frame:IsShown() end
 function ns.ShowWhatsNew(kind, list)
     frame = frame or Build()
     local version = ns.Version():match("%d+%.%d+%.%d+") or ns.Version()
-    -- a dev build is named after its last tag; its highlights are for the version it will be
-    local ahead = ns.WhatsNew[1] and ns.WhatsNew[1].v
-    if ns.IsDevBuild() and ahead and ns.CompareVersions(ahead, version) > 0 then version = ahead end
+    -- Titled with the newest entry shown when that is newer: a dev build is named after its last tag, but shows the
+    -- coming version's lines. A release keeps its own number (it never shows a newer entry). Welcome shows none, so a
+    -- dev build names it after the newest entry it has.
+    local ahead = list and list[1] and list[1].v
+    if not ahead and ns.IsDevBuild() then ahead = ns.WhatsNew[1] and ns.WhatsNew[1].v end
+    if ahead and ns.CompareVersions(ahead, version) > 0 then version = ahead end
     local text
     if kind == "welcome" then
         frame.title:SetText("Welcome to TipTrim " .. version)

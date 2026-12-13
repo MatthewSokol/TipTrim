@@ -62,6 +62,13 @@ local title = TipTrimWhatsNewFrame and TipTrimWhatsNewFrame.title:GetText()
 EXPECT("dev build: titled with the newest highlight", title == "What's new in TipTrim " .. newest, title)
 TipTrimWhatsNewFrame:Hide()
 
+-- A release keeps its own number, also a fix-only patch that shows the previous version's lines.
+STUB_VERSION = "v9.9.9"
+n.RealShowWhatsNew("whatsnew", { n.WhatsNew[1] })
+title = TipTrimWhatsNewFrame.title:GetText()
+EXPECT("release build: titled with its own version", title == "What's new in TipTrim 9.9.9", title)
+TipTrimWhatsNewFrame:Hide()
+
 -- The tour never writes the version seen.
 shown, n = Run({ version = 2, chatLogMigrated = true }, "v" .. newest)
 n.demo = true
