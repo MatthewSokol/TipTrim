@@ -4,7 +4,7 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **14 changes, 72 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **15 changes, 74 rows**.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -134,3 +134,8 @@ Tiers: **[beta]** the minimum bar for a CurseForge Beta (clean install, upgrade,
 - [ ] 2.40.2 [beta] Upgrade: log in with this build over your old install: the What's new window shows this version's highlights, Take the tour starts the tour, and it doesn't show again after a `/reload`. *auto validated in part (tools/smoke-whatsnew.lua)*
 - [ ] 2.40.3 [backlog] `/trim demo back`, `/trim demo dupes`, `/trim demo list`, `/trim demo before` (nothing trimmed), `/trim demo supported` (the Supported addons tab) and `/trim demo off` work from chat; the mobs step shows a mob tooltip with the quest progress and no kill counts until Alt; dragging the panel keeps it where you put it for the rest of the tour.
 - [ ] 2.40.4 [backlog] Clean install: with no saved TipTrim settings the Welcome window shows once, with Take the tour and Close; `/trim whatsnew` shows the window again.
+
+### 2.42 ItemTree's block swallowed later lines (#42)
+
+- [ ] 2.42.1 [release] With no key held, hover a bag item that ItemTree adds its block to (a crafting material, say): your owned counts and quest lines show, prices wait for Shift, IDs for Ctrl, and only ItemTree's own lines wait for Right Alt. *auto validated in part (tools/smoke-itemtree.lua)*
+- [ ] 2.42.2 [backlog] `/trim`, Duplicates tab: ItemTree summary lists only ItemTree; other addons are under their own blocks.
