@@ -144,14 +144,17 @@ function ns.PopupShown() return frame ~= nil and frame:IsShown() end
 function ns.ShowWhatsNew(kind, list)
     frame = frame or Build()
     local version = ns.Version():match("%d+%.%d+%.%d+") or ns.Version()
+    -- a dev build is named after its last tag; its highlights are for the version it will be
+    local ahead = ns.WhatsNew[1] and ns.WhatsNew[1].v
+    if ns.IsDevBuild() and ahead and ns.CompareVersions(ahead, version) > 0 then version = ahead end
     local text
     if kind == "welcome" then
         frame.title:SetText("Welcome to TipTrim " .. version)
         text = "TipTrim gives you back the game's own clean item tooltip: the lines your addons add wait for "
             .. "Ctrl, Alt or Shift.\n\nType /trim for the settings, or take the two-minute tour."
     else
-        frame.title:SetText("What's new in TipTrim " .. version)
         shownNewest = list[1] and list[1].v
+        frame.title:SetText("What's new in TipTrim " .. version)
         text = ns.WhatsNewText(list)
     end
     frame.text:SetText(text)

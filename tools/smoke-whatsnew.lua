@@ -8,6 +8,7 @@ local function Run(db, version)
   TipTrimDB = db
   local n = LOAD_ADDON()
   local shown
+  n.RealShowWhatsNew = n.RealShowWhatsNew or n.ShowWhatsNew
   n.ShowWhatsNew = function(kind, list) shown = { kind = kind, list = list } end
   FIRE("ADDON_LOADED", ADDON_NAME)
   FIRE("PLAYER_ENTERING_WORLD")
@@ -55,6 +56,11 @@ n.WhatsNewSeen()
 EXPECT("dev build saves the newest highlight", TipTrimDB.lastSeenVersion == newest, TipTrimDB.lastSeenVersion)
 shown = Run(TipTrimDB, "v0.2.1-7-gabc1234")
 EXPECT("dev build: once only", shown == nil)
+-- Its title names the version it will be, not its last tag.
+n.RealShowWhatsNew("whatsnew", n.WhatsNew)
+local title = TipTrimWhatsNewFrame and TipTrimWhatsNewFrame.title:GetText()
+EXPECT("dev build: titled with the newest highlight", title == "What's new in TipTrim " .. newest, title)
+TipTrimWhatsNewFrame:Hide()
 
 -- The tour never writes the version seen.
 shown, n = Run({ version = 2, chatLogMigrated = true }, "v" .. newest)
