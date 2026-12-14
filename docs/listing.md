@@ -30,9 +30,11 @@ wow-addon, tooltips, wow-forever
 docs/logo.png
 
 ## Screenshots
-- docs/screenshots/before.png | An item tooltip with every addon's lines, without TipTrim.
-- docs/screenshots/after.png | The same tooltip with TipTrim and no key held.
+- docs/screenshots/keys.gif | Hold a key to show its blocks (Shift: prices, Ctrl: IDs, Alt: sources); let go and they hide again.
+- docs/screenshots/before-after.png | The same item tooltip without TipTrim (left) and with it, no key held (right).
 - docs/screenshots/shift.png | Holding Shift shows the price blocks.
 - docs/screenshots/mob.png | A mob tooltip keeps its basic lines and your quest progress.
 - docs/screenshots/settings.png | The settings window: drag blocks between keys.
 - docs/screenshots/supported.png | The Supported addons tab.
+- docs/screenshots/duplicates.png | The Duplicates tab: which addons add lines to each block (here the tour's made-up addons); untick one to hide its lines there.
+- docs/screenshots/tour.png | /trim demo walks through every feature in the real tooltip and settings window.
