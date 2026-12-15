@@ -30,7 +30,7 @@ wow-addon, tooltips, wow-forever
 docs/logo.png
 
 ## Screenshots
-- docs/screenshots/keys.gif | Hold a key to show its blocks (Shift: prices, Ctrl: IDs, Alt: sources); let go and they hide again.
+- docs/screenshots/keys.gif | Hold one key or several to show their blocks (Ctrl: IDs, Alt: sources, Shift: prices and professions); let go and they hide again.
 - docs/screenshots/before-after.png | The same item tooltip without TipTrim (left) and with it, no key held (right).
 - docs/screenshots/shift.png | Holding Shift shows the price blocks.
 - docs/screenshots/mob.png | A mob tooltip keeps its basic lines and your quest progress.
