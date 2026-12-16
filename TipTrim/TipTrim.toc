@@ -5,7 +5,7 @@
 ## Version: @project-version@
 ## SavedVariables: TipTrimDB
 ## IconTexture: Interface\AddOns\TipTrim\Media\Icon
-## X-Website: https://github.com/MatthewSokol/TipTrim
+## X-Website: https://www.curseforge.com/wow/addons/tiptrim
 ## X-Curse-Project-ID: 1838986
 ## X-License: MIT
 
