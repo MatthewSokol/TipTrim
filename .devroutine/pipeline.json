@@ -11,7 +11,8 @@
   "stages": {
     "setup": ["npm --prefix tools install --no-audit --no-fund"],
     "check": [
-      "node \"{skills}/wow-mod-dev/scripts/check-brackets.js\" TipTrim"
+      "node \"{skills}/wow-mod-dev/scripts/check-brackets.js\" TipTrim",
+      "node tools/cf-description.js --check"
     ],
     "test": [
       "node tools/check-toc.js TipTrim",

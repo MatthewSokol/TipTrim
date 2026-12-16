@@ -1,0 +1,6 @@
+{
+  "$doc": "The one place the release tools read this addon's names from: the addon folder (and its .toc), the zip's base name, the CurseForge display name and the GitHub repo.",
+  "folder": "TipTrim",
+  "displayName": "TipTrim",
+  "repo": "MatthewSokol/TipTrim"
+}
