@@ -50,9 +50,9 @@ Most tooltip addons add lines or restyle the tooltip. TipTrim takes lines away:
 
 *Hold one key or several to show their blocks (Ctrl: IDs, Alt: sources, Shift: prices and professions); let go and they hide again.*
 
-| Without TipTrim | With TipTrim, no key held |
-|---|---|
-| ![The same item tooltip with every addon line](docs/screenshots/before.png) | ![The same tooltip trimmed](docs/screenshots/after.png) |
+![The same item tooltip without TipTrim and with it](docs/screenshots/before-after.png)
+
+*The same item tooltip without TipTrim (left) and with it, no key held (right).*
 
 ![Holding Shift shows the price blocks](docs/screenshots/shift.png)
 

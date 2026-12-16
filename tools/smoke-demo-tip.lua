@@ -39,7 +39,7 @@ EXPECT("tidied: the item's name shows", Shown("Linen Cloth"))
 EXPECT("tidied: how many you own shows with no key", Shown("Total owned: 60"))
 EXPECT("tidied: the item ID waits for Ctrl", not Shown("Item ID: 2589"))
 
--- Every listing screenshot can be staged. before.png: the same tooltip with nothing trimmed.
+-- Every listing screenshot can be staged. before-after.png's left half: the same tooltip with nothing trimmed.
 local said = SAY("demo before")
 EXPECT("the before scene says what it shows", said[1] and said[1]:find("tour before:") ~= nil, said[1])
 EXPECT("before: the item ID shows", Shown("Item ID: 2589"))

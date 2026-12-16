@@ -25,15 +25,15 @@ TipTrim changes outside itself. `/trim demo shots` (DemoShots.lua, dev builds on
 
 | Step | Shows | Screenshot |
 |---|---|---|
-| item | the trimmed tooltip, no key held, with the grey key hint | after.png |
-| keys | hold Ctrl, Alt or Shift over it | shift.png |
+| item | the trimmed tooltip, no key held, with the grey key hint | before-after.png (right) |
+| keys | hold Ctrl, Alt or Shift over it | shift.png; keys.gif (tour panel dragged off) |
 | layout | the settings window: blocks on keys, Always and Never shown, link boxes | settings.png |
 | custom | the same window: words and blocks of your own | - |
 | dupes | the Duplicates tab, two Demo addons on Auction prices | duplicates.png |
 | repeats | Shift: one vendor price, blank lines merged | - |
 | mobs | a made-up mob tooltip (Defias Pillager): quest progress shown, kill counts on Alt | mob.png |
 | start | how to start, and how to replay the tour | - |
-| before (scene) | the item tooltip with nothing trimmed (not in the tour: `/trim demo before`) | before.png |
+| before (scene) | the item tooltip with nothing trimmed (not in the tour: `/trim demo before`) | before-after.png (left) |
 | supported (scene) | the Supported addons tab (`/trim demo supported`) | supported.png |
 | any step | the panel beside its frame | tour.png |
 
