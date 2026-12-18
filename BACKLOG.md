@@ -7,8 +7,8 @@ Ideas and requests not yet scheduled. GitHub issues come first; this holds what 
 - 1 A listing screenshot of the What's new window (`/trim whatsnew`). A dev build titles it with the coming
   version, as a release does, so any sitting can take it. The listing already has 8 images, the most its lint
   takes without a warning, so it would replace one.
-- 3 The Duplicates tab's help text can wrap inside its command ("Also /" at a line's end, "trim dupes." on the
-  next). Keep "/trim dupes" on one line.
+- 3 The Duplicates and Supported addons tabs' help texts can wrap inside their commands ("Also /" at a line's end,
+  "trim dupes." on the next; "Also /trim", then "addons."). Keep each command on one line.
 - 4 The Supported addons list shows a 1-px sliver of the next row's icon under its last whole row. Clip the list
   to whole rows.
 - 5 **Screenshot retakes** #screenshot-retake: 1 minor shot from the 2026-12-18 listing sweep. Do it while working on this mod, or in the next broad screenshot sweep (screenshot sweep 2026-12-18; level: none)
