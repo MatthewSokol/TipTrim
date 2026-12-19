@@ -6,6 +6,10 @@ in Mod Todo.
 
 **Waiting since the last release** (none yet: the first will be 1.0.0): **15 changes, 74 rows**.
 
+**Open problems: 1**
+
+- P1 · reported 2026-12-08, not reproduced yet: an item tooltip was left untrimmed while ItemTree moved its lines. When it happens again, type `/reload` before hovering anything else: TipTrim saves that tooltip's lines (`lastDump`), and Claude reads them and any errors from disk. It blocks the promotion to Release until it's fixed or you defer it.
+
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
 Tags: **auto executed** (Claude runs it), **auto validated** (a check proves it). Untagged rows are yours.
