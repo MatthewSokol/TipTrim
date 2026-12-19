@@ -23,7 +23,7 @@ Tiers: **[beta]** the minimum bar for a CurseForge Beta (clean install, upgrade,
 ### 2.1 Tooltip tidying and settings window (#1, #2)
 
 - [ ] 2.1.1 [backlog] After a full game restart, no Lua errors from TipTrim at login (`/console scriptErrors 1`). *auto validated (BugGrabber)*
-- [ ] 2.1.2 [beta] Hover a bag item that several addons price: no price lines until you hold Shift; holding it shows them, releasing hides them again.
+- [ ] 2.1.2 [backlog] Hover a bag item that several addons price: no price lines until you hold Shift; holding it shows them, releasing hides them again.
 - [ ] 2.1.3 [backlog] Hover an item your alts also have: the owned counts show with no key held.
 - [ ] 2.1.4 [backlog] Hover any item: no item ID lines until you hold Ctrl, and no drop source lines until you hold Alt.
 - [ ] 2.1.5 [backlog] The grey hint beside the item's name lists only the keys that would show something (e.g. "Ctrl Shift"). `/trim hint off` removes it.
@@ -100,13 +100,13 @@ Tiers: **[beta]** the minimum bar for a CurseForge Beta (clean install, upgrade,
 
 ### 2.9 Loot roll slowdown (#29)
 
-- [ ] 2.9.1 [beta] `/trim stress`, hover the button for 5 seconds: the frame rate is about the same as with `/trim off`. *auto validated in part (tools/smoke-defer.lua: no chain of same-frame timers)*
+- [ ] 2.9.1 [backlog] `/trim stress`, hover the button for 5 seconds: the frame rate is about the same as with `/trim off`. *auto validated in part (tools/smoke-defer.lua: no chain of same-frame timers)*
 - [ ] 2.9.2 [backlog] In a group, hover a loot roll's item for 5 seconds: no frame drop, and the tooltip is trimmed with no flicker.
 - [ ] 2.9.3 [release] Hover bag gear, mobs and comparisons, pressing and releasing Ctrl, Alt and Shift: hidden lines come back with their text and hide again, with no gaps and no tiny text. *auto validated in part (tools/smoke-incremental.lua)*
 
 ### 2.33 Tooltip position (#33)
 
-- [ ] 2.33.1 [beta] Settings window, Tooltip position: Right of cursor. Point at a mob: its tooltip shows right of the cursor and follows it. Hover a bag item: its tooltip is where it always was.
+- [ ] 2.33.1 [backlog] Settings window, Tooltip position: Right of cursor. Point at a mob: its tooltip shows right of the cursor and follows it. Hover a bag item: its tooltip is where it always was.
 - [ ] 2.33.2 [release] With MobInfo2 on the game tooltip, point at mobs, players and an object (a herb or a mailbox) with Cursor, Left of cursor and Right of cursor: each follows the cursor on its side, MobInfo2's rows still wait for Alt, and Corner puts it back.
 - [ ] 2.33.3 [release] On a character with ElvUI on, pick Right of cursor: TipTrim says ElvUI places tooltips, and the tooltip stays where ElvUI puts it.
 - [ ] 2.33.4 [backlog] Hover your target frame, party frames and action buttons: those tooltips stay where they were; only what you point at in the world moves.
@@ -130,8 +130,8 @@ Tiers: **[beta]** the minimum bar for a CurseForge Beta (clean install, upgrade,
 
 ### 2.40 Demo tour, welcome and What's new (#40, #41)
 
-- [ ] 2.40.1 [beta] `/trim demo`: run the whole tour with Next (8 steps). Each step's text shows in the panel beside the tooltip or window and in chat; the demo tooltip, the panel and the settings window say DEMO. During it, drag a block and hold Ctrl, Alt and Shift over the demo tooltip; on the Duplicates step untick one Demo addon. End tour: your own layout and settings are back, unchanged after a `/reload`. *auto validated in part (tools/smoke-demo.lua: nothing saved changes, the guard)*
-- [ ] 2.40.2 [beta] Upgrade: log in with this build over your old install: the What's new window shows this version's highlights, Take the tour starts the tour, and it doesn't show again after a `/reload`. *auto validated in part (tools/smoke-whatsnew.lua)*
+- [ ] 2.40.1 [backlog] `/trim demo`: run the whole tour with Next (8 steps). Each step's text shows in the panel beside the tooltip or window and in chat; the demo tooltip, the panel and the settings window say DEMO. During it, drag a block and hold Ctrl, Alt and Shift over the demo tooltip; on the Duplicates step untick one Demo addon. End tour: your own layout and settings are back, unchanged after a `/reload`. *auto validated in part (tools/smoke-demo.lua: nothing saved changes, the guard)*
+- [ ] 2.40.2 [backlog] Upgrade: log in with this build over your old install: the What's new window shows this version's highlights, Take the tour starts the tour, and it doesn't show again after a `/reload`. *auto validated in part (tools/smoke-whatsnew.lua)*
 - [ ] 2.40.3 [backlog] `/trim demo back`, `/trim demo dupes`, `/trim demo list`, `/trim demo before` (nothing trimmed), `/trim demo supported` (the Supported addons tab) and `/trim demo off` work from chat; the mobs step shows a mob tooltip with the quest progress and no kill counts until Alt; dragging the panel keeps it where you put it for the rest of the tour.
 - [ ] 2.40.4 [backlog] Clean install: with no saved TipTrim settings the Welcome window shows once, with Take the tour and Close; `/trim whatsnew` shows the window again.
 
