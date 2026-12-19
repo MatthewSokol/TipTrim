@@ -143,6 +143,9 @@ restart the game.
 
 In the Beta version. To get Betas in the CurseForge app, right-click the addon and set its release type to Beta.
 
+- **Tooltip position** (settings window, `/trim cursor`): the tooltip for what you point at in the world can show at the cursor, or left or right of it, following it, instead of in the corner, as MobInfo2's own window does. Off by default. Where ElvUI's tooltip module, Leatrix Plus's tooltip anchor or TipTac places tooltips, TipTrim leaves them to it.
+- **A demo tour:** `/trim demo` walks you through every feature in about two minutes, in the real tooltip and settings window, with made-up lines from made-up addons. Nothing you change during the tour is saved, and every TipTrim frame in it says DEMO.
+- **Welcome and What's new:** a small window after a fresh install, and after an update with what's new since the version you last saw, each with a Take the tour button. `/trim whatsnew` shows it again.
 - **More ways to open the settings:** TipTrim's page under Esc > Options > AddOns (with an Open button), and TipTrim in the minimap's addon menu.
 - **Duplicates tab:** for each block, the addons seen adding lines to it, with a sample line; untick one to hide its lines in that block (three addons all listing your alts' bags, say). Also `/trim dupes`, `/trim mute` and `/trim unmute`; `/trim dump` names each line's addon.
 - **Sorted tooltips:** item and mob tooltips look close to the game's own: every line other addons add is sorted into one of 16 blocks (System IDs, Item details, Upgrade notes, Owned quantities, Quest status, Mob info, Sources, Collection, ItemTree summary, Other lines, Auction and Vendor prices, Professions, Recipe known by, Crafting cost, Disenchanting) and stays hidden until you hold that block's key.
@@ -155,14 +158,6 @@ In the Beta version. To get Betas in the CurseForge app, right-click the addon a
 - **Advice for other addons:** TipTrim offers to switch MobInfo2 to the game's tooltip, which its own window otherwise hides (Switch it, Not now, or Don't ask again; `/trim advice` shows it any time).
 - **Supported addons** (the settings window's tab, or `/trim addons`): the addons TipTrim's words were written for, with their own icons, whether each is loaded, and the blocks their lines go to.
 - **Chat commands:** `/trim dump` shows how each line of the last item tooltip was sorted; `/trim blocks`, `move`, `link` and `reset` manage the layout from chat; `/trim help` lists the commands.
-
-### In development
-
-Done, not released yet.
-
-- **Tooltip position** (settings window, `/trim cursor`): the tooltip for what you point at in the world can show at the cursor, or left or right of it, following it, instead of in the corner, as MobInfo2's own window does. Off by default. Where ElvUI's tooltip module, Leatrix Plus's tooltip anchor or TipTac places tooltips, TipTrim leaves them to it.
-- **A demo tour:** `/trim demo` walks you through every feature in about two minutes, in the real tooltip and settings window, with made-up lines from made-up addons. Nothing you change during the tour is saved, and every TipTrim frame in it says DEMO.
-- **Welcome and What's new:** a small window after a fresh install, and after an update with what's new since the version you last saw, each with a Take the tour button. `/trim whatsnew` shows it again.
 
 <!-- feature-status:end -->
 
