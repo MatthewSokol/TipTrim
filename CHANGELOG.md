@@ -21,6 +21,11 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 - Item tooltips refilled with the same item over and over (a loot roll, a bag item with its comparison) cost fewer frames: the same lines are sorted once, not on every refill, and only a tooltip's last hidden line is moved out of the way.
 - Questie's quest lines on mob and item tooltips show with no key held (Quest status), instead of waiting for Alt as Other lines: quest titles with a dungeon, elite or raid level tag ("[60D]", "[60+]"), or with none.
 
+### Known issues
+
+- Not yet tried in game for this Beta: the demo tour from start to end, the What's new window after an update, Tooltip position beside the cursor, price lines waiting for Shift, `/trim stress`'s frame rate, a fresh install, and an update from 0.2.1.
+- Not confirmed yet: one report of an item tooltip left untrimmed while ItemTree moved its lines.
+
 ## [0.2.1] - 2026-11-30
 
 ### Added
