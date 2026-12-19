@@ -1,0 +1,56 @@
+{
+  "project": 1838986,
+  "readAt": "2026-12-19T20:00:08.610Z",
+  "source": "author pages (read only): description editor, media gallery, relations, general settings",
+  "gallery": [
+    {
+      "title": "With TipTrim",
+      "caption": "An item tooltip with no key held: the game’s own lines and how many you own.",
+      "featured": false,
+      "file": "gallery/after-png.png",
+      "url": "https://media.forgecdn.net/attachments/2302/320/after-png.png"
+    },
+    {
+      "title": "Without TipTrim",
+      "caption": "The same tooltip with every addon’s lines: IDs, sources, prices, counts for every character.",
+      "featured": false,
+      "file": "gallery/before-png.png",
+      "url": "https://media.forgecdn.net/attachments/2302/321/before-png.png"
+    },
+    {
+      "title": "Mob tooltips",
+      "caption": "A mob tooltip keeps its basic lines and your quest progress; kill history and drops wait for Alt.",
+      "featured": false,
+      "file": "gallery/mob-png.png",
+      "url": "https://media.forgecdn.net/attachments/2302/322/mob-png.png"
+    },
+    {
+      "title": "Your keys, your layout",
+      "caption": "Drag blocks between left and right Ctrl, Alt and Shift, or to Always shown and Never shown.",
+      "featured": false,
+      "file": "gallery/settings-png.png",
+      "url": "https://media.forgecdn.net/attachments/2302/323/settings-png.png"
+    },
+    {
+      "title": "Hold Shift for prices",
+      "caption": "Holding Shift brings back the price blocks: vendor, auction and deposit values.",
+      "featured": false,
+      "file": "gallery/shift-png.png",
+      "url": "https://media.forgecdn.net/attachments/2302/324/shift-png.png"
+    },
+    {
+      "title": "Supported addons",
+      "caption": "The addons whose lines TipTrim recognizes, and the blocks each one’s lines go to.",
+      "featured": false,
+      "file": "gallery/supported-png.png",
+      "url": "https://media.forgecdn.net/attachments/2302/325/supported-png.png"
+    }
+  ],
+  "relations": [],
+  "general": {
+    "name": "TipTrim",
+    "slug": "tiptrim",
+    "summary": "TipTrim cleans up item tooltips crowded by other addons: it hides repeated lines and extra blank lines, and keeps prices, alt counts and sources/IDs out of sight until you hold Shift, Alt or Ctrl.",
+    "mainCategory": "Tooltip"
+  }
+}
