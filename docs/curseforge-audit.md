@@ -24,7 +24,7 @@ Every change made to this project's CurseForge pages through the browser: the pl
   - 15.4.3 Categories: keep main Tooltip; add Auction & Economy and Bags & Inventory as additional categories (live: Tooltip only)
 - **Approved:** No Proceed click for this section; every row was approved in chat on 2026-12-19: "Ok all are approved, run them all then give me the validation page".
 - **Backup:** `docs/curseforge-backup/2026-12-19/`: the live description, gallery (images, titles, captions, featured), relations and general settings as read at 20:00 UTC, before any change.
-- **Done (21:00 UTC):** signed in and on project 1838986 checked first; then:
+- **Done (2026-12-19, after the backup above; finished by 20:10 UTC):** signed in and on project 1838986 checked first; then:
   - 15.1.1-15.1.6 deleted 6
   - 15.2.1-15.2.8 uploaded 8; titles, captions, featured (02 only) read back
   - 15.4.1 name now TipTrim: Cleaner Tooltips (slug stays tiptrim); reload shows it
