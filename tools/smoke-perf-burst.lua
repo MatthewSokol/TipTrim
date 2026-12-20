@@ -12,7 +12,7 @@ debugprofilestop = function() ticks = ticks + 1; return ticks end
 for _, tip in ipairs({ GameTooltip, ShoppingTooltip1 }) do -- the game's tooltips have it
   rawset(tip, "HasScript", function(_, script) return script == "OnTooltipCleared" end)
 end
-LOGIN() -- the stub's version is a dev build
+local ns = LOGIN() -- the stub's version is a dev build
 local OnItem = postCalls[1]
 
 local TEXTS = { "Test Sword", "Binds when picked up", "Killed 3 times", "Standing Orders: 2 open" }
@@ -108,3 +108,23 @@ end
 bursts = TipTrimDB.burstLog
 EXPECT("the burst log keeps 20 entries, spanning several frames", #bursts == 20 and bursts[1].time == 116
   and bursts[20].time == 112, #bursts)
+
+-- Reading the call stack is slow (1000 ms here) and stays out of TipTrim's time, also when the frame's 3rd pass is a
+-- comparison tidied inside GameTooltip's pass's Show: its note is taken inside that pass's time.
+debugstack = function() stacks = stacks + 1; ticks = ticks + 1000; return stack end
+local inShow = false
+hooksecurefunc(GameTooltip, "Show", function()
+  if not inShow then return end
+  inShow = false
+  Refill(ShoppingTooltip1)
+end)
+NOW = 120
+local ms0 = ns.PerfReport().ms
+Refill(GameTooltip)
+Refill(GameTooltip)
+stacks, inShow = 0, true
+Refill(GameTooltip)
+local spent = ns.PerfReport().ms - ms0
+EXPECT("both passes after the 2nd read the call stack; the comparison's is noted", stacks == 2
+  and TipTrimDB.burstLog[1].tip == "ShoppingTooltip1" and TipTrimDB.burstLog[1].pass == 3, stacks)
+EXPECT("and that time isn't TipTrim's", spent < 1000, spent)

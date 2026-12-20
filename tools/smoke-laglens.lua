@@ -7,6 +7,8 @@ TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) postCalls[#postCal
 Enum = { TooltipDataType = { Item = 0 } }
 TooltipComparisonManager = { AnchorShoppingTooltips = function() end }
 STUB_VERSION = "v1.0.0"
+local stackReads = 0 -- test builds read the call stack for a frame's 3rd to 6th pass (burstLog); release builds don't
+debugstack = function() stackReads = stackReads + 1; return "" end
 local ticks = 0 -- a clock that moves 1 ms per read: a pass reads it 3 times (1 ms pass, 1 ms Show), a reset or an item twice
 debugprofilestop = function() ticks = ticks + 1; return ticks end
 SHIFT = false -- the key tables keep the functions, so these read a flag
@@ -67,6 +69,8 @@ NOW = 102
 r = provided.TipTrim()
 EXPECT("reading changes nothing: the counters count from login, the same worst frame", r.passes == 4 and r.ms == 16
   and r.worst == "12.0ms 3p GT3 4l 2s", Show(r))
+EXPECT("a release build keeps no burst log: no call stack read for the frame's 3rd pass", TipTrimDB.burstLog == nil
+  and stackReads == 0, stackReads)
 
 -- Another addon's Show hook rebuilds the comparison inside the Show TipTrim calls after its pass: counted once.
 local armed = true
