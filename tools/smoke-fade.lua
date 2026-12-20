@@ -4,6 +4,9 @@
 local postCalls = {}
 TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) postCalls[#postCalls + 1] = fn end }
 Enum = { TooltipDataType = { Item = 0 } }
+ALT = false -- the key tables keep the functions, so these read a flag
+IsAltKeyDown, IsLeftAltKeyDown, IsRightAltKeyDown = function() return ALT end, function() return ALT end,
+  function() return ALT end
 LOGIN()
 local OnItem = postCalls[1]
 
@@ -97,6 +100,16 @@ EXPECT("a refill: the icon on hidden line 4 is faded again", Faded(icon) and Fad
 local left = true
 for i = 7, 10 do if not (Shown(L[i]) and Shown(R[i])) then left = false end end
 EXPECT("the last line is shown: the lines left past it are not faded", left)
+
+-- Alt held shows lines 3 and 4 again (Mob info, Other): what hangs from them isn't faded any more. Let go: faded again.
+NOW = 102
+ALT = true
+FIRE("MODIFIER_STATE_CHANGED")
+EXPECT("Alt held: line 4 shows, and its icon and badge", L[4]:IsShown() and Shown(icon) and Shown(badge))
+EXPECT("and line 3's money frame and its textures", L[3]:IsShown() and Shown(money) and Shown(coinA) and Shown(coinB))
+ALT = false
+FIRE("MODIFIER_STATE_CHANGED")
+EXPECT("Alt let go: they fade again", not L[4]:IsShown() and Faded(icon) and Faded(badge) and Faded(money))
 
 rawset(GameTooltip, "__shown", false)
 SCRIPT(GameTooltip, "OnHide")
