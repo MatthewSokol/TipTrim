@@ -119,9 +119,12 @@ timed, calls = 0, 0
 TICK(0.016) -- the end of that update: TipTrim's hook flushes it
 r = provided.TipTrim()
 EXPECT("a flush is one piece with its pass inside: 4 ms, one call", timed == 4 and calls == 1, timed .. " in " .. calls)
+EXPECT("the pass waited, then ran", r.deferred == 1 and r.passes == 7 and r.causes == "sh6 lt1",
+  tostring(r.deferred) .. " " .. Show(r) .. " " .. tostring(r.causes))
 d = ns.PerfReport()
 EXPECT("its own time is tidying: the kinds still add up to ms",
   d.passMs + d.showMs + d.resetMs + d.itemMs + d.hideMs + d.ownerMs == d.ms, d.ms)
+RUN_TIMERS() -- the end of the frame: the new item's own check finds nothing to do
 
 -- Another addon adds a line from its own hook, outside TipTrim's work: finding which addon (from the call stack,
 -- once per new line text) is a piece of work of its own.
@@ -143,9 +146,10 @@ d = ns.PerfReport()
 EXPECT("in ms as its own kind", d.ownerMs == 1 and d.passMs + d.showMs + d.resetMs + d.itemMs + d.hideMs + d.ownerMs
   == d.ms, d.ownerMs)
 debugstack = nil
-RUN_TIMERS() -- the pass for that line
-EXPECT("the pass waited, then ran", r.deferred == 1 and r.passes == 7 and r.causes == "sh6 lt1",
-  tostring(r.deferred) .. " " .. Show(r) .. " " .. tostring(r.causes))
+RUN_TIMERS() -- the end of the frame: the pass for that line
+r = provided.TipTrim()
+EXPECT("the late line's own pass, at the end of its frame", r.passes == 8 and r.causes == "sh6 lt2",
+  Show(r) .. " " .. tostring(r.causes))
 
 -- The other flushes are one piece each too: the next frame's timer, and the game placing the comparison tooltips.
 -- Passes wait while a comparison tooltip isn't placed yet (ANCHOR_NONE, no points).
