@@ -128,7 +128,8 @@ Place()
 timed, calls = 0, 0
 TooltipComparisonManager:AnchorShoppingTooltips()
 r = provided.TipTrim()
-EXPECT("placing them (TipTrim's hook) is one piece: 7 ms, one call", timed == 7 and calls == 1, timed .. " in " .. calls)
+EXPECT("placing them (TipTrim's hook) is one piece: 7 ms, one call", timed == 7 and calls == 1,
+  timed .. " in " .. calls)
 EXPECT("both tidied there", r.passes == r0.passes + 2, Show(r))
 timed, calls = 0, 0
 RUN_TIMERS()

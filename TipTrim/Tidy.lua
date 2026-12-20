@@ -1537,8 +1537,8 @@ table.insert(ns.onLoad, function()
         end
     end
     -- LagLens, when it's installed (an optional dependency, so it loads first), shows the time of TipTrim's work and
-    -- the redraw it asks for, and its counts: looked up now and again at login. TipTrim on or off now is where its marks start from. Last, after TipTrim's
-    -- own hooks: nothing in it can keep them from being set.
+    -- the redraw it asks for, and its counts: looked up now and again at login. TipTrim on or off now is where its
+    -- marks start from. Last, after TipTrim's own hooks: nothing in it can keep them from being set.
     Switches()
     FindLagLens()
     local login = CreateFrame("Frame")

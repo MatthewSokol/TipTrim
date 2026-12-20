@@ -22,9 +22,10 @@ local function Find(kind, test)
   for _, m in ipairs(made) do if m.kind == kind and test(m.f) then return m.f end end
 end
 UISpecialFrames, tinsert, GetCursorPosition = {}, table.insert, function() return 0, 0 end
-UIDropDownMenu_Initialize, UIDropDownMenu_SetWidth, UIDropDownMenu_SetText = function() end, function() end, function() end
-UIDropDownMenu_CreateInfo, UIDropDownMenu_AddButton, ToggleDropDownMenu = function() return {} end, function() end, function() end
-PanelTemplates_SetNumTabs, PanelTemplates_SetTab, PanelTemplates_TabResize = function() end, function() end, function() end
+local function nop() end
+UIDropDownMenu_Initialize, UIDropDownMenu_SetWidth, UIDropDownMenu_SetText = nop, nop, nop
+UIDropDownMenu_CreateInfo, UIDropDownMenu_AddButton, ToggleDropDownMenu = function() return {} end, nop, nop
+PanelTemplates_SetNumTabs, PanelTemplates_SetTab, PanelTemplates_TabResize = nop, nop, nop
 local postCalls = {}
 TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) postCalls[#postCalls + 1] = fn end }
 Enum = { TooltipDataType = { Item = 0 } }
