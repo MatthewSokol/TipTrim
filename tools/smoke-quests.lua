@@ -3,11 +3,11 @@
 -- addon that added them. MobInfo2's rows on the same mob tooltip still wait for Alt.
 local postCalls = {}
 TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) postCalls[#postCalls + 1] = fn end }
-Enum = { TooltipDataType = { Item = 0 } }
+Enum = { TooltipDataType = { Item = 0, Unit = 2 } }
 STACK = "" -- who is adding the line now, as the call stack names it
 debugstack = function() return STACK end
 local ns = LOGIN()
-local OnItem = postCalls[1]
+local OnUnit = postCalls[2] -- a mob's tooltip comes through the Unit post call
 
 local n = 0
 local function Line(text, folder)
@@ -39,7 +39,7 @@ Line("Killed 3 times", "MobInfo2")                 -- 7: MobInfo2's row (Mob inf
 Line("[60+] The Fallen Hero")                       -- 8: a tag with a suffix, whoever added it
 rawset(GameTooltip, "__shown", true)
 FILL(GameTooltip, function()
-  OnItem(GameTooltip, { lines = { { leftText = "Defias Pillager" }, { leftText = "Level 14 Humanoid" } } })
+  OnUnit(GameTooltip, { lines = { { leftText = "Defias Pillager" }, { leftText = "Level 14 Humanoid" } } })
   GameTooltip:Show()
 end)
 

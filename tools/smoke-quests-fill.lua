@@ -1,6 +1,7 @@
--- smoke-quests.lua again, with each item's post call and Show inside the game's fill (FILL), as on the client: the
--- Shows during a fill wait, and its end tidies once. The same checks hold.
+-- smoke-quests.lua again, with the mob's post call and Show inside the game's fill (FILL), as on the client. Only
+-- item fills hold their Shows: a mob's tooltip (the Unit post call) is tidied at its Show, as before. The same
+-- checks hold.
 FILLS = true
 dofile("tools/smoke-quests.lua")
-EXPECT("its fills were tidied at their end, never at a Show inside them", PASSES("fill") > 0 and PASSES("show") == 0,
+EXPECT("a mob's fill isn't held: tidied at its Show, not at the fill's end", PASSES("fill") == 0 and PASSES("show") > 0,
   PASSES("fill") .. " fill, " .. PASSES("show") .. " show")
