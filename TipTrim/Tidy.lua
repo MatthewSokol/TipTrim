@@ -267,7 +267,7 @@ local function Reset(tip, keepOwners)
     for i in pairs(s.hidden) do Unflatten(tip, i) end -- the lines get reused for the next tooltip
     s.item, s.protected, s.sellPrice, s.gameRight, s.hint, s.lastN, s.passes = nil, nil, nil, nil, nil, nil, nil
     s.drawn, s.drawnRight, s.drawnSell, s.again, s.restored = nil, nil, nil, nil, nil
-    s.later, s.sigGen = nil, nil
+    s.later, s.sigGen, s.fillWait = nil, nil, nil
     s.gen = s.gen + 1
     wipe(s.hidden)
     wipe(s.right)
@@ -1137,9 +1137,9 @@ end
 -- frame, and the stress test showed that chain running about 49,000 times a second.
 -- An item fill (the game's ProcessInfo, or RefreshData; s.filling: the frame it began in) calls Show many times:
 -- each addon's post call shows the tooltip, then the game does. Nothing is drawn before the fill returns, so its
--- Shows wait (counted as held) and the fill's end tidies once (Filled). A fill still open in a later frame, or at
--- the end of GameTooltip's update, never reported its end (an error inside it): that tooltip's Shows are tidied at
--- once again (Unclosed). Mob and player tooltips aren't held.
+-- Shows wait (counted as held) and the fill's end tidies once (Filled). A fill still open in a later frame, at the
+-- end of GameTooltip's update or when a timer runs, never reported its end (an error inside it): that tooltip's
+-- Shows are tidied at once again (Unclosed). Mob and player tooltips aren't held.
 local dirty = {}
 local gtUpdatedAt, gtShownAt = -1, -1 -- frame times: GameTooltip's per-frame update last ended; it was last shown
 local function Unclosed(tip)
@@ -1156,8 +1156,9 @@ local function Flush()
     wipe(dirty)
     for _, tip in ipairs(list) do
         local s = state[tip]
-        if s then s.later = nil end
-        if s and s.item and tip:IsShown() then ns.Tidy(tip, "later") end
+        local cause = s and s.fillWait and "fill" or "later" -- a fill's pass that waited is still the fill's
+        if s then s.later, s.fillWait = nil, nil end
+        if s and s.item and tip:IsShown() then ns.Tidy(tip, cause) end
     end
 end
 -- A flush (at the end of GameTooltip's update, when the comparison is placed, or by the timer) is one timed region:
@@ -1272,6 +1273,7 @@ function ns.Tidy(tip, cause)
         perf.deferred = perf.deferred + 1
         NoteLoop(tip, pending)
         Mark(tip, not pending)
+        if cause == "fill" then s.fillWait = true end
         return
     end
     local lines, keys = tip:NumLines(), KeysHeld()
@@ -1374,9 +1376,17 @@ local function ReadItem(tip, s, data, fill)
     end
     -- Catch addons that add lines after the tooltip was shown, without redoing a pass that would change nothing
     -- (redoing it on every refresh made the tooltip's edge flicker).
+    -- A timer never runs inside a fill: one still open then never reported its end (Unclosed), even when this runs in
+    -- the fill's own frame.
     local gen = s.gen
     C_Timer.After(0, function()
-        if s.gen == gen and tip:NumLines() ~= s.lastN then ns.Tidy(tip, "defer") end
+        if s.gen ~= gen then return end
+        if s.filling then
+            Unclosed(tip)
+            ns.Tidy(tip, "defer")
+        elseif tip:NumLines() ~= s.lastN then
+            ns.Tidy(tip, "defer")
+        end
     end)
 end
 local function OnItem(tip, data, fill)
@@ -1403,6 +1413,11 @@ end
 local function Filled(tip)
     local s = state[tip]
     if not (s and s.filling) then return end
+    if s.busy then -- refilled from a Show hook inside TipTrim's own pass: tidied by a later pass instead
+        s.filling = nil
+        Mark(tip, true)
+        return
+    end
     s.filling, s.later, dirty[tip] = nil, nil, nil
     ns.Tidy(tip, "fill")
 end

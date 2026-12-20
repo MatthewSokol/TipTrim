@@ -1,6 +1,7 @@
 -- One pass per item fill: inside the game's fill (ProcessInfo) each addon's post call shows the tooltip, then the
 -- game does; those Shows wait and the fill's end tidies once. A fill that never ends (an error inside it) is tidied
--- by the end of GameTooltip's update in the same frame, and that tooltip's Shows are tidied at once from then on.
+-- by the end of GameTooltip's update in the same frame, or by the tooltip's next-frame check, and that tooltip's
+-- Shows are tidied at once from then on. A refill that ends inside TipTrim's own pass is tidied by a later pass.
 local postCalls = {}
 TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) postCalls[#postCalls + 1] = fn end }
 Enum = { TooltipDataType = { Item = 0, Unit = 2 } }
@@ -10,6 +11,7 @@ LagLens = { Provide = function(addon, fn) provided[addon] = fn end } -- LagLens 
 local GAME = { "Test Sword", "Binds when picked up" }
 local ADDONS = { "Killed 3 times", "Standing Orders: 2 open" } -- Mob info and Other: hidden with no key held
 local inside, boom -- passes counted inside the fill after its first Show; a fill that errors
+local refillAfter, refillNow -- a tooltip another addon refills from the Show after its fill (TipTrim's pass)
 local function Line(tip, n, text)
   local name = tip:GetName()
   local L = _G[name .. "TextLeft" .. n] or CreateFrame("Frame", name .. "TextLeft" .. n)
@@ -41,12 +43,14 @@ local function ProcessInfo(tip, info)
   end
   if boom then error("an addon's post call failed") end
   tip:Show()
+  if refillAfter == tip then refillAfter, refillNow = nil, tip end -- the next Show is TipTrim's pass, as it returns
 end
-for _, tip in ipairs({ GameTooltip, ShoppingTooltip1 }) do
+for _, tip in ipairs({ GameTooltip, ShoppingTooltip1, ItemRefTooltip }) do
   rawset(tip, "HasScript", function(_, script) return script == "OnTooltipCleared" end)
   rawset(tip, "ProcessInfo", ProcessInfo)
 end
 LOGIN()
+hooksecurefunc(GameTooltip, "Show", function(t) if refillNow == t then refillNow = nil; t:ProcessInfo({}) end end)
 local function Hidden(tip, i)
   local L = _G[tip:GetName() .. "TextLeft" .. i]
   return L:GetText() == "" and not L:IsShown()
@@ -87,7 +91,18 @@ ShoppingTooltip1:ProcessInfo({})
 EXPECT("an unplaced comparison waits after its fill", Passes(ShoppingTooltip1) == 0 and not Hidden(ShoppingTooltip1, 3))
 rawset(ShoppingTooltip1, "__points", 2)
 TooltipComparisonManager:AnchorShoppingTooltips()
-EXPECT("placing it tidies it, once", Passes(ShoppingTooltip1) == 1 and Tidied(ShoppingTooltip1), Passes(ShoppingTooltip1))
+EXPECT("placing it tidies it, once, as its fill's pass", Passes(ShoppingTooltip1) == 1
+  and Passes(ShoppingTooltip1, "fill") == 1 and Tidied(ShoppingTooltip1), Passes(ShoppingTooltip1))
+
+-- Another addon's Show hook refills the tooltip as TipTrim's pass shows it after a fill: that refill ends inside
+-- TipTrim's pass, so a later pass tidies it, that frame.
+NOW = 100.5
+refillAfter = GameTooltip
+GameTooltip:ProcessInfo({})
+EXPECT("refilled inside TipTrim's pass: not tidied by it", not Hidden(GameTooltip, 3) and refillNow == nil)
+RUN_TIMERS() -- the end of the frame
+EXPECT("a later pass tidies the refill", Tidied(GameTooltip) and Passes(GameTooltip, "later") == 1,
+  Passes(GameTooltip, "later"))
 
 -- A fill that errors never reports its end: its Shows are tidied at the end of GameTooltip's update, that frame.
 NOW = 101
@@ -104,3 +119,17 @@ NOW = 102
 before = Passes(GameTooltip)
 GameTooltip:ProcessInfo({})
 EXPECT("from then on that tooltip's Shows are tidied at once", inside == before + 1, inside - before)
+
+-- A chat link's fill that errors while GameTooltip is hidden (its update, and TipTrim's hook there, don't run): the
+-- link's next-frame check finds the fill never ended, even when it runs at the end of that same frame.
+NOW = 103
+rawset(GameTooltip, "__shown", false)
+local unclosed = provided.TipTrim().unclosed
+boom = true
+ok = pcall(ItemRefTooltip.ProcessInfo, ItemRefTooltip, {})
+boom = false
+EXPECT("the link's failed fill waits", not ok and not Hidden(ItemRefTooltip, 3))
+RUN_TIMERS() -- the end of the same frame
+r = provided.TipTrim()
+EXPECT("its next-frame check tidies it, counted as unclosed", Tidied(ItemRefTooltip) and r.unclosed == unclosed + 1,
+  r.unclosed - unclosed)
