@@ -44,6 +44,13 @@ rawset(GameTooltip, "Hide", function(self)
   rawset(self, "__shown", false)
   SCRIPT(self, "OnHide")
 end)
+-- The game's options page (a button there opens the window), and a bag with gear for test builds' /trim stress.
+Settings = { RegisterCanvasLayoutCategory = function() return {} end, RegisterAddOnCategory = nop }
+C_Container = { GetContainerNumSlots = function(bag) return bag == 0 and 1 or 0 end,
+  GetContainerItemLink = function() return "|Hitem:2488|h[Gladius]|h" end }
+C_Item = { GetItemInfoInstant = function() return 2488, "Weapon", "Swords", "INVTYPE_WEAPON", 135321 end }
+rawset(GameTooltip, "SetBagItem", function(self) SCRIPT(self, "OnTooltipCleared") end) -- a refill
+rawset(GameTooltip, "IsOwned", function(_, f) return f == rawget(_G, "TipTrimStressButton") end)
 local ns = LOGIN()
 
 -- An item tooltip stays up, so a setting changed in the window tidies it again.
@@ -85,6 +92,32 @@ local chip = Find("Button", function(f) return rawget(f, "__s_OnDragStart") ~= n
 Own("a block's tooltip shown", function() SCRIPT(chip, "OnEnter") end, "resets")
 Own("a block dragged: its tooltip hidden", function() SCRIPT(chip, "OnDragStart") end, "hides")
 SCRIPT(TipTrimOptionsFrame, "OnHide") -- closed mid-drag: the drag is dropped
+-- Dragged again and dropped on another key's box: the block moves there, and the item tooltip is tidied again.
+local id = chip.id -- the chips are dealt out again after the move
+local target = ns.SlotOf(id) == "never" and "Always shown" or "Never shown"
+local drop = Find("Frame", function(f) return rawget(f, "head") ~= nil and f.head:GetText() == target end)
+MouseIsOver = function(f) return f == drop end
+SCRIPT(chip, "OnDragStart")
+Own("a block dropped on another key", function() SCRIPT(chip, "OnDragStop") end, "passes")
+EXPECT("it moved there", ns.SlotOf(id) == (target == "Never shown" and "never" or "always"), ns.SlotOf(id))
+local link = Find("CheckButton", function(f) return rawget(f, "label") ~= nil and f.label:GetText() == "link" end)
+Own("a key's link box clicked", function() SCRIPT(link, "OnClick") end, "passes")
+-- The Duplicates tab: an addon's row, its tooltip and its tick box.
+ns.DB().seen = { auction = { MadeUpPricesA = { sample = "Auction: 3g" }, MadeUpPricesB = { sample = "AH: 3g" } } }
+-- Its pages aren't made yet: say so (the stub's frames answer any field with a function).
+for _, page in ipairs({ "supported", "dupes" }) do rawset(TipTrimOptionsFrame, page, false) end
+SCRIPT(TipTrimOptionsFrameTab3, "OnClick")
+local row = Find("Frame", function(f) return rawget(f, "check") ~= nil and f.addon ~= nil end)
+Own("a duplicates row's tooltip shown", function() SCRIPT(row, "OnEnter") end, "resets")
+Own("its tick box: that addon's lines hidden there", function() SCRIPT(row.check, "OnClick") end, "passes")
+-- The game's options page: its button's tooltip.
+local open = Find("Button", function(f) return f:GetText() == "Open TipTrim settings" end)
+Own("the options page button's tooltip shown", function() SCRIPT(open, "OnEnter") end, "resets")
+-- Test builds' /trim stress button: its tooltip, refilled every frame.
+ns.StressTest()
+Own("the stress button's tooltip shown", function() SCRIPT(TipTrimStressButton, "OnEnter") end, "resets")
+Own("and refilled each frame", function() SCRIPT(TipTrimStressButton, "OnUpdate", 0.016) end, "resets")
+SCRIPT(TipTrimStressButton, "OnClick")
 
 -- The tour panel's buttons (a slash command starts it: that runs in the game's chat code, which LagLens times).
 SAY("demo")
