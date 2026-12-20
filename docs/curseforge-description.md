@@ -45,35 +45,35 @@ Most tooltip addons add lines or restyle the tooltip. TipTrim takes lines away:
 
 ## Screenshots
 
-![Holding Ctrl, Alt and Shift over an item, alone and together](https://raw.githubusercontent.com/MatthewSokol/TipTrim/main/docs/screenshots/keys.gif)
+![Holding Ctrl, Alt and Shift over an item, alone and together](https://media.forgecdn.net/attachments/2438/855/01-keys-gif.gif)
 
 *Hold one key or several to show their blocks (Ctrl: IDs, Alt: sources, Shift: prices and professions); let go and they hide again.*
 
-![The same item tooltip without TipTrim and with it](https://raw.githubusercontent.com/MatthewSokol/TipTrim/main/docs/screenshots/before-after.png)
+![The same item tooltip without TipTrim and with it](https://media.forgecdn.net/attachments/2438/856/02-before-after-png.png)
 
 *The same item tooltip without TipTrim (left) and with it, no key held (right).*
 
-![Holding Shift shows the price blocks](https://raw.githubusercontent.com/MatthewSokol/TipTrim/main/docs/screenshots/shift.png)
+![Holding Shift shows the price blocks](https://media.forgecdn.net/attachments/2438/857/03-shift-png.png)
 
 *Holding Shift shows the price blocks.*
 
-![A mob tooltip: basic lines and quest progress](https://raw.githubusercontent.com/MatthewSokol/TipTrim/main/docs/screenshots/mob.png)
+![A mob tooltip: basic lines and quest progress](https://media.forgecdn.net/attachments/2438/858/04-mob-png.png)
 
 *A mob tooltip keeps its basic lines and your quest progress.*
 
-![The settings window](https://raw.githubusercontent.com/MatthewSokol/TipTrim/main/docs/screenshots/settings.png)
+![The settings window](https://media.forgecdn.net/attachments/2438/859/05-settings-png.png)
 
 *The settings window: drag blocks between keys.*
 
-![The Supported addons tab](https://raw.githubusercontent.com/MatthewSokol/TipTrim/main/docs/screenshots/supported.png)
+![The Supported addons tab](https://media.forgecdn.net/attachments/2438/860/06-supported-png.png)
 
 *The Supported addons tab.*
 
-![The Duplicates tab: which addons add lines to each block](https://raw.githubusercontent.com/MatthewSokol/TipTrim/main/docs/screenshots/duplicates.png)
+![The Duplicates tab: which addons add lines to each block](https://media.forgecdn.net/attachments/2438/861/07-duplicates-png.png)
 
 *The Duplicates tab: which addons add lines to each block (here the tour's made-up addons); untick one to hide its lines there.*
 
-![The tour beside its tooltip](https://raw.githubusercontent.com/MatthewSokol/TipTrim/main/docs/screenshots/tour.png)
+![The tour beside its tooltip](https://media.forgecdn.net/attachments/2438/862/08-tour-png.png)
 
 *`/trim demo` walks through every feature in the real tooltip and settings window.*
 
