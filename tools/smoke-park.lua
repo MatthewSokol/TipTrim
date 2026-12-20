@@ -44,8 +44,10 @@ local function Fill()
   for i, text in ipairs(TEXTS) do L[i]:SetText(text); L[i]:Show() end
   rawset(GameTooltip, "__lines", #TEXTS)
   rawset(GameTooltip, "__shown", true)
-  OnItem(GameTooltip, { lines = { { leftText = TEXTS[1] }, { leftText = TEXTS[2] } } })
-  GameTooltip:Show()
+  FILL(GameTooltip, function()
+    OnItem(GameTooltip, { lines = { { leftText = TEXTS[1] }, { leftText = TEXTS[2] } } })
+    GameTooltip:Show()
+  end)
 end
 -- What line i's TOP hangs from (a line number, or "?"), and its y offset.
 local function Top(i)

@@ -8,9 +8,10 @@ LOGIN()
 local OnItem = postCalls[1]
 EXPECT("the item post call is registered", OnItem ~= nil)
 
--- The game's two lines, then two lines addons added: MobInfo2's kills (Mob info, Alt) and one for Other (Alt).
+-- The game's two lines, then two lines addons added: MobInfo2's kills (Mob info, Alt) and one for Other (Alt). Then
+-- the tooltip is shown; between: what else happens after the item post call, before that Show.
 local TEXTS = { "Test Sword", "Binds when picked up", "Killed 3 times", "Standing Orders: 2 open" }
-local function Fill(tip)
+local function Fill(tip, between)
   local name = tip:GetName()
   for i, text in ipairs(TEXTS) do
     local L = _G[name .. "TextLeft" .. i] or CreateFrame("Frame", name .. "TextLeft" .. i)
@@ -20,7 +21,11 @@ local function Fill(tip)
   end
   rawset(tip, "__lines", #TEXTS)
   rawset(tip, "__shown", true)
-  OnItem(tip, { lines = { { leftText = TEXTS[1] }, { leftText = TEXTS[2] } } })
+  FILL(tip, function()
+    OnItem(tip, { lines = { { leftText = TEXTS[1] }, { leftText = TEXTS[2] } } })
+    if between then between() end
+    tip:Show()
+  end)
 end
 local function Hidden(tip, i)
   local L = _G[tip:GetName() .. "TextLeft" .. i]
@@ -37,17 +42,13 @@ end
 
 -- First frame: GameTooltip's update hasn't run yet (just shown, nothing to wait for), so the Show tidies at once.
 Fill(GameTooltip)
-GameTooltip:Show()
 EXPECT("a tooltip shown before the update ever ran is tidied at once", Tidied(GameTooltip))
 
 -- Its update ran this frame; next frame the game refills it three times inside that update.
 TICK(0.016)
 NOW = 100.016
 local before = Passes(GameTooltip)
-for _ = 1, 3 do
-  Fill(GameTooltip)
-  GameTooltip:Show()
-end
+for _ = 1, 3 do Fill(GameTooltip) end
 EXPECT("refills inside GameTooltip's update wait", not Hidden(GameTooltip, 3) and Passes(GameTooltip) == before)
 TICK(0.016) -- the end of that update: TipTrim's hook
 EXPECT("the end of the update tidies it", Tidied(GameTooltip))
@@ -55,14 +56,12 @@ EXPECT("once for the three refills", Passes(GameTooltip) == before + 1, Passes(G
 
 -- After the update in that frame (an event, another addon's update): tidied at once.
 Fill(GameTooltip)
-GameTooltip:Show()
 EXPECT("a refill after the update in the same frame is tidied at once", Tidied(GameTooltip))
 
 -- A comparison tooltip filled before the game places it (ANCHOR_NONE, no points) waits for AnchorShoppingTooltips.
 rawset(ShoppingTooltip1, "__anchor", "ANCHOR_NONE")
 rawset(ShoppingTooltip1, "__points", 0)
 Fill(ShoppingTooltip1)
-ShoppingTooltip1:Show()
 EXPECT("an unplaced comparison tooltip waits", not Hidden(ShoppingTooltip1, 3))
 rawset(ShoppingTooltip1, "__points", 2)
 TooltipComparisonManager:AnchorShoppingTooltips()
@@ -71,13 +70,11 @@ EXPECT("placing it tidies it", Tidied(ShoppingTooltip1))
 -- A tooltip anchored some other way (no points, but not ANCHOR_NONE) is tidied at once.
 rawset(ShoppingTooltip2, "__anchor", "ANCHOR_CURSOR")
 Fill(ShoppingTooltip2)
-ShoppingTooltip2:Show()
 EXPECT("a tooltip with another anchor type is tidied at once", Tidied(ShoppingTooltip2))
 
 -- GameTooltip's update hook gone quiet (another addon replaced its script): nothing waits on it.
 NOW = 101
 Fill(GameTooltip)
-GameTooltip:Show()
 EXPECT("with no recent update, a refill is tidied at once", Tidied(GameTooltip))
 
 -- A pass deferred while the update is pending sets no timer; one deferred because the tooltip is unplaced sets one,
@@ -91,15 +88,11 @@ scheduled = 0
 NOW = 102
 TICK(0.016) -- GameTooltip's update ran this frame
 NOW = 102.016 -- next frame: its update is pending
-Fill(GameTooltip) -- (the item post call sets its own next-frame check)
-scheduled = 0
-GameTooltip:Show()
+Fill(GameTooltip, function() scheduled = 0 end) -- after the item post call, which sets its own next-frame check
 EXPECT("a pass deferred while the update is pending sets no timer", scheduled == 0, scheduled)
 TICK(0.016) -- the update ran this frame: no longer pending
 rawset(ShoppingTooltip1, "__points", 0)
-Fill(ShoppingTooltip1)
-scheduled = 0
-ShoppingTooltip1:Show()
+Fill(ShoppingTooltip1, function() scheduled = 0 end)
 EXPECT("an unplaced comparison sets one timer", scheduled == 1, scheduled)
 scheduled = 0
 RUN_TIMERS()

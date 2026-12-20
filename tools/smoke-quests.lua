@@ -38,8 +38,10 @@ Line("    Red Linen Bandana: 2/6", "Questie")      -- 6
 Line("Killed 3 times", "MobInfo2")                 -- 7: MobInfo2's row (Mob info, Alt)
 Line("[60+] The Fallen Hero")                       -- 8: a tag with a suffix, whoever added it
 rawset(GameTooltip, "__shown", true)
-OnItem(GameTooltip, { lines = { { leftText = "Defias Pillager" }, { leftText = "Level 14 Humanoid" } } })
-GameTooltip:Show()
+FILL(GameTooltip, function()
+  OnItem(GameTooltip, { lines = { { leftText = "Defias Pillager" }, { leftText = "Level 14 Humanoid" } } })
+  GameTooltip:Show()
+end)
 
 EXPECT("a dungeon quest's title shows with no key", not Hidden(3))
 EXPECT("and its objective", not Hidden(4))

@@ -43,8 +43,10 @@ Line("Ctrl + right click or ALT-I for the full tree", "ItemTree")  -- 7: its las
 Line("Total owned: 60", "SomeBags")                                -- 8: added after ItemTree's block
 Line("Item ID: 2589", "SomeIDs")                                   -- 9
 rawset(GameTooltip, "__shown", true)
-OnItem(GameTooltip, { lines = { { leftText = "Linen Cloth" }, { leftText = "Crafting Reagent" } } })
-GameTooltip:Show()
+FILL(GameTooltip, function()
+  OnItem(GameTooltip, { lines = { { leftText = "Linen Cloth" }, { leftText = "Crafting Reagent" } } })
+  GameTooltip:Show()
+end)
 
 EXPECT("ItemTree's block is hidden with no key", Hidden(4) and Hidden(5) and Hidden(7))
 EXPECT("an owned count added after ItemTree's block shows with no key", not Hidden(8))
@@ -71,16 +73,20 @@ n = 0
 Line("Linen Cloth")
 Line("Crafting Reagent")
 Line("Sells for", "Blackthornes_Butler")
-OnItem(GameTooltip, { lines = { { leftText = "Linen Cloth" }, { leftText = "Crafting Reagent" } } })
-GameTooltip:Show()
+FILL(GameTooltip, function()
+  OnItem(GameTooltip, { lines = { { leftText = "Linen Cloth" }, { leftText = "Crafting Reagent" } } })
+  GameTooltip:Show()
+end)
 for _, hook in ipairs(cleared or {}) do hook(GameTooltip) end
 n = 0
 Line("Linen Cloth")
 Line("Crafting Reagent")
 Line("Sells for")
 ns.SetLineOwner(GameTooltip, 3, "DemoAuctions")
-OnItem(GameTooltip, { lines = { { leftText = "Linen Cloth" }, { leftText = "Crafting Reagent" } } })
-GameTooltip:Show()
+FILL(GameTooltip, function()
+  OnItem(GameTooltip, { lines = { { leftText = "Linen Cloth" }, { leftText = "Crafting Reagent" } } })
+  GameTooltip:Show()
+end)
 local dump2 = table.concat(SAY("dump"), "\n")
 EXPECT("an owner set by line number wins over one found by the text", dump2:find("DemoAuctions", 1, true) ~= nil
   and dump2:find("Blackthornes_Butler", 1, true) == nil, dump2)

@@ -111,9 +111,30 @@ function RUN_TIMERS()
 end
 
 -- The tooltips TipTrim tracks.
-for _, name in ipairs({ "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2",
-  "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2" }) do CreateFrame("GameTooltip", name) end
+local TOOLTIPS = { "GameTooltip", "ItemRefTooltip", "ShoppingTooltip1", "ShoppingTooltip2",
+  "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2" }
+for _, name in ipairs(TOOLTIPS) do CreateFrame("GameTooltip", name) end
 UIParent = CreateFrame("Frame", "UIParent")
+
+-- The tooltip data system's fill, as the client runs it (SetBagItem, SetHyperlink, RefreshData...): ProcessInfo
+-- clears the tooltip, adds the game's lines, runs the tooltip post calls (TipTrim's, then other addons', which add
+-- lines and show it) and shows it. FILL(tip, fn) runs fn, a scenario's post calls and Shows, inside the tooltip's
+-- ProcessInfo, so TipTrim's hook on it runs as the fill returns. Only a script that sets FILLS = true before LOGIN()
+-- gives the tooltips a ProcessInfo (the smoke-*-fill.lua variants); without one FILL just runs fn, and TipTrim tidies
+-- on each Show, as on a tooltip with no ProcessInfo.
+FILLS = false
+local function ProcessInfo(_, fn) fn() end
+function FILL(tip, fn)
+  if FILLS then tip:ProcessInfo(fn) else fn() end
+end
+-- Dev builds' pass log: the passes cause started (fill, show, later, refresh...), skips left out.
+function PASSES(cause)
+  local n = 0
+  for _, line in ipairs(TipTrimDB and TipTrimDB.passLog or {}) do
+    if line:find("^[%d.]+ %S+ " .. cause .. " %d") then n = n + 1 end
+  end
+  return n
+end
 
 local function no() return false end
 IsControlKeyDown, IsAltKeyDown, IsShiftKeyDown = no, no, no
@@ -164,6 +185,9 @@ function LOAD_ADDON()
 end
 
 function LOGIN()
+  if FILLS then -- before TipTrim hooks the tooltips
+    for _, name in ipairs(TOOLTIPS) do rawset(_G[name], "ProcessInfo", ProcessInfo) end
+  end
   local ns = LOAD_ADDON()
   FIRE("ADDON_LOADED", ADDON_NAME)
   FIRE("PLAYER_LOGIN")
