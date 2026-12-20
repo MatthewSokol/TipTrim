@@ -45,10 +45,11 @@ local function ProcessInfo(tip, info)
   tip:Show()
   if refillAfter == tip then refillAfter, refillNow = nil, tip end -- the next Show is TipTrim's pass, as it returns
 end
-for _, tip in ipairs({ GameTooltip, ShoppingTooltip1, ItemRefTooltip }) do
+for _, tip in ipairs({ GameTooltip, ShoppingTooltip1, ShoppingTooltip2, ItemRefTooltip }) do
   rawset(tip, "HasScript", function(_, script) return script == "OnTooltipCleared" end)
   rawset(tip, "ProcessInfo", ProcessInfo)
 end
+rawset(ShoppingTooltip2, "RefreshData", function(tip) ProcessInfo(tip, {}) end) -- the game's other fill
 LOGIN()
 hooksecurefunc(GameTooltip, "Show", function(t) if refillNow == t then refillNow = nil; t:ProcessInfo({}) end end)
 local function Hidden(tip, i)
@@ -133,3 +134,34 @@ RUN_TIMERS() -- the end of the same frame
 r = provided.TipTrim()
 EXPECT("its next-frame check tidies it, counted as unclosed", Tidied(ItemRefTooltip) and r.unclosed == unclosed + 1,
   r.unclosed - unclosed)
+
+-- RefreshData (the game refreshing a tooltip's data in place) is a fill too: its Shows wait, one pass at its end.
+NOW = 104
+local held = provided.TipTrim().held
+ShoppingTooltip2:RefreshData()
+EXPECT("RefreshData: its three Shows held, one pass at its end", provided.TipTrim().held == held + 3
+  and Passes(ShoppingTooltip2) == 1 and Passes(ShoppingTooltip2, "fill") == 1 and Tidied(ShoppingTooltip2),
+  Passes(ShoppingTooltip2))
+
+-- A fill that errors, then nothing until the next frame (no timer, no GameTooltip update): the tooltip's next Show
+-- finds the fill never ended, and tidies at once.
+NOW = 105
+unclosed = provided.TipTrim().unclosed
+boom = true
+ok = pcall(ShoppingTooltip1.ProcessInfo, ShoppingTooltip1, {})
+boom = false
+NOW = 105.016
+ShoppingTooltip1:Show()
+EXPECT("the next frame's Show closes the failed fill and tidies", not ok and Tidied(ShoppingTooltip1)
+  and provided.TipTrim().unclosed == unclosed + 1)
+-- The same, and the next frame fills that tooltip again: that fill closes the last one, and isn't held.
+NOW = 106
+unclosed = provided.TipTrim().unclosed
+boom = true
+ok = pcall(ShoppingTooltip2.ProcessInfo, ShoppingTooltip2, {})
+boom = false
+NOW = 106.016
+before = Passes(ShoppingTooltip2)
+ShoppingTooltip2:ProcessInfo({})
+EXPECT("the next frame's fill closes the failed one; its Shows are tidied at once", not ok
+  and provided.TipTrim().unclosed == unclosed + 1 and inside == before + 1, inside - before)
