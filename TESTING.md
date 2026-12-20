@@ -22,7 +22,7 @@ Priorities: **[P1]** blocks the next Beta or Release, **[P2]** needed this cycle
 
 - [ ] 1.1 [beta] [P1] `pipeline.js loop` passes: brackets, TOC lists every file, installed copy matches. *auto executed · after every edit; auto validated*
 - [x] 1.2 [release] [P2] Clean install: with no saved TipTrim settings, log in: no Lua errors, chat logging off, the blocks start where the README says. Passed 2026-12-19 with the 0.3.0 release zip: no Lua errors, chat logging Off, the blocks at their defaults.
-- [ ] 1.3 [release] [P2] Upgrade from the last release: install over it and log in: your layout, words, own blocks and chat-logging choice are kept, and no Lua errors.
+- [x] 1.3 [release] [P2] Upgrade from the last release: install over it and log in: your layout, words, own blocks and chat-logging choice are kept, and no Lua errors. Passed 2026-12-19 with the 0.3.0 release zip over a 0.2.1-era save: no Lua errors in 4 sessions; layout, words, own blocks, muted addons, linked keys and chat logging Basic all kept.
 
 ## 2 Changes
 
