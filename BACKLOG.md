@@ -24,10 +24,13 @@ Ideas and requests not yet scheduled. GitHub issues come first; this holds what 
   setters, after the game's fill has ended (Pawn's SetBagItem and SetHyperlink hooks, ItemRack, LOF), still get a
   pass each in a Shift sweep. Hook the setters too, once the dev builds' burst log (`TipTrimDB.burstLog`) shows how
   often they happen: it widens TipTrim's hook surface.
-- 7 P4 Faster first sort of new lines: `HasWord` (TipTrim/Rules.lua) checks the word with a plain `find` before its
-  pattern, the same result (the pattern only escapes the word and adds frontiers), about 27% faster on new lines.
-  Written and tested for the 1.0.0 performance work, then dropped (`.devroutine/out/perf-2026-12-20/patches/pr7.patch`,
-  not in git). Ride along the next time TipTrim/Rules.lua changes.
+- 7 P4 Faster first sort of new lines: `HasWord` (TipTrim/Rules.lua) checks the word as plain text before its
+  pattern, `find(text, word, 1, true) ~= nil and find(text, WordPattern(word)) ~= nil`: the same result (the pattern
+  only escapes the word and adds frontiers), about 27% faster on new lines. Written and tested for the 1.0.0
+  performance work, then dropped. Its test, a new tools/smoke-words.lua: words with a pattern's characters
+  ("break-even", "(bop)", "100%") or ending or starting with a sign ("boss:", "/bvp", "# listed") are found as whole
+  words, and one inside another word isn't ("rank" in "Franked letter"). Ride along the next time TipTrim/Rules.lua
+  changes.
 
 ## Done
 
