@@ -211,8 +211,21 @@ local function Regions(tip)
         if same then return c end
     end
     c = { nr = nr, nc = nc, regions = { tip:GetRegions() }, frames = { tip:GetChildren() }, inner = {}, all = {},
-        known = {} }
-    for _, r in ipairs(c.regions) do c.known[r] = true end
+        known = {}, others = {}, made = 0 }
+    -- others: the regions that aren't lines; made: how many lines the tooltip has ever made (all of them stay among
+    -- its regions: 200 font strings after one 100-line item). Fade deals with the lines itself.
+    local line = {}
+    for i = 1, nr or 0 do
+        local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
+        if not (L or R) then break end
+        c.made = i
+        if L then line[L] = true end
+        if R then line[R] = true end
+    end
+    for _, r in ipairs(c.regions) do
+        c.known[r] = true
+        if not line[r] then c.others[#c.others + 1] = r end
+    end
     for i, f in ipairs(c.frames) do
         c.known[f] = true
         c.inner[i] = f:GetNumRegions()
@@ -222,16 +235,31 @@ local function Regions(tip)
     return c
 end
 
+local fadeHidden, fadeMemo = {}, {} -- reused: a pass every frame would otherwise make them anew each time
 local function Fade(tip, s, n)
-    local hidden, lines = {}, {}
-    for i = 1, n do
-        local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
-        if L then lines[L] = true; if s.hidden[i] then hidden[L] = true end end
-        if R then lines[R] = true; if s.hidden[i] then hidden[R] = true end end
+    local hidden, memo = fadeHidden, fadeMemo -- the hidden lines' font strings; what Hangs found
+    wipe(hidden)
+    wipe(memo)
+    for i in pairs(s.hidden) do
+        if i <= n then
+            local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
+            if L then hidden[L] = true end
+            if R then hidden[R] = true end
+        end
     end
     if not next(hidden) then return end
     local c = Regions(tip)
-    local regions, frames, inner, known, memo = c.regions, c.frames, c.all, c.known, {}
+    -- The lines past the current ones (left from a longer tooltip, empty and hidden) hang from the last line: when
+    -- it is hidden they are faded as before (a line added after the pass stays unseen until the next one), without
+    -- reading each one's anchors. When it is shown they hang from shown lines and are left as they are.
+    if s.hidden[n] then
+        for i = n + 1, c.made do
+            local L, R = FS(tip, "Left", i), FS(tip, "Right", i)
+            if L then hidden[L] = true; if not s.faded[L] then s.faded[L] = L:GetAlpha(); L:SetAlpha(0) end end
+            if R then hidden[R] = true; if not s.faded[R] then s.faded[R] = R:GetAlpha(); R:SetAlpha(0) end end
+        end
+    end
+    local frames, inner, known = c.frames, c.all, c.known
     local function Hangs(obj, depth) -- does obj hang from a hidden line, directly or through other regions?
         if hidden[obj] then return true end
         if memo[obj] ~= nil then return memo[obj] end
@@ -247,12 +275,12 @@ local function Fade(tip, s, n)
         return false
     end
     local function Try(obj)
-        if not lines[obj] and not s.faded[obj] and Hangs(obj, 0) then
+        if not s.faded[obj] and Hangs(obj, 0) then
             s.faded[obj] = obj:GetAlpha()
             obj:SetAlpha(0)
         end
     end
-    for _, r in ipairs(regions) do Try(r) end
+    for _, r in ipairs(c.others) do Try(r) end
     for _, f in ipairs(frames) do Try(f) end
     for _, r in ipairs(inner) do Try(r) end
 end

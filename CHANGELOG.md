@@ -12,6 +12,7 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 ### Fixed
 
 - Moving across gear in your bags with Shift held costs fewer frames: TipTrim tidies an item's tooltip once per fill, instead of on every addon's Show during it (one frame in the log tidied 21 times across 3 refills).
+- Short item tooltips after long ones are tidied faster: the empty lines left over from the long one are no longer checked one by one.
 
 ### Other
 
