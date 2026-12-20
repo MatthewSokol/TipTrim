@@ -48,32 +48,46 @@ local function Dump()
     end
 end
 
--- /trim perf: what TipTrim's own work has cost since login, or since /trim perf reset. A pass's time takes in the
--- Show it calls, so the game's relayout and other addons' Show hooks are in it.
+-- /trim perf: what TipTrim's work and the redraw it asks for cost since login, or since /trim perf reset. A pass's
+-- time takes in the Show it calls, so the game's relayout and other addons' Show hooks are in it; work nested in it
+-- (a comparison refilled and tidied) counts as its own kind. The kinds add up to the time in all.
 local function Ago(s)
     s = math.floor(s + 0.5)
     if s < 60 then return s .. " s" end
     if s < 3600 then return ("%d min %d s"):format(math.floor(s / 60), s % 60) end
     return ("%d h %d min"):format(math.floor(s / 3600), math.floor(s % 3600 / 60))
 end
-local function Each(ms, n) return n > 0 and ("%.2f ms each"):format(ms / n) or "none" end
+local function Each(ms, n)
+    if n < 1 then return "none" end
+    return n == 1 and ("%.2f ms"):format(ms) or ("%.2f ms each"):format(ms / n)
+end
+local function Count(n, one, many) return ("%d %s"):format(n, n == 1 and one or many) end
+local function Times(n) return n == 1 and "once" or n == 2 and "twice" or n .. " times" end
 local function Perf(arg)
-    if arg == "reset" then ns.PerfReport(true); Print("counting TipTrim's own work afresh from now."); return end
+    if arg == "reset" then
+        ns.PerfReport(true)
+        Print("counting TipTrim's work and the redraw it asks for afresh from now.")
+        return
+    end
     local d = ns.PerfReport()
     Print(("TipTrim's work and the redraw it asks for (other addons' tooltip hooks run then too), in the last %s:"
         .. " %.1f ms in all, %.2f ms a second."):format(Ago(d.secs), d.ms, d.secs > 0 and d.ms / d.secs or 0))
-    print(("  %d tooltips tidied: %s, and %s showing them again at their new size."):format(d.passes,
+    print(("  tooltips tidied %s: %s, and %s showing them again at their new size."):format(Times(d.passes),
         Each(d.passMs, d.passes), Each(d.showMs, d.passes)))
-    print(("  %d refills undone (%s), %d new items read (%s), %d hidden tooltips put back (%s); %d late lines'"
-        .. " addons found (%.1f ms more)."):format(d.resets, Each(d.resetMs, d.resets), d.items,
-        Each(d.itemMs, d.items), d.hides, Each(d.hideMs, d.hides), d.owners, d.ownerMs))
-    print(("  %d times a tooltip waited, to be tidied in one go; %d times it was tidy already."):format(d.deferred,
-        d.skips))
-    if d.passSecs > 0 then
-        print(("  %d seconds had tidying in them: %.1f ms in each."):format(d.passSecs, d.ms / d.passSecs))
+    print(("  %s (%s), %s (%s), %s (%s); %s (%.1f ms)."):format(Count(d.resets, "refill undone", "refills undone"),
+        Each(d.resetMs, d.resets), Count(d.items, "new item read", "new items read"), Each(d.itemMs, d.items),
+        Count(d.hides, "hidden tooltip put back", "hidden tooltips put back"), Each(d.hideMs, d.hides),
+        Count(d.owners, "late line's addon found", "late lines' addons found"), d.ownerMs))
+    print(("  a tooltip waited %s, to be tidied in one go; it was tidy already %s."):format(Times(d.deferred),
+        Times(d.skips)))
+    if d.passSecs == 1 then
+        print(("  1 second had tidying in it: %.1f ms of tidying."):format(d.passMs + d.showMs))
+    elseif d.passSecs > 1 then
+        print(("  %d seconds had tidying in them: %.1f ms of tidying in each."):format(d.passSecs,
+            (d.passMs + d.showMs) / d.passSecs))
     end
     if d.worstMs then
-        print(("  worst frame: %.1f ms, %d tooltips tidied in it, %s ago."):format(d.worstMs, d.worstPasses,
+        print(("  worst frame: %.1f ms, tooltips tidied %s in it, %s ago."):format(d.worstMs, Times(d.worstPasses),
             Ago(d.worstAgo)))
     end
     print("  a frame at 60 fps is 16.7 ms. /trim perf reset counts afresh.")
@@ -166,7 +180,7 @@ local function Help()
     print("  /trim advice  - suggestions for other addons' settings (also the ones you said not to ask about)")
     print("  /trim dupes  ||  /trim mute <block> <addon>  ||  /trim unmute <block> <addon>  - hide one addon's lines in a block")
     print("  /trim dump  - how each line of the last item tooltip was sorted (what was hidden and why)")
-    print("  /trim perf  - how much time TipTrim's tidying took since login (/trim perf reset counts afresh)")
+    print("  /trim perf  - the time TipTrim's work and the redraw it asks for took since login (/trim perf reset counts afresh)")
     print("  /trim log off || basic || verbose  - chat logging; /trim log shows it")
     print("  /trim demo  - a two-minute tour of every feature (/trim demo next || back || off || list)")
     print("  /trim whatsnew  - what's new in this version (it also shows once after an update)")

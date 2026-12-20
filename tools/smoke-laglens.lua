@@ -96,9 +96,11 @@ NOW = 108
 local chat = table.concat(SAY("perf"), "\n")
 EXPECT("/trim perf names what it counts", chat:find("TipTrim's work and the redraw it asks for", 1, true) ~= nil, chat)
 EXPECT("all of it since login (16 + 11 ms)", chat:find("in the last 8 s: 27.0 ms in all", 1, true) ~= nil, chat)
-EXPECT("passes with ms each", chat:find("6 tooltips tidied: 1.00 ms each", 1, true) ~= nil, chat)
-EXPECT("the worst frame since login", chat:find("worst frame: 12.0 ms, 3 tooltips tidied in it, 8 s ago", 1, true) ~= nil,
-  chat)
+EXPECT("passes with ms each", chat:find("tooltips tidied 6 times: 1.00 ms each", 1, true) ~= nil, chat)
+EXPECT("the worst frame since login", chat:find("worst frame: 12.0 ms, tooltips tidied 3 times in it, 8 s ago", 1, true)
+  ~= nil, chat)
+EXPECT("the seconds with tidying: only the passes' ms", chat:find("2 seconds had tidying in them: 7.5 ms of tidying in each",
+  1, true) ~= nil, chat)
 SAY("perf reset")
 NOW = 109
 chat = table.concat(SAY("perf"), "\n")
@@ -210,10 +212,15 @@ EXPECT("no LagLens.Time for TipTrim's own event handler", calls == 0, timed .. "
 EXPECT("but its 4 ms are in TipTrim's own totals", r.ms == before.ms + 4, r.ms - before.ms)
 chat = table.concat(SAY("perf"), "\n")
 EXPECT("and in /trim perf's", chat:find("in the last 0 s: 4.0 ms in all", 1, true) ~= nil
-  and chat:find("  2 tooltips tidied", 1, true) ~= nil, chat)
+  and chat:find("  tooltips tidied twice: 1.00 ms each", 1, true) ~= nil, chat)
+EXPECT("one of a kind is said so", chat:find("0 refills undone (none), 0 new items read (none)", 1, true) ~= nil
+  and chat:find("  1 second had tidying in it: 4.0 ms of tidying.", 1, true) ~= nil, chat)
 Refill(GameTooltip) -- the same frame, after the handler
 EXPECT("work after the handler, in the same frame, goes to LagLens.Time again", timed == 4 and calls == 3,
   timed .. " in " .. calls)
+chat = table.concat(SAY("perf"), "\n")
+EXPECT("/trim perf: one refill, one new item", chat:find("1 refill undone (1.00 ms), 1 new item read (1.00 ms), 0 hidden"
+  .. " tooltips put back (none); 0 late lines' addons found (0.0 ms).", 1, true) ~= nil, chat)
 
 -- An error inside a piece of work leaves it open: the rest of that frame isn't timed, the next frame is again.
 NOW = 120
