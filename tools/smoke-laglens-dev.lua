@@ -55,3 +55,12 @@ Refill(GameTooltip)
 EXPECT("both passes wrote their line", #TipTrimDB.passLog == logged + 2 and ticks - t0 > 120, #TipTrimDB.passLog - logged)
 EXPECT("a reset, a new item and GameTooltip's pass sent", calls == 3, calls)
 EXPECT("none of the pass log's 120 ms in them", timed < 60, timed)
+
+-- A saved exp that isn't a table (a broken settings file) is passed over: switching TipTrim still works and marks.
+TipTrimDB.exp = "nofade"
+local n0 = #marks
+SAY("off")
+SAY("on")
+EXPECT("a broken exp in the saved settings is passed over", table.concat(marks, ", ", n0 + 1) == "trim off, trim on",
+  table.concat(marks, ", ", n0 + 1))
+TipTrimDB.exp = nil

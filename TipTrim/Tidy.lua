@@ -843,9 +843,10 @@ local function Switches()
     local db = ns.DB()
     if ns.demo or not db then return end
     local now, on = GetTime(), db.enabled and true or false
+    local exp = type(db.exp) == "table" and db.exp or {} -- a saved value that isn't a table is passed over
     if lastOn == nil then -- the first look, at load: nothing to compare with yet
         lastOn, offSince = on, not on and now or nil
-        for flag, v in pairs(db.exp or {}) do lastExp[flag] = v and true or false end
+        for flag, v in pairs(exp) do lastExp[flag] = v and true or false end
         return
     end
     if on ~= lastOn then
@@ -855,9 +856,9 @@ local function Switches()
         elseif offSince then offSecs, offSince = offSecs + now - offSince, nil end
     end
     if not devBuild then return end
-    for flag in pairs(db.exp or {}) do lastExp[flag] = lastExp[flag] or false end
+    for flag in pairs(exp) do lastExp[flag] = lastExp[flag] or false end
     for flag, was in pairs(lastExp) do
-        local is = (db.exp and db.exp[flag]) and true or false
+        local is = exp[flag] and true or false
         if is ~= was then
             lastExp[flag] = is
             LensMark(("exp %s %s"):format(flag, is and "on" or "off"))
@@ -1516,14 +1517,7 @@ table.insert(ns.onLoad, function()
     end
     devBuild = ns.IsDevBuild()
     if devBuild then StartPerfLog() end
-    -- LagLens, when it's installed (an optional dependency, so it loads first), shows TipTrim's own time and counts:
-    -- looked up now and again at login. TipTrim on or off now is where its marks start from.
     loadAt = GetTime()
-    Switches()
-    FindLagLens()
-    local login = CreateFrame("Frame")
-    login:RegisterEvent("PLAYER_LOGIN")
-    login:SetScript("OnEvent", FindLagLens)
     -- TipTrim's own frame: the game's profiler charges what it runs to TipTrim already (ns.OwnScript).
     local f = CreateFrame("Frame")
     f:RegisterEvent("MODIFIER_STATE_CHANGED")
@@ -1542,6 +1536,14 @@ table.insert(ns.onLoad, function()
             if _G[name] then comparison[_G[name]] = true end
         end
     end
+    -- LagLens, when it's installed (an optional dependency, so it loads first), shows TipTrim's own time and counts:
+    -- looked up now and again at login. TipTrim on or off now is where its marks start from. Last, after TipTrim's
+    -- own hooks: nothing in it can keep them from being set.
+    Switches()
+    FindLagLens()
+    local login = CreateFrame("Frame")
+    login:RegisterEvent("PLAYER_LOGIN")
+    login:SetScript("OnEvent", FindLagLens)
 end)
 
 -- Tooltip position (/trim cursor, the settings window): the tooltip for what you point at in the world (a mob, a
