@@ -1086,7 +1086,7 @@ end
 local timerSet, inTimer = false, false
 local function TimerFlush()
     timerSet, inTimer = false, true
-    TimedFlush()
+    if next(dirty) then TimedFlush() end -- the other flushes may have left it nothing: then nothing is timed
     inTimer = false
 end
 -- withTimer: also catch it on the next frame (not needed while GameTooltip's update hook is still to run).

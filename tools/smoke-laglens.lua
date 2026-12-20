@@ -5,6 +5,7 @@
 local postCalls = {}
 TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) postCalls[#postCalls + 1] = fn end }
 Enum = { TooltipDataType = { Item = 0 } }
+TooltipComparisonManager = { AnchorShoppingTooltips = function() end }
 STUB_VERSION = "v1.0.0"
 local ticks = 0 -- a clock that moves 1 ms per read: a pass reads it 3 times (1 ms pass, 1 ms Show), a reset or an item twice
 debugprofilestop = function() ticks = ticks + 1; return ticks end
@@ -14,7 +15,7 @@ local provided, timed, calls, marks = {}, 0, 0, {}
 LagLens = { Provide = function(addon, fn) provided[addon] = fn end,
   Time = function(addon, ms) if addon == "TipTrim" then timed, calls = timed + ms, calls + 1 end end,
   Mark = function(addon, text) marks[#marks + 1] = addon .. ": " .. text end }
-for _, tip in ipairs({ GameTooltip, ShoppingTooltip1 }) do -- the game's tooltips have it
+for _, tip in ipairs({ GameTooltip, ShoppingTooltip1, ShoppingTooltip2 }) do -- the game's tooltips have it
   rawset(tip, "HasScript", function(_, script) return script == "OnTooltipCleared" end)
 end
 local ns = LOGIN()
@@ -97,6 +98,51 @@ EXPECT("a flush is one piece with its pass inside: 4 ms, one call", timed == 4 a
 EXPECT("the pass waited, then ran", r.deferred == 1 and r.passes == 7 and r.causes == "sh6 lt1",
   tostring(r.deferred) .. " " .. Show(r) .. " " .. tostring(r.causes))
 
+-- The other flushes are one piece each too: the next frame's timer, and the game placing the comparison tooltips.
+-- Passes wait while a comparison tooltip isn't placed yet (ANCHOR_NONE, no points).
+local COMPARE = { ShoppingTooltip1, ShoppingTooltip2 }
+local function Unplace()
+  for _, tip in ipairs(COMPARE) do rawset(tip, "__anchor", "ANCHOR_NONE"); rawset(tip, "__points", 0) end
+end
+local function Place() for _, tip in ipairs(COMPARE) do rawset(tip, "__points", 2) end end
+NOW = 111
+for _, tip in ipairs(COMPARE) do Refill(tip) end -- shown where they are: tidied at once
+RUN_TIMERS()
+Unplace()
+local d0 = provided.TipTrim().deferred
+ns.Changed() -- a setting changes while the game moves them: their passes wait (GameTooltip's runs at once)
+local r0 = provided.TipTrim()
+Place() -- placed without the game's AnchorShoppingTooltips (another addon): the next frame's timer tidies them
+timed, calls = 0, 0
+RUN_TIMERS()
+r = provided.TipTrim()
+EXPECT("the timer's flush is one piece, both passes in it: 7 ms, one call", timed == 7 and calls == 1,
+  timed .. " in " .. calls)
+EXPECT("both waited, then ran there", r0.deferred == d0 + 2 and r.passes == r0.passes + 2,
+  r0.deferred - d0 .. " " .. Show(r))
+NOW = 111.5
+Unplace()
+for _, tip in ipairs(COMPARE) do Refill(tip) end -- filled again before they're placed: their passes wait
+r0 = provided.TipTrim()
+Place()
+timed, calls = 0, 0
+TooltipComparisonManager:AnchorShoppingTooltips()
+r = provided.TipTrim()
+EXPECT("placing them (TipTrim's hook) is one piece: 7 ms, one call", timed == 7 and calls == 1, timed .. " in " .. calls)
+EXPECT("both tidied there", r.passes == r0.passes + 2, Show(r))
+timed, calls = 0, 0
+RUN_TIMERS()
+EXPECT("the timer set while they waited has nothing left: nothing sent", calls == 0, timed .. " in " .. calls)
+ShoppingTooltip2:Hide()
+-- The mouse leaves: putting the lines back as they were (OnHide) is one piece.
+r0 = provided.TipTrim()
+timed, calls = 0, 0
+SCRIPT(GameTooltip, "OnHide")
+r = provided.TipTrim()
+EXPECT("hiding a tidied tooltip: one piece, one call", timed == 1 and calls == 1 and r.hides == r0.hides + 1,
+  timed .. " in " .. calls .. ", hides " .. r.hides - r0.hides)
+Refill(GameTooltip) -- shown again for what follows
+
 -- Shift pressed: TipTrim's own MODIFIER_STATE_CHANGED handler tidies both tooltips again. The game's profiler charges
 -- TipTrim's own frames to TipTrim already: no LagLens.Time for it, but it counts in TipTrim's own totals.
 NOW = 112
@@ -130,18 +176,22 @@ EXPECT("and counted again", r.ms == before.ms + 4 and r.passes == before.passes 
 -- settings window's checkbox. And the seconds it was off.
 NOW = 130
 local n0 = #marks
-SAY("off")
+local ons = {} -- LagLens's on after each switch
+local function On() ons[#ons + 1] = tostring(provided.TipTrim().on) end
+SAY("off"); On()
 NOW = 135
-SAY("on")
-SAY("toggle")
+SAY("on"); On()
+SAY("toggle"); On()
 NOW = 136
-TipTrim_Toggle()
-ns.DB().enabled = false; ns.Changed() -- what the settings window's checkbox does
-ns.DB().enabled = true; ns.Changed()
-SAY("on") -- already on: no mark
+TipTrim_Toggle(); On() -- the key binding
+ns.DB().enabled = false; ns.Changed(); On() -- what the settings window's checkbox does
+ns.DB().enabled = true; ns.Changed(); On()
+SAY("on"); On() -- already on: no mark
 local said = table.concat(marks, ", ", n0 + 1)
 EXPECT("a mark each time it changes", said == "TipTrim: trim off, TipTrim: trim on, TipTrim: trim off, TipTrim: trim on, "
   .. "TipTrim: trim off, TipTrim: trim on", said)
+EXPECT("and LagLens's on follows each switch", table.concat(ons, " ") == "false true false true false true true",
+  table.concat(ons, " "))
 r = provided.TipTrim()
 EXPECT("the seconds it was off", r.offSecs == 6 and r.on == true, r.offSecs)
 
