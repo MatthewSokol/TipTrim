@@ -163,6 +163,7 @@ loader:SetScript("OnEvent", function(self, _, name)
     Migrate(TipTrimDB)
     Merge(TipTrimDB, ns.DEFAULTS)
     TipTrimDB.geoLog = nil -- an old dev diagnostic
+    if type(TipTrimDB.exp) ~= "table" then TipTrimDB.exp = nil end -- test builds' /trim exp: a broken value is dropped
     for _, fn in ipairs(ns.onLoad) do fn() end
     ns.Log("basic", "loaded " .. ns.Version() .. ". Type /trim for commands.")
 end)

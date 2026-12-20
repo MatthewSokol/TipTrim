@@ -11,7 +11,9 @@ LagLens = { Time = function(_, ms) timed, calls = timed + ms, calls + 1 end,
 for _, tip in ipairs({ GameTooltip, ShoppingTooltip1 }) do -- the game's tooltips have it
   rawset(tip, "HasScript", function(_, script) return script == "OnTooltipCleared" end)
 end
+TipTrimDB = { exp = 1 } -- a broken settings file: dropped at load, or every pass and /trim exp would fail
 LOGIN() -- the stub's version is a dev build
+EXPECT("a saved exp that isn't a table is dropped at load", TipTrimDB.exp == nil, tostring(TipTrimDB.exp))
 local OnItem = postCalls[1]
 
 SAY("exp nofade")
