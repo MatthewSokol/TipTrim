@@ -678,39 +678,67 @@ end)
 -- TipTrim's own work since login, in every build and never reset (each reader keeps its own starting copy: Since):
 -- passes with the milliseconds of the pass and of the Show after it (other addons' Show hooks run in it), skipped
 -- Shows, lines added late, owner look-ups, refills undone (resets), new items read (OnItem), hidden tooltips put back
--- (hides), the seconds with a pass in them, and ms: all of that time counted once (a comparison tidied, or a refill
--- undone, inside the main tooltip's Show is in that Show's time).
+-- (hides), the seconds with a pass in them, and ms: the timed work counted once (a comparison tidied, or a refill
+-- undone, inside the main tooltip's Show is in that Show's time; owner look-ups aren't in it).
 local perf = { calls = 0, deferred = 0, passes = 0, passMs = 0, showMs = 0, skips = 0, adds = 0, owners = 0,
     ownerMs = 0, resets = 0, resetMs = 0, items = 0, itemMs = 0, hides = 0, hideMs = 0, passSecs = 0, ms = 0 }
 local clock = debugprofilestop
+local function Clock() return clock and clock() or 0 end
 local devBuild = false -- set at login: the version can't change while playing
 
 -- Per frame (GetTime is the same all through one): TipTrim's milliseconds and passes. The game's addon profiler counts
 -- TipTrim's tooltip hooks for the tooltip's owner, not for TipTrim, so only these numbers show what TipTrim costs.
 -- Each reader (the dev perf log, LagLens, /trim perf) keeps the worst frame since it last read.
 local frameAt, frameMs, framePasses, passSec = -1, 0, 0, -1
-local inPass = 0 -- a pass and its Show are being timed (ns.Tidy): work done inside them is in their time already
 local readers = {}
 local function Reader()
     local r = { base = {}, at = 0, worstMs = 0, worstPasses = 0, worstAt = -1 }
     readers[#readers + 1] = r
     return r
 end
--- After each timed piece of work (a pass and its Show, a reset, a new item, an owner look-up, a hide): its ms; pass:
--- a pass.
-local function Spent(ms, pass)
+local function NewFrame(now) frameAt, frameMs, framePasses = now, 0, 0 end
+
+-- Timed work comes in regions: a pass with its Show, a refill undone (reset), a new item read, a hidden tooltip put
+-- back, a flush of the tooltips waiting to be tidied. One can run inside another (a comparison refilled and tidied
+-- inside the main tooltip's Show, a flush's passes): only the outermost one adds its time, so nothing counts twice.
+-- The depth is kept per frame: a region an error stopped is closed when the next frame starts.
+local depth, depthAt = 0, -1
+local logMs = 0 -- dev builds: time spent writing the pass log (LogPass), left out of the regions it ran in
+
+-- The outermost region's ms: into TipTrim's totals, its frame and each reader's worst frame.
+local function Spent(ms)
     local now = GetTime()
-    if now ~= frameAt then frameAt, frameMs, framePasses = now, 0, 0 end
-    if pass then
-        framePasses = framePasses + 1
-        local sec = math.floor(now)
-        if sec ~= passSec then passSec, perf.passSecs = sec, perf.passSecs + 1 end
-    end
-    if inPass > 0 then return end
+    if now ~= frameAt then NewFrame(now) end
     perf.ms, frameMs = perf.ms + ms, frameMs + ms
     for _, r in ipairs(readers) do
         if frameMs > r.worstMs then r.worstMs, r.worstPasses, r.worstAt = frameMs, framePasses, now end
     end
+end
+-- A region starts: returns the clock and the pass log's time so far, for Done.
+local function Begin()
+    local now = GetTime()
+    if now ~= depthAt then depth, depthAt = 0, now end
+    depth = depth + 1
+    return Clock(), logMs
+end
+-- A region ends: its ms, without the pass log written in it.
+local function Done(t0, log0)
+    local ms = Clock() - t0 - (logMs - log0)
+    depth = depth - 1
+    if depth <= 0 then
+        depth = 0
+        Spent(ms)
+    end
+    return ms
+end
+
+-- Each pass, nested ones too: its frame's passes, and the seconds with a pass in them.
+local function Passed()
+    local now = GetTime()
+    if now ~= frameAt then NewFrame(now) end
+    framePasses = framePasses + 1
+    local sec = math.floor(now)
+    if sec ~= passSec then passSec, perf.passSecs = sec, perf.passSecs + 1 end
 end
 -- What happened since the reader last started over: each counter's difference, the seconds, the worst frame.
 local function Since(r, now)
@@ -727,6 +755,7 @@ end
 
 local function Num(v) return (Readable(v) and type(v) == "number") and ("%.1f"):format(v) or "?" end
 local function LogPass(tip, what, hidden)
+    local t0 = Clock() -- its own time stays out of TipTrim's timed regions (logMs)
     local db = ns.DB()
     db.passLog = db.passLog or {}
     local ok, h, l, t = pcall(function() return tip:GetHeight(), tip:GetLeft(), tip:GetTop() end)
@@ -734,6 +763,7 @@ local function LogPass(tip, what, hidden)
         what or "show", tip:NumLines(), tostring(hidden or "-"), ok and Num(h) or "?", ok and Num(l) or "?",
         ok and Num(t) or "?"))
     for k = #db.passLog, 151, -1 do db.passLog[k] = nil end
+    logMs = logMs + Clock() - t0
 end
 ns.LogPass = LogPass
 
@@ -922,10 +952,17 @@ local function Flush()
         if s and s.item and tip:IsShown() then ns.Tidy(tip, "later") end
     end
 end
+-- A flush (at the end of GameTooltip's update, when the comparison is placed, or by the timer) is one timed region:
+-- its passes are inside it.
+local function TimedFlush()
+    local t0, log0 = Begin()
+    Flush()
+    Done(t0, log0)
+end
 local timerSet, inTimer = false, false
 local function TimerFlush()
     timerSet, inTimer = false, true
-    Flush()
+    TimedFlush()
     inTimer = false
 end
 -- withTimer: also catch it on the next frame (not needed while GameTooltip's update hook is still to run).
@@ -993,31 +1030,27 @@ function ns.Tidy(tip, cause)
         return
     end
     local lines, keys = tip:NumLines(), KeysHeld()
+    local what = type(cause) == "string" and cause or "show"
     s.keys = keys
     if s.sigGen == s.gen and s.sigLines == lines and s.sigVersion == ns.version and s.sigKeys == keys then
         perf.skips = perf.skips + 1
-        if devBuild then LogPass(tip, "skip " .. (type(cause) == "string" and cause or "show")) end
+        if devBuild then LogPass(tip, "skip " .. what) end
         return
     end
     -- Taken before the pass: lines another addon adds during it make the next one differ.
     s.sigGen, s.sigLines, s.sigVersion, s.sigKeys = s.gen, lines, ns.version, keys
     s.busy = true -- per tooltip: a comparison tooltip rebuilt while the main one is being tidied is tidied too
-    inPass = inPass + 1
-    local t0 = clock and clock()
+    local t0, log0 = Begin()
     local ok, res = pcall(Pass, tip, s, db)
-    local t1 = clock and clock()
+    local passMs = Clock() - t0
     local n = tip:NumLines()
     pcall(tip.Show, tip) -- resize to the lines still shown
     s.busy = false
-    inPass = inPass - 1
-    local passMs, showMs = t0 and t1 - t0 or 0, t1 and clock() - t1 or 0
+    Passed()
+    local showMs = Done(t0, log0) - passMs
     perf.passes, perf.passMs, perf.showMs = perf.passes + 1, perf.passMs + passMs, perf.showMs + showMs
-    Spent(passMs + showMs, true)
     if not ok then geterrorhandler()(res) end
-    if devBuild then
-        LogPass(tip, ("%s %.2f+%.2fms"):format(type(cause) == "string" and cause or "show", passMs, showMs),
-            ok and tonumber(res) or -1)
-    end
+    if devBuild then LogPass(tip, ("%s %.2f+%.2fms"):format(what, passMs, showMs), ok and tonumber(res) or -1) end
     -- Lines another addon's Show hook added during that Show weren't sorted: one more pass, next frame.
     if tip:NumLines() ~= n and not s.again then
         s.again = true
@@ -1069,7 +1102,7 @@ end
 local function OnItem(tip, data)
     local s = state[tip]
     if not s then return end
-    local t0 = clock and clock()
+    local t0, log0 = Begin()
     local drawn, drawnRight, drawnSell = s.drawn, s.drawnRight, s.drawnSell
     Reset(tip, true) -- the tooltip was cleared and refilled: what we hid before is gone
     s.item = true
@@ -1096,11 +1129,8 @@ local function OnItem(tip, data)
     C_Timer.After(0, function()
         if s.gen == gen and tip:NumLines() ~= s.lastN then ns.Tidy(tip, "defer") end
     end)
-    if t0 then
-        local ms = clock() - t0
-        perf.items, perf.itemMs = perf.items + 1, perf.itemMs + ms
-        Spent(ms)
-    end
+    local ms = Done(t0, log0)
+    perf.items, perf.itemMs = perf.items + 1, perf.itemMs + ms
 end
 
 -- Hidden (the mouse left, or the whole interface with Alt+Z): every line goes back as it was. A tooltip shown
@@ -1108,15 +1138,12 @@ end
 local function OnHide(tip)
     local s = state[tip]
     if not s then return end
-    local t0 = clock and clock()
+    local t0, log0 = Begin()
     ClearHint(tip, s)
     Restore(tip, s)
     s.restored, s.sigGen = s.item, nil
-    if t0 then
-        local ms = clock() - t0
-        perf.hides, perf.hideMs = perf.hides + 1, perf.hideMs + ms
-        Spent(ms)
-    end
+    local ms = Done(t0, log0)
+    perf.hides, perf.hideMs = perf.hides + 1, perf.hideMs + ms
 end
 local function OnShow(tip)
     if tip == GameTooltip then gtShownAt = GetTime() end
@@ -1166,13 +1193,10 @@ local function Added(tip)
             if type(text) == "string" and Readable(text) then
                 local known = ownerOf[text]
                 if known == nil then
-                    local t0 = clock and clock()
+                    local t0 = Clock()
                     known = Caller() or false
-                    if clock then
-                        local ms = clock() - t0
-                        perf.ownerMs, perf.owners = perf.ownerMs + ms, perf.owners + 1
-                        Spent(ms)
-                    end
+                    -- A per-line hook: counted (the dev perf log has its ms), not in the timed regions' ms.
+                    perf.ownerMs, perf.owners = perf.ownerMs + Clock() - t0, perf.owners + 1
                     if ownerCount > 4000 then wipe(ownerOf); ownerCount = 0 end
                     ownerOf[text], ownerCount = known, ownerCount + 1
                 end
@@ -1339,13 +1363,10 @@ local function Track(tip)
     if tip.AppendText then hooksecurefunc(tip, "AppendText", Later) end
     if tip:HasScript("OnTooltipCleared") then
         tip:HookScript("OnTooltipCleared", function(t)
-            local t0 = clock and clock()
+            local t0, log0 = Begin()
             Reset(t)
-            if t0 then
-                local ms = clock() - t0
-                perf.resets, perf.resetMs = perf.resets + 1, perf.resetMs + ms
-                Spent(ms)
-            end
+            local ms = Done(t0, log0)
+            perf.resets, perf.resetMs = perf.resets + 1, perf.resetMs + ms
         end)
     end
     tip:HookScript("OnHide", OnHide)
@@ -1378,12 +1399,12 @@ table.insert(ns.onLoad, function()
     -- The end of GameTooltip's per-frame update: every tooltip that changed during it is tidied, once (Mark).
     GameTooltip:HookScript("OnUpdate", function()
         gtUpdatedAt = GetTime()
-        if next(dirty) then Flush() end
+        if next(dirty) then TimedFlush() end
     end)
     -- A comparison tooltip is placed: tidied if it changed while it couldn't be seen.
     local manager = rawget(_G, "TooltipComparisonManager")
     if type(manager) == "table" and type(manager.AnchorShoppingTooltips) == "function" then
-        hooksecurefunc(manager, "AnchorShoppingTooltips", function() if next(dirty) then Flush() end end)
+        hooksecurefunc(manager, "AnchorShoppingTooltips", function() if next(dirty) then TimedFlush() end end)
         for _, name in ipairs({ "ShoppingTooltip1", "ShoppingTooltip2", "ItemRefShoppingTooltip1",
             "ItemRefShoppingTooltip2" }) do
             if _G[name] then comparison[_G[name]] = true end
