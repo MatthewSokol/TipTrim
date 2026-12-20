@@ -678,25 +678,33 @@ end)
 -- TipTrim's own work since login, in every build and never reset (each reader keeps its own starting copy: Since):
 -- passes with the milliseconds of the pass and of the Show after it (other addons' Show hooks run in it), skipped
 -- Shows, lines added late, owner look-ups, refills undone (resets), new items read (OnItem), hidden tooltips put back
--- (hides), the seconds with a pass in them, and ms: the timed work counted once (a comparison tidied, or a refill
--- undone, inside the main tooltip's Show is in that Show's time; owner look-ups aren't in it).
+-- (hides), the seconds with a pass in them, the passes' lines, and ms: the timed work counted once (a comparison
+-- tidied, or a refill undone, inside the main tooltip's Show is in that Show's time; owner look-ups aren't in it).
 local perf = { calls = 0, deferred = 0, passes = 0, passMs = 0, showMs = 0, skips = 0, adds = 0, owners = 0,
-    ownerMs = 0, resets = 0, resetMs = 0, items = 0, itemMs = 0, hides = 0, hideMs = 0, passSecs = 0, ms = 0 }
+    ownerMs = 0, resets = 0, resetMs = 0, items = 0, itemMs = 0, hides = 0, hideMs = 0, passSecs = 0, lines = 0,
+    ms = 0 }
 local clock = debugprofilestop
 local function Clock() return clock and clock() or 0 end
 local devBuild = false -- set at login: the version can't change while playing
 
--- Per frame (GetTime is the same all through one): TipTrim's milliseconds and passes. The game's addon profiler counts
--- TipTrim's tooltip hooks for the tooltip's owner, not for TipTrim, so only these numbers show what TipTrim costs.
--- Each reader (the dev perf log, LagLens, /trim perf) keeps the worst frame since it last read.
-local frameAt, frameMs, framePasses, passSec = -1, 0, 0, -1
+-- Per frame (GetTime is the same all through one): TipTrim's milliseconds, its passes on each tooltip and the most
+-- lines one had. The game's addon profiler counts TipTrim's tooltip hooks for the tooltip's owner, not for TipTrim,
+-- so only these numbers show what TipTrim costs. Each reader (the dev perf log, LagLens, /trim perf) keeps the worst
+-- frame since it last read.
+local frameAt, frameMs, framePasses, frameLines, passSec = -1, 0, 0, 0, -1
+local frameTips = {} -- passes this frame per tooltip, by short name (SHORT)
+local SHORT = { GameTooltip = "GT", ShoppingTooltip1 = "ST", ShoppingTooltip2 = "ST", ItemRefTooltip = "IR",
+    ItemRefShoppingTooltip1 = "IS", ItemRefShoppingTooltip2 = "IS", TipTrimDemoTooltip = "DT" }
 local readers = {}
 local function Reader()
-    local r = { base = {}, at = 0, worstMs = 0, worstPasses = 0, worstAt = -1 }
+    local r = { base = {}, at = 0, worstMs = 0, worstPasses = 0, worstLines = 0, worstAt = -1, worstTips = {} }
     readers[#readers + 1] = r
     return r
 end
-local function NewFrame(now) frameAt, frameMs, framePasses = now, 0, 0 end
+local function NewFrame(now)
+    frameAt, frameMs, framePasses, frameLines = now, 0, 0, 0
+    wipe(frameTips)
+end
 
 -- Timed work comes in regions: a pass with its Show, a refill undone (reset), a new item read, a hidden tooltip put
 -- back, a flush of the tooltips waiting to be tidied. One can run inside another (a comparison refilled and tidied
@@ -706,7 +714,7 @@ local depth, depthAt = 0, -1
 local logMs = 0 -- dev builds: time spent writing the pass log (LogPass), left out of the regions it ran in
 -- A script of one of TipTrim's own frames runs (ns.OwnScript): the frame it runs in.
 local ownAt = -1
-local lensTime -- LagLens.Time, when LagLens is installed and has it
+local lensTime, lensMark -- LagLens.Time and LagLens.Mark, when LagLens is installed and has them
 
 -- The outermost region's ms: into TipTrim's totals, its frame and each reader's worst frame, and to LagLens.Time,
 -- once and in the frame it ran in.
@@ -716,7 +724,11 @@ local function Spent(ms)
     perf.ms, frameMs = perf.ms + ms, frameMs + ms
     if lensTime and ms > 0 and ownAt ~= now then pcall(lensTime, ns.ADDON_NAME, ms) end
     for _, r in ipairs(readers) do
-        if frameMs > r.worstMs then r.worstMs, r.worstPasses, r.worstAt = frameMs, framePasses, now end
+        if frameMs > r.worstMs then
+            r.worstMs, r.worstPasses, r.worstLines, r.worstAt = frameMs, framePasses, frameLines, now
+            wipe(r.worstTips)
+            for k, v in pairs(frameTips) do r.worstTips[k] = v end
+        end
     end
 end
 -- A region starts: returns the clock and the pass log's time so far, for Done.
@@ -737,11 +749,19 @@ local function Done(t0, log0)
     return ms
 end
 
--- Each pass, nested ones too: its frame's passes, and the seconds with a pass in them.
-local function Passed()
+-- Each pass, nested ones too: its frame's passes, tooltips and lines, and since login its lines and cause.
+local CAUSE = { show = "sh", later = "lt", again = "ag", defer = "df", refresh = "rf", onshow = "os", fill = "fl" }
+local causes, maxLines = {}, 0
+local function Passed(s, lines, cause)
     local now = GetTime()
     if now ~= frameAt then NewFrame(now) end
     framePasses = framePasses + 1
+    frameTips[s.short] = (frameTips[s.short] or 0) + 1
+    if lines > frameLines then frameLines = lines end
+    if lines > maxLines then maxLines = lines end
+    perf.lines = perf.lines + lines
+    local c = CAUSE[cause] or "ot"
+    causes[c] = (causes[c] or 0) + 1
     local sec = math.floor(now)
     if sec ~= passSec then passSec, perf.passSecs = sec, perf.passSecs + 1 end
 end
@@ -767,14 +787,93 @@ local function Since(r, now)
 end
 local function StartOver(r, now)
     for k, v in pairs(perf) do r.base[k] = v end
-    r.at, r.worstMs, r.worstPasses, r.worstAt = now, 0, 0, -1
+    r.at, r.worstMs, r.worstPasses, r.worstLines, r.worstAt = now, 0, 0, 0, -1
+    wipe(r.worstTips)
 end
 
--- LagLens, an optional dependency (it loads first). LagLens.Time came in LagLens 0.3.0; 0.2.0 has none, and most
--- players have no LagLens. Looked up at load and again at login.
+-- LagLens, an optional dependency (it loads first). LagLens.Time came in LagLens 0.3.0; 0.2.0 has Provide and Mark;
+-- most players have no LagLens. Each function is looked up on its own, at load and again at login.
+local forLens -- its reader: the worst frame since LagLens's last snapshot
+local loadAt, lastOn, offSince, offSecs = 0, nil, nil, 0
+local lastExp = {}
+local function Round(v) return math.floor(v * 10 + 0.5) / 10 end
+-- "43.9ms 21p GT18 ST3 103l 12s": the worst frame's ms, passes, passes per tooltip, most lines and seconds ago.
+local TIP_ORDER = { "GT", "ST", "IR", "IS", "DT", "OT" }
+local function WorstText(r, now)
+    if r.worstAt < 0 then return nil end
+    local parts = { ("%.1fms %dp"):format(r.worstMs, r.worstPasses) }
+    for _, k in ipairs(TIP_ORDER) do
+        if r.worstTips[k] then parts[#parts + 1] = k .. r.worstTips[k] end
+    end
+    parts[#parts + 1] = ("%dl %ds"):format(r.worstLines, math.floor(now - r.worstAt + 0.5))
+    return table.concat(parts, " "):sub(1, 80)
+end
+-- "sh12 lt4": passes since login by what started them (show, later, again, defer, refresh, onshow, fill, other);
+-- left out when there are none yet or it wouldn't fit in 80 characters.
+local CAUSE_ORDER = { "sh", "lt", "ag", "df", "rf", "os", "fl", "ot" }
+local function CauseText()
+    local parts = {}
+    for _, c in ipairs(CAUSE_ORDER) do
+        if causes[c] then parts[#parts + 1] = c .. causes[c] end
+    end
+    local text = table.concat(parts, " ")
+    return (text ~= "" and #text <= 80) and text or nil
+end
+-- Read at each LagLens snapshot: counters since login (a reader diffs two snapshots; up gives rates from one) and
+-- the worst frame since the last snapshot. ms is TipTrim's work and the redraw it asks for (other addons' Show hooks
+-- run then too): passMs and showMs split it. 19 keys at most (LagLens keeps 20), strings of 80 characters at most.
+local function ForLagLens()
+    local now = GetTime()
+    local out = { ver = tostring(ns.Version()):sub(1, 80), on = lastOn ~= false, up = Round(now - loadAt),
+        offSecs = Round(offSecs + (offSince and now - offSince or 0)), ms = Round(perf.ms), passes = perf.passes,
+        passMs = Round(perf.passMs), showMs = Round(perf.showMs), resets = perf.resets, fills = perf.items,
+        deferred = perf.deferred, hides = perf.hides, owners = perf.owners, adds = perf.adds,
+        worst = WorstText(forLens, now), causes = CauseText(),
+        lines = perf.passes > 0 and ("%.1f/%d"):format(perf.lines / perf.passes, maxLines) or "0/0" }
+    StartOver(forLens, now)
+    return out
+end
+local function LensMark(text)
+    if lensMark then pcall(lensMark, ns.ADDON_NAME, text) end
+end
+-- TipTrim switched on or off (/trim on, off or toggle, the key binding, the settings window) is a LagLens mark, and
+-- counts the seconds it was off; dev builds also mark the experiments (/trim exp). Not during the demo tour: its
+-- settings are a copy that's thrown away.
+local function Switches()
+    local db = ns.DB()
+    if ns.demo or not db then return end
+    local now, on = GetTime(), db.enabled and true or false
+    if lastOn == nil then -- the first look, at load: nothing to compare with yet
+        lastOn, offSince = on, not on and now or nil
+        for flag, v in pairs(db.exp or {}) do lastExp[flag] = v and true or false end
+        return
+    end
+    if on ~= lastOn then
+        lastOn = on
+        LensMark(on and "trim on" or "trim off")
+        if not on then offSince = now
+        elseif offSince then offSecs, offSince = offSecs + now - offSince, nil end
+    end
+    if not devBuild then return end
+    for flag in pairs(db.exp or {}) do lastExp[flag] = lastExp[flag] or false end
+    for flag, was in pairs(lastExp) do
+        local is = (db.exp and db.exp[flag]) and true or false
+        if is ~= was then
+            lastExp[flag] = is
+            LensMark(("exp %s %s"):format(flag, is and "on" or "off"))
+        end
+    end
+end
+table.insert(ns.listeners, Switches)
 local function FindLagLens()
     local lens = rawget(_G, "LagLens")
-    lensTime = type(lens) == "table" and type(lens.Time) == "function" and lens.Time or nil
+    if type(lens) ~= "table" then lens = {} end
+    lensTime = type(lens.Time) == "function" and lens.Time or nil
+    lensMark = type(lens.Mark) == "function" and lens.Mark or nil
+    if type(lens.Provide) == "function" then
+        forLens = forLens or Reader()
+        pcall(lens.Provide, ns.ADDON_NAME, ForLagLens)
+    end
 end
 
 local function Num(v) return (Readable(v) and type(v) == "number") and ("%.1f"):format(v) or "?" end
@@ -1070,7 +1169,7 @@ function ns.Tidy(tip, cause)
     local n = tip:NumLines()
     pcall(tip.Show, tip) -- resize to the lines still shown
     s.busy = false
-    Passed()
+    Passed(s, lines, what)
     local showMs = Done(t0, log0) - passMs
     perf.passes, perf.passMs, perf.showMs = perf.passes + 1, perf.passMs + passMs, perf.showMs + showMs
     if not ok then geterrorhandler()(res) end
@@ -1378,7 +1477,7 @@ end
 
 local function Track(tip)
     state[tip] = { hidden = {}, right = {}, faded = {}, moved = {}, owner = {}, pinned = {}, gen = 0, passId = 0,
-        memos = {}, memoCount = 0, spare = Buffer(), tuples = {},
+        memos = {}, memoCount = 0, spare = Buffer(), tuples = {}, short = SHORT[tip:GetName() or ""] or "OT",
         raw = { lt = {}, ls = {}, rt = {}, rs = {}, pass = {} } }
     hooksecurefunc(tip, "Show", ns.Tidy)
     for _, method in ipairs({ "AddLine", "AddDoubleLine" }) do
@@ -1417,8 +1516,10 @@ table.insert(ns.onLoad, function()
     end
     devBuild = ns.IsDevBuild()
     if devBuild then StartPerfLog() end
-    -- LagLens, when it's installed (an optional dependency, so it loads first), shows TipTrim's own time: looked up
-    -- now and again at login.
+    -- LagLens, when it's installed (an optional dependency, so it loads first), shows TipTrim's own time and counts:
+    -- looked up now and again at login. TipTrim on or off now is where its marks start from.
+    loadAt = GetTime()
+    Switches()
     FindLagLens()
     local login = CreateFrame("Frame")
     login:RegisterEvent("PLAYER_LOGIN")
