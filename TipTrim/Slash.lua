@@ -58,7 +58,7 @@ local function Ago(s)
     return ("%d h %d min"):format(math.floor(s / 3600), math.floor(s % 3600 / 60))
 end
 local function Each(ms, n)
-    if n < 1 then return "none" end
+    if n < 1 then return ms > 0 and ("%.2f ms"):format(ms) or "none" end -- a flush that found nothing to tidy has ms
     return n == 1 and ("%.2f ms"):format(ms) or ("%.2f ms each"):format(ms / n)
 end
 local function Count(n, one, many) return ("%d %s"):format(n, n == 1 and one or many) end

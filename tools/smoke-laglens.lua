@@ -245,6 +245,27 @@ EXPECT("and counted", r.ms == before.ms + 5 and r.passes == before.passes + 1 an
 d = ns.PerfReport()
 EXPECT("the kinds still add up to ms", d.passMs + d.showMs + d.resetMs + d.itemMs + d.hideMs + d.ownerMs == d.ms, d.ms)
 
+-- /trim perf reset in the middle of a frame: the frame's work before it stays out of the worst frame after it, and that
+-- second still counts as one with tidying.
+NOW = 125
+RUN_TIMERS() -- nothing left waiting from before
+Refill(GameTooltip) -- 4 ms with its pass, before the reset
+SAY("perf reset")
+Refill(GameTooltip) -- the same frame, after it
+chat = table.concat(SAY("perf"), "\n")
+EXPECT("the worst frame after a reset is only what came after it",
+  chat:find("worst frame: 4.0 ms, tooltips tidied once in it", 1, true) ~= nil, chat)
+EXPECT("its second had tidying in it", chat:find("1 second had tidying in it: 2.0 ms of tidying.", 1, true) ~= nil,
+  chat)
+-- A flush that finds the tooltip tidy already: its own time is tidying, with no pass.
+NOW = 126
+SAY("perf reset")
+GameTooltip:AddLine("Standing Orders: 2 open") -- the line count is the same: the flush finds nothing to do
+RUN_TIMERS()
+chat = table.concat(SAY("perf"), "\n")
+EXPECT("tidying with no pass still shows its ms", chat:find("tooltips tidied 0 times: 1.00 ms, and none", 1, true)
+  ~= nil and chat:find("it was tidy already once", 1, true) ~= nil, chat)
+
 -- A LagLens.Mark when TipTrim is switched on or off, whichever way: /trim off, on and toggle, the key binding, the
 -- settings window's checkbox. And the seconds it was off.
 NOW = 130

@@ -705,7 +705,7 @@ local function NoWorst(r)
     wipe(r.worstTips)
 end
 local function Reader()
-    local r = { base = {}, at = 0, worstTips = {} }
+    local r = { base = {}, at = 0, worstTips = {}, cutAt = -1, cutMs = 0, cutPasses = 0 }
     NoWorst(r)
     readers[#readers + 1] = r
     return r
@@ -755,8 +755,10 @@ local function Spent(ms)
     perf.ms, frameMs = perf.ms + ms, frameMs + ms
     if lensTime and ms > 0 and ownAt ~= now then pcall(lensTime, ns.ADDON_NAME, ms) end
     for _, r in ipairs(readers) do
-        if frameMs > r.worstMs then
-            r.worstMs, r.worstPasses, r.worstLines, r.worstAt = frameMs, framePasses, frameLines, now
+        local fMs, fPasses = frameMs, framePasses
+        if r.cutAt == now then fMs, fPasses = fMs - r.cutMs, fPasses - r.cutPasses end -- it started over in this frame
+        if fMs > r.worstMs then
+            r.worstMs, r.worstPasses, r.worstLines, r.worstAt = fMs, fPasses, frameLines, now
             wipe(r.worstTips)
             for k, v in pairs(frameTips) do r.worstTips[k] = v end
         end
@@ -833,10 +835,13 @@ local function Since(r, now)
     if r.worstAt >= 0 then d.worstMs, d.worstPasses, d.worstAgo = r.worstMs, r.worstPasses, now - r.worstAt end
     return d
 end
+-- In the middle of a frame (/trim perf reset, the dev perf log's second), the frame's work so far was before it: Spent
+-- leaves that out of this reader's worst frame.
 local function StartOver(r, now)
     for k, v in pairs(perf) do r.base[k] = v end
     r.at = now
     NoWorst(r)
+    r.cutAt, r.cutMs, r.cutPasses = frameAt, frameMs, framePasses
 end
 
 -- LagLens, an optional dependency (it loads first). LagLens.Time came in LagLens 0.3.0; 0.2.0 has Provide and Mark;
@@ -931,7 +936,10 @@ local forChat = Reader()
 function ns.PerfReport(reset)
     local now = GetTime()
     local d = Since(forChat, now)
-    if reset then StartOver(forChat, now) end
+    if reset then
+        StartOver(forChat, now)
+        passSec = -1 -- this second counts again if it has tidying after the reset (only /trim perf reads passSecs)
+    end
     return d
 end
 
