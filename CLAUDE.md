@@ -7,9 +7,10 @@ WoW **Forever** addon (interface 16001). The addon lives in `TipTrim/`; `README.
 Follow the `wow-mod-dev` skill after every edit. Debug command: `/trim dump` (shows how each line of the
 current tooltip was classified); chat logging `/trim log off|basic|verbose`. Cost: `/trim perf` (TipTrim's work and
 the redraw it asks for, since login, every build); LagLens gets it through `LagLens.Time`, `LagLens.Provide` and
-`LagLens.Mark` (Tidy.lua). Scripts of TipTrim's own frames go through `ns.OwnScript`: the game's profiler already
-charges them to TipTrim, so they skip `LagLens.Time` (tools/smoke-laglens-own.lua). Funcs the game's frames call (the
-dropdown menus, the addon compartment) don't: the profiler charges those to the game.
+`LagLens.Mark` (Tidy.lua). Scripts of TipTrim's own frames that show, hide or tidy a tooltip go through
+`ns.OwnScript`: the game's profiler already charges them to TipTrim, so they skip `LagLens.Time`
+(tools/smoke-laglens-own.lua). Funcs the game's frames call (the dropdown menus, the addon compartment) don't: the
+profiler charges those to the game.
 
 - Pipeline: `.devroutine/pipeline.json`, run with the dev-routine skill (`pipeline.js loop` after edits,
   `candidate` at merge, `prep` for a release). Versions come from the tag (the `.toc` says `@project-version@`);
