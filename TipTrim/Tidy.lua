@@ -692,17 +692,41 @@ local devBuild = false -- set at login: the version can't change while playing
 
 -- Per frame (GetTime is the same all through one): TipTrim's milliseconds, its passes on each tooltip and the most
 -- lines one had. The game's addon profiler counts TipTrim's tooltip hooks for the tooltip's owner, not for TipTrim,
--- so only these numbers show what TipTrim costs. Each reader (the dev perf log, LagLens, /trim perf) keeps the worst
--- frame since it last read.
+-- so only these numbers show what TipTrim costs. Each reader (the dev perf log, /trim perf) keeps the worst frame since
+-- it started over; LagLens's is the worst of the last 30 to 60 seconds (LensWindow).
 local frameAt, frameMs, framePasses, frameLines, passSec = -1, 0, 0, 0, -1
 local frameTips = {} -- passes this frame per tooltip, by short name (SHORT)
 local SHORT = { GameTooltip = "GT", ShoppingTooltip1 = "ST", ShoppingTooltip2 = "ST", ItemRefTooltip = "IR",
     ItemRefShoppingTooltip1 = "IS", ItemRefShoppingTooltip2 = "IS", TipTrimDemoTooltip = "DT" }
 local readers = {}
+local function NoWorst(r)
+    r.worstMs, r.worstPasses, r.worstLines, r.worstAt = 0, 0, 0, -1
+    wipe(r.worstTips)
+end
 local function Reader()
-    local r = { base = {}, at = 0, worstMs = 0, worstPasses = 0, worstLines = 0, worstAt = -1, worstTips = {} }
+    local r = { base = {}, at = 0, worstTips = {} }
+    NoWorst(r)
     readers[#readers + 1] = r
     return r
+end
+-- LagLens reads the worst frame at each snapshot and for /laglens api, so reading it changes nothing: it is the worst
+-- of two 30-second windows, the one going on (forLens, a reader) and the one before (lensPrev).
+local LENS_WINDOW = 30
+local forLens, lensPrev, lensWin = nil, { worstTips = {} }, -1
+NoWorst(lensPrev)
+local function LensWindow(now)
+    local w = math.floor(now / LENS_WINDOW)
+    if not forLens or w == lensWin then return end
+    if w == lensWin + 1 then -- the window going on becomes the one before
+        lensPrev.worstMs, lensPrev.worstPasses, lensPrev.worstLines, lensPrev.worstAt =
+            forLens.worstMs, forLens.worstPasses, forLens.worstLines, forLens.worstAt
+        wipe(lensPrev.worstTips)
+        for k, v in pairs(forLens.worstTips) do lensPrev.worstTips[k] = v end
+    else -- a quiet window between: nothing in the one before
+        NoWorst(lensPrev)
+    end
+    NoWorst(forLens)
+    lensWin = w
 end
 local function NewFrame(now)
     frameAt, frameMs, framePasses, frameLines = now, 0, 0, 0
@@ -724,6 +748,7 @@ local lensTime, lensMark -- LagLens.Time and LagLens.Mark, when LagLens is insta
 local function Spent(ms)
     local now = GetTime()
     if now ~= frameAt then NewFrame(now) end
+    LensWindow(now)
     perf.ms, frameMs = perf.ms + ms, frameMs + ms
     if lensTime and ms > 0 and ownAt ~= now then pcall(lensTime, ns.ADDON_NAME, ms) end
     for _, r in ipairs(readers) do
@@ -791,13 +816,12 @@ local function Since(r, now)
 end
 local function StartOver(r, now)
     for k, v in pairs(perf) do r.base[k] = v end
-    r.at, r.worstMs, r.worstPasses, r.worstLines, r.worstAt = now, 0, 0, 0, -1
-    wipe(r.worstTips)
+    r.at = now
+    NoWorst(r)
 end
 
 -- LagLens, an optional dependency (it loads first). LagLens.Time came in LagLens 0.3.0; 0.2.0 has Provide and Mark;
 -- most players have no LagLens. Each function is looked up on its own, at load and again at login.
-local forLens -- its reader: the worst frame since LagLens's last snapshot
 local loadAt, lastOn, offSince, offSecs = 0, nil, nil, 0
 local lastExp = {}
 local function Round(v) return math.floor(v * 10 + 0.5) / 10 end
@@ -823,18 +847,20 @@ local function CauseText()
     local text = table.concat(parts, " ")
     return (text ~= "" and #text <= 80) and text or nil
 end
--- Read at each LagLens snapshot: counters since login (a reader diffs two snapshots; up gives rates from one) and
--- the worst frame since the last snapshot. ms is TipTrim's work and the redraw it asks for (other addons' Show hooks
--- run then too): passMs and showMs split it. 19 keys at most (LagLens keeps 20), strings of 80 characters at most.
+-- Read at each LagLens snapshot and by /laglens api, changing nothing: counters since login (a reader diffs two
+-- snapshots; up gives rates from one) and the worst frame of the last 30 to 60 seconds, with its age. ms is TipTrim's
+-- work and the redraw it asks for (other addons' Show hooks run then too): passMs and showMs split it. 19 keys at most
+-- (LagLens keeps 20), strings of 80 characters at most.
 local function ForLagLens()
     local now = GetTime()
+    LensWindow(now)
+    local worst = lensPrev.worstMs > forLens.worstMs and lensPrev or forLens
     local out = { ver = tostring(ns.Version()):sub(1, 80), on = lastOn ~= false, up = Round(now - loadAt),
         offSecs = Round(offSecs + (offSince and now - offSince or 0)), ms = Round(perf.ms), passes = perf.passes,
         passMs = Round(perf.passMs), showMs = Round(perf.showMs), resets = perf.resets, fills = perf.items,
         deferred = perf.deferred, hides = perf.hides, owners = perf.owners, adds = perf.adds,
-        worst = WorstText(forLens, now), causes = CauseText(),
+        worst = WorstText(worst, now), causes = CauseText(),
         lines = perf.passes > 0 and ("%.1f/%d"):format(perf.lines / perf.passes, maxLines) or "0/0" }
-    StartOver(forLens, now)
     return out
 end
 local function LensMark(text)

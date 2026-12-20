@@ -1,7 +1,7 @@
 -- LagLens (an optional dependency) sees TipTrim's own work, in every build: LagLens.Time once per outermost piece of
 -- work, right after it (work nested in a pass's Show counted once), LagLens.Provide with counters since login and the
--- worst frame since the last snapshot, LagLens.Mark when TipTrim is switched on or off. A release build here: the dev
--- logs are off, the counters still run.
+-- worst frame of the last 30 to 60 seconds (reading it changes nothing: /laglens api reads it too), LagLens.Mark when
+-- TipTrim is switched on or off. A release build here: the dev logs are off, the counters still run.
 local postCalls = {}
 TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) postCalls[#postCalls + 1] = fn end }
 Enum = { TooltipDataType = { Item = 0 } }
@@ -65,8 +65,8 @@ end
 EXPECT("only short keys, numbers, booleans and strings of 80 characters at most", clean)
 NOW = 102
 r = provided.TipTrim()
-EXPECT("the counters keep counting from login; only the worst frame starts over", r.passes == 4 and r.ms == 16
-  and r.worst == nil, Show(r))
+EXPECT("reading changes nothing: the counters count from login, the same worst frame", r.passes == 4 and r.ms == 16
+  and r.worst == "12.0ms 3p GT3 4l 2s", Show(r))
 
 -- Another addon's Show hook rebuilds the comparison inside the Show TipTrim calls after its pass: counted once.
 local armed = true
@@ -84,7 +84,7 @@ r = provided.TipTrim()
 EXPECT("both passes counted, each step's own time", r.passes == 6 and r.passMs == 6 and r.showMs == 13, Show(r))
 EXPECT("ms counts the nested work once", r.ms == 27, r.ms)
 EXPECT("so does LagLens.Time: the outer pieces only, right after each", timed == 11 and calls == 3, timed .. " in " .. calls)
-EXPECT("the frame: 11 ms in 2 passes, one per tooltip", r.worst == "11.0ms 2p GT1 ST1 4l 1s", r.worst)
+EXPECT("the worst frame of the last 30 to 60 s is still the 12 ms one", r.worst == "12.0ms 3p GT3 4l 7s", r.worst)
 
 -- A pass that waits for the end of GameTooltip's update runs in that update's flush: one piece, its pass inside.
 NOW = 110
@@ -232,3 +232,19 @@ SAY("on")
 local r2 = provided2.TipTrim()
 EXPECT("no LagLens: nothing timed or marked", calls == 0 and #marks2 == 2, calls .. " " .. #marks2)
 EXPECT("TipTrim's own counters still run", r2.passes > r.passes and r2.ms > r.ms, Show(r2))
+
+-- The worst frame LagLens reads is the worst of the last 30 to 60 seconds: the 12 ms frame has gone, and the nested one
+-- (another addon rebuilds the comparison inside GameTooltip's Show) has one pass per tooltip. Reading it twice, a
+-- snapshot then /laglens api, changes nothing; a minute later it has gone too.
+NOW = 200
+armed = true
+Refill(GameTooltip)
+NOW = 201
+r = provided2.TipTrim()
+EXPECT("the nested frame: 11 ms in 2 passes, one per tooltip", r.worst == "11.0ms 2p GT1 ST1 4l 1s", r.worst)
+NOW = 202
+r = provided2.TipTrim()
+EXPECT("read again: the same frame, a second older", r.worst == "11.0ms 2p GT1 ST1 4l 2s", r.worst)
+NOW = 261
+r = provided2.TipTrim()
+EXPECT("over a minute later it has gone", r.worst == nil, r.worst)
