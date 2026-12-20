@@ -6,6 +6,11 @@ local _, ns = ...
 -- Highlights, newest first: one short line in player words per changelog bullet worth telling (its bold lead),
 -- at most three per version. A fix-only patch adds none. tools/smoke-whatsnew.lua checks the table.
 ns.WhatsNew = {
+    { v = "1.0.0",
+        "/trim perf: how much time TipTrim's work has taken since you logged in.",
+        "LagLens sees TipTrim: its timeline shows TipTrim's share (LagLens 0.3.0 or later).",
+        "Smoother Shift sweeps: moving over bag gear with Shift held costs fewer frames.",
+    },
     { v = "0.3.0",
         "A demo tour: /trim demo shows every feature in about two minutes.",
         "Tooltip position: mobs and players can show their tooltip at the cursor (settings).",
