@@ -683,7 +683,10 @@ end)
 local perf = { calls = 0, deferred = 0, passes = 0, passMs = 0, showMs = 0, skips = 0, adds = 0, owners = 0,
     ownerMs = 0, resets = 0, resetMs = 0, items = 0, itemMs = 0, hides = 0, hideMs = 0, passSecs = 0, lines = 0,
     ms = 0 }
-local clock = debugprofilestop
+-- TipTrim's clock, in ms: GetTimePreciseSec where the client has it (no addon can reset it), else debugprofilestop,
+-- which another addon's debugprofilestart resets: a piece of work timed across that counts 0 ms, never less (Done).
+local precise = rawget(_G, "GetTimePreciseSec")
+local clock = type(precise) == "function" and function() return precise() * 1000 end or debugprofilestop
 local function Clock() return clock and clock() or 0 end
 local devBuild = false -- set at login: the version can't change while playing
 
@@ -741,6 +744,7 @@ end
 -- A region ends: its ms, without the pass log written in it.
 local function Done(t0, log0)
     local ms = Clock() - t0 - (logMs - log0)
+    if ms < 0 then ms = 0 end -- the clock was reset inside it (debugprofilestart): not known
     depth = depth - 1
     if depth <= 0 then
         depth = 0
@@ -1166,12 +1170,12 @@ function ns.Tidy(tip, cause)
     s.busy = true -- per tooltip: a comparison tooltip rebuilt while the main one is being tidied is tidied too
     local t0, log0 = Begin()
     local ok, res = pcall(Pass, tip, s, db)
-    local passMs = Clock() - t0
+    local passMs = math.max(Clock() - t0, 0) -- never less than 0, as in Done
     local n = tip:NumLines()
     pcall(tip.Show, tip) -- resize to the lines still shown
     s.busy = false
     Passed(s, lines, what)
-    local showMs = Done(t0, log0) - passMs
+    local showMs = math.max(Done(t0, log0) - passMs, 0)
     perf.passes, perf.passMs, perf.showMs = perf.passes + 1, perf.passMs + passMs, perf.showMs + showMs
     if not ok then geterrorhandler()(res) end
     if devBuild then LogPass(tip, ("%s %.2f+%.2fms"):format(what, passMs, showMs), ok and tonumber(res) or -1) end
