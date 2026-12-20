@@ -1,0 +1,183 @@
+-- LagLens (an optional dependency) sees TipTrim's own work, in every build: LagLens.Time once per outermost piece of
+-- work, right after it (work nested in a pass's Show counted once), LagLens.Provide with counters since login and the
+-- worst frame since the last snapshot, LagLens.Mark when TipTrim is switched on or off. A release build here: the dev
+-- logs are off, the counters still run.
+local postCalls = {}
+TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) postCalls[#postCalls + 1] = fn end }
+Enum = { TooltipDataType = { Item = 0 } }
+STUB_VERSION = "v1.0.0"
+local ticks = 0 -- a clock that moves 1 ms per read: a pass reads it 3 times (1 ms pass, 1 ms Show), a reset or an item twice
+debugprofilestop = function() ticks = ticks + 1; return ticks end
+SHIFT = false -- the key tables keep the functions, so these read a flag
+IsShiftKeyDown, IsLeftShiftKeyDown = function() return SHIFT end, function() return SHIFT end
+local provided, timed, calls, marks = {}, 0, 0, {}
+LagLens = { Provide = function(addon, fn) provided[addon] = fn end,
+  Time = function(addon, ms) if addon == "TipTrim" then timed, calls = timed + ms, calls + 1 end end,
+  Mark = function(addon, text) marks[#marks + 1] = addon .. ": " .. text end }
+for _, tip in ipairs({ GameTooltip, ShoppingTooltip1 }) do -- the game's tooltips have it
+  rawset(tip, "HasScript", function(_, script) return script == "OnTooltipCleared" end)
+end
+local ns = LOGIN()
+local OnItem = postCalls[1]
+EXPECT("TipTrim registers with LagLens", type(provided.TipTrim) == "function")
+
+local TEXTS = { "Test Sword", "Binds when picked up", "Killed 3 times", "Standing Orders: 2 open" }
+local function Refill(tip)
+  SCRIPT(tip, "OnTooltipCleared")
+  local name = tip:GetName()
+  for i, text in ipairs(TEXTS) do
+    local L = _G[name .. "TextLeft" .. i] or CreateFrame("Frame", name .. "TextLeft" .. i)
+    local R = _G[name .. "TextRight" .. i] or CreateFrame("Frame", name .. "TextRight" .. i)
+    L:SetText(text); L:Show()
+    R:SetText(nil); R:Hide()
+  end
+  rawset(tip, "__lines", #TEXTS)
+  rawset(tip, "__shown", true)
+  OnItem(tip, { lines = { { leftText = TEXTS[1] }, { leftText = TEXTS[2] } } })
+  tip:Show()
+end
+local function Keys(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
+local function Show(r) return ("ms=%s passes=%s worst=%s"):format(tostring(r.ms), tostring(r.passes), tostring(r.worst)) end
+
+-- One frame with three refills (each: a reset, a new item, a pass), the next frame with one.
+NOW = 100
+for _ = 1, 3 do Refill(GameTooltip) end
+NOW = 100.5
+Refill(GameTooltip)
+NOW = 101 -- LagLens reads in a later frame
+local r = provided.TipTrim()
+EXPECT("passes, resets and fills since login", r.passes == 4 and r.resets == 4 and r.fills == 4, Show(r))
+EXPECT("pass and Show milliseconds apart", r.passMs == 4 and r.showMs == 4, tostring(r.passMs) .. " " .. tostring(r.showMs))
+EXPECT("ms: all of it", r.ms == 16, r.ms)
+EXPECT("LagLens.Time: once per reset, new item and pass, 16 ms", timed == 16 and calls == 12, timed .. " in " .. calls)
+EXPECT("the worst frame: 12 ms, 3 passes on GameTooltip, 4 lines, 1 s before", r.worst == "12.0ms 3p GT3 4l 1s", r.worst)
+EXPECT("lines per pass (average/most) and what started the passes", r.lines == "4.0/4" and r.causes == "sh4",
+  tostring(r.lines) .. " " .. tostring(r.causes))
+EXPECT("the version, the switch and the time since load", r.ver == "v1.0.0" and r.on == true and r.up == 1 and r.offSecs == 0)
+EXPECT("at most 19 keys (LagLens keeps 20)", Keys(r) <= 19, Keys(r))
+local clean = true
+for k, v in pairs(r) do
+  if type(k) ~= "string" or #k > 40 or not (type(v) == "number" or type(v) == "boolean" or (type(v) == "string" and #v <= 80)) then
+    clean = false
+  end
+end
+EXPECT("only short keys, numbers, booleans and strings of 80 characters at most", clean)
+NOW = 102
+r = provided.TipTrim()
+EXPECT("the counters keep counting from login; only the worst frame starts over", r.passes == 4 and r.ms == 16
+  and r.worst == nil, Show(r))
+
+-- Another addon's Show hook rebuilds the comparison inside the Show TipTrim calls after its pass: counted once.
+local armed = true
+hooksecurefunc(GameTooltip, "Show", function()
+  if not armed then return end
+  armed = false
+  Refill(ShoppingTooltip1)
+end)
+NOW = 106
+timed, calls = 0, 0
+Refill(GameTooltip)
+NOW = 107
+r = provided.TipTrim()
+-- GameTooltip: reset, item and pass 1 ms each; its Show 8 ms, with ShoppingTooltip1's reset, item, pass and Show in it.
+EXPECT("both passes counted, each step's own time", r.passes == 6 and r.passMs == 6 and r.showMs == 13, Show(r))
+EXPECT("ms counts the nested work once", r.ms == 27, r.ms)
+EXPECT("so does LagLens.Time: the outer pieces only, right after each", timed == 11 and calls == 3, timed .. " in " .. calls)
+EXPECT("the frame: 11 ms in 2 passes, one per tooltip", r.worst == "11.0ms 2p GT1 ST1 4l 1s", r.worst)
+
+-- A pass that waits for the end of GameTooltip's update runs in that update's flush: one piece, its pass inside.
+NOW = 110
+TICK(0.016) -- GameTooltip's update ran this frame
+NOW = 110.016
+Refill(GameTooltip) -- refilled inside the next update: its pass waits
+timed, calls = 0, 0
+TICK(0.016) -- the end of that update: TipTrim's hook flushes it
+r = provided.TipTrim()
+EXPECT("a flush is one piece with its pass inside: 4 ms, one call", timed == 4 and calls == 1, timed .. " in " .. calls)
+EXPECT("the pass waited, then ran", r.deferred == 1 and r.passes == 7 and r.causes == "sh6 lt1",
+  tostring(r.deferred) .. " " .. Show(r) .. " " .. tostring(r.causes))
+
+-- Shift pressed: TipTrim's own MODIFIER_STATE_CHANGED handler tidies both tooltips again. The game's profiler charges
+-- TipTrim's own frames to TipTrim already: no LagLens.Time for it, but it counts in TipTrim's own totals.
+NOW = 112
+timed, calls = 0, 0
+local before = provided.TipTrim()
+SHIFT = true
+FIRE("MODIFIER_STATE_CHANGED")
+r = provided.TipTrim()
+EXPECT("Shift held: both tooltips tidied again", r.passes == before.passes + 2, Show(r))
+EXPECT("no LagLens.Time for TipTrim's own event handler", calls == 0, timed .. " in " .. calls)
+EXPECT("but its 4 ms are in TipTrim's own totals", r.ms == before.ms + 4, r.ms - before.ms)
+Refill(GameTooltip) -- the same frame, after the handler
+EXPECT("work after the handler, in the same frame, goes to LagLens.Time again", timed == 4 and calls == 3,
+  timed .. " in " .. calls)
+
+-- An error inside a piece of work leaves it open: the rest of that frame isn't timed, the next frame is again.
+NOW = 120
+timed, calls = 0, 0
+before = provided.TipTrim()
+local broken = pcall(OnItem, GameTooltip, { lines = { 5 } }) -- a line that isn't a table: OnItem stops halfway
+Refill(GameTooltip)
+EXPECT("the error escaped OnItem", broken == false)
+EXPECT("the rest of that frame isn't sent", calls == 0, timed .. " in " .. calls)
+NOW = 121
+Refill(GameTooltip)
+r = provided.TipTrim()
+EXPECT("the next frame is timed again", timed == 4 and calls == 3, timed .. " in " .. calls)
+EXPECT("and counted again", r.ms == before.ms + 4 and r.passes == before.passes + 2, Show(r))
+
+-- A LagLens.Mark when TipTrim is switched on or off, whichever way: /trim off, on and toggle, the key binding, the
+-- settings window's checkbox. And the seconds it was off.
+NOW = 130
+local n0 = #marks
+SAY("off")
+NOW = 135
+SAY("on")
+SAY("toggle")
+NOW = 136
+TipTrim_Toggle()
+ns.DB().enabled = false; ns.Changed() -- what the settings window's checkbox does
+ns.DB().enabled = true; ns.Changed()
+SAY("on") -- already on: no mark
+local said = table.concat(marks, ", ", n0 + 1)
+EXPECT("a mark each time it changes", said == "TipTrim: trim off, TipTrim: trim on, TipTrim: trim off, TipTrim: trim on, "
+  .. "TipTrim: trim off, TipTrim: trim on", said)
+r = provided.TipTrim()
+EXPECT("the seconds it was off", r.offSecs == 6 and r.on == true, r.offSecs)
+
+-- The demo tour switches its own copy of the settings: no marks, and LagLens still gets your own switch.
+n0 = #marks
+SAY("demo")
+SAY("demo before") -- its tooltip with nothing trimmed
+SAY("off")
+r = provided.TipTrim()
+EXPECT("during the tour LagLens gets your own switch", r.on == true)
+SAY("demo stop")
+EXPECT("no marks for the tour", #marks == n0, table.concat(marks, ", ", n0 + 1))
+
+-- LagLens 0.2.0 has no LagLens.Time: looked up again at login, TipTrim sends its counts and marks only.
+local last = provided.TipTrim()
+local provided2, marks2 = {}, {}
+LagLens = { Provide = function(addon, fn) provided2[addon] = fn end,
+  Mark = function(_, text) marks2[#marks2 + 1] = text end }
+FIRE("PLAYER_LOGIN")
+NOW = 140
+timed, calls = 0, 0
+Refill(GameTooltip)
+SAY("off")
+SAY("on")
+r = provided2.TipTrim and provided2.TipTrim()
+EXPECT("a LagLens without Time: nothing timed", calls == 0, calls)
+EXPECT("its counts arrive, counted from login", r and r.passes > last.passes and r.ms > last.ms, r and Show(r))
+EXPECT("and its marks", table.concat(marks2, ", ") == "trim off, trim on", table.concat(marks2, ", "))
+
+-- No LagLens at all (most players): nothing to call, and TipTrim's own counting goes on.
+LagLens = nil
+FIRE("PLAYER_LOGIN")
+NOW = 150
+Refill(GameTooltip)
+SAY("off")
+SAY("on")
+local r2 = provided2.TipTrim()
+EXPECT("no LagLens: nothing timed or marked", calls == 0 and #marks2 == 2, calls .. " " .. #marks2)
+EXPECT("TipTrim's own counters still run", r2.passes > r.passes and r2.ms > r.ms, Show(r2))
