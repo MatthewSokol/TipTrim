@@ -16,7 +16,7 @@
     ],
     "test": [
       "node tools/check-toc.js TipTrim",
-      "node tools/harness.js tools/smoke-slash.lua tools/smoke-log-dev.lua tools/smoke-log-fresh.lua tools/smoke-log-kept.lua tools/smoke-log-release.lua tools/smoke-log-once.lua tools/smoke-perf.lua tools/smoke-perf-burst.lua tools/smoke-laglens.lua tools/smoke-defer.lua tools/smoke-ways.lua tools/smoke-stress.lua tools/smoke-incremental.lua tools/smoke-cursor.lua tools/smoke-quests.lua tools/smoke-reuse.lua tools/smoke-park.lua tools/smoke-demo.lua tools/smoke-whatsnew.lua tools/smoke-demo-seen.lua tools/smoke-demo-tip.lua tools/smoke-itemtree.lua"
+      "node tools/harness.js tools/smoke-slash.lua tools/smoke-log-dev.lua tools/smoke-log-fresh.lua tools/smoke-log-kept.lua tools/smoke-log-release.lua tools/smoke-log-once.lua tools/smoke-perf.lua tools/smoke-perf-burst.lua tools/smoke-laglens.lua tools/smoke-laglens-dev.lua tools/smoke-defer.lua tools/smoke-ways.lua tools/smoke-stress.lua tools/smoke-incremental.lua tools/smoke-cursor.lua tools/smoke-quests.lua tools/smoke-reuse.lua tools/smoke-park.lua tools/smoke-demo.lua tools/smoke-whatsnew.lua tools/smoke-demo-seen.lua tools/smoke-demo-tip.lua tools/smoke-itemtree.lua"
     ],
     "tryout": [
       "node \"{skills}/wow-mod-dev/scripts/install.js\" --flavor _forever_ TipTrim"
@@ -27,7 +27,7 @@
     "changeTests": [
       "node \"{skills}/wow-mod-dev/scripts/check-brackets.js\" TipTrim",
       "node tools/check-toc.js TipTrim",
-      "node tools/harness.js tools/smoke-slash.lua tools/smoke-log-dev.lua tools/smoke-log-fresh.lua tools/smoke-log-kept.lua tools/smoke-log-release.lua tools/smoke-log-once.lua tools/smoke-perf.lua tools/smoke-perf-burst.lua tools/smoke-laglens.lua tools/smoke-defer.lua tools/smoke-ways.lua tools/smoke-stress.lua tools/smoke-incremental.lua tools/smoke-cursor.lua tools/smoke-quests.lua tools/smoke-reuse.lua tools/smoke-park.lua tools/smoke-demo.lua tools/smoke-whatsnew.lua tools/smoke-demo-seen.lua tools/smoke-demo-tip.lua tools/smoke-itemtree.lua"
+      "node tools/harness.js tools/smoke-slash.lua tools/smoke-log-dev.lua tools/smoke-log-fresh.lua tools/smoke-log-kept.lua tools/smoke-log-release.lua tools/smoke-log-once.lua tools/smoke-perf.lua tools/smoke-perf-burst.lua tools/smoke-laglens.lua tools/smoke-laglens-dev.lua tools/smoke-defer.lua tools/smoke-ways.lua tools/smoke-stress.lua tools/smoke-incremental.lua tools/smoke-cursor.lua tools/smoke-quests.lua tools/smoke-reuse.lua tools/smoke-park.lua tools/smoke-demo.lua tools/smoke-whatsnew.lua tools/smoke-demo-seen.lua tools/smoke-demo-tip.lua tools/smoke-itemtree.lua"
     ],
     "package": [
       "powershell -NoProfile -ExecutionPolicy Bypass -File package.ps1 -Version {version}"
