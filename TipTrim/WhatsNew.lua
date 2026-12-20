@@ -120,7 +120,7 @@ local function Build()
         b:SetSize(120, 24)
         b:SetPoint("BOTTOMLEFT", x, 14)
         b:SetText(label)
-        b:SetScript("OnClick", onClick)
+        b:SetScript("OnClick", ns.OwnScript(onClick)) -- TipTrim's own frame: the profiler charges it, not LagLens.Time
         return b
     end
     Button("Take the tour", 16, function()

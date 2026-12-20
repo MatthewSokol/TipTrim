@@ -183,7 +183,7 @@ local function Panel()
         b:SetSize(84, 22)
         b:SetPoint("BOTTOMLEFT", x, 10)
         b:SetText(label)
-        b:SetScript("OnClick", onClick)
+        b:SetScript("OnClick", ns.OwnScript(onClick)) -- TipTrim's own frame: the profiler charges it, not LagLens.Time
         return b
     end
     p.back = Button("Back", 12, function() ns.DemoGo(current - 1) end)

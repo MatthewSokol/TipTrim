@@ -18,15 +18,19 @@ local function Refresh() for _, fn in ipairs(refreshers) do fn() end end
 local Render, Tabs -- lay the blocks out; make the tabs. Defined below.
 local ICON = "Interface\\AddOns\\TipTrim\\Media\\Icon"
 local currentTab = 1
+-- The window's frames are TipTrim's own: the game's profiler charges their scripts to TipTrim already, so the tooltip
+-- work they cause (a help tooltip shown or hidden, the tooltips tidied again) goes through ns.OwnScript and skips
+-- LagLens.Time. The dropdown menus' funcs don't: they run in the game's menu frames.
+local HideTip = ns.OwnScript(function() GameTooltip:Hide() end)
 
 local function Tip(owner, title, text)
-    owner:SetScript("OnEnter", function(self)
+    owner:SetScript("OnEnter", ns.OwnScript(function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(title, 1, 1, 1)
         GameTooltip:AddLine(text, nil, nil, nil, true)
         GameTooltip:Show()
-    end)
-    owner:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    owner:SetScript("OnLeave", HideTip)
 end
 
 -- A dropdown: choices is a list of { value, label, tip }; get() -> value; set(value).
@@ -166,10 +170,10 @@ local function Chip(n)
     c.text:SetPoint("CENTER")
     c:RegisterForDrag("LeftButton")
     c:RegisterForClicks("RightButtonUp")
-    c:SetScript("OnEnter", ChipEnter)
-    c:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    c:SetScript("OnClick", function(self, button) if button == "RightButton" then OpenMenu(self) end end)
-    c:SetScript("OnDragStart", function(self)
+    c:SetScript("OnEnter", ns.OwnScript(ChipEnter))
+    c:SetScript("OnLeave", HideTip)
+    c:SetScript("OnClick", ns.OwnScript(function(self, button) if button == "RightButton" then OpenMenu(self) end end))
+    c:SetScript("OnDragStart", ns.OwnScript(function(self)
         dragging = self.id
         GameTooltip:Hide()
         local g = Ghost()
@@ -177,7 +181,7 @@ local function Chip(n)
         g:SetWidth(self:GetWidth())
         g:Show()
         self:SetAlpha(0.35)
-    end)
+    end))
     c:SetScript("OnDragStop", ns.OwnScript(function(self)
         self:SetAlpha(1)
         if ghost then ghost:Hide() end
@@ -297,7 +301,7 @@ local function Box(slot)
     b.empty:SetPoint("TOPLEFT", INSET, -HEAD - 6)
     b.empty:SetText("Drop blocks here")
     b:EnableMouse(true)
-    b:SetScript("OnEnter", function(self)
+    b:SetScript("OnEnter", ns.OwnScript(function(self)
         if dragging then return end -- no tooltip over the drop targets
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(ns.SLOT_LABEL[slot], 1, 1, 1)
@@ -305,8 +309,8 @@ local function Box(slot)
             nil, nil, nil, true)
         GameTooltip:AddLine("Drag blocks here, or right-click a block and choose a key.", 0.6, 0.6, 0.6, true)
         GameTooltip:Show()
-    end)
-    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    b:SetScript("OnLeave", HideTip)
     boxes[slot] = b
 end
 
@@ -337,7 +341,7 @@ Tabs = function(f)
         if PanelTemplates_TabResize and ok then PanelTemplates_TabResize(t, 0) else t:SetSize(130, 22) end
         if i == 1 then t:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 12, -3)
         else t:SetPoint("LEFT", f.tabs[i - 1], "RIGHT", 2, 0) end
-        t:SetScript("OnClick", function() ns.ShowTab(i) end)
+        t:SetScript("OnClick", ns.OwnScript(function() ns.ShowTab(i) end))
         f.tabs[i] = t
     end
     if PanelTemplates_SetNumTabs then PanelTemplates_SetNumTabs(f, #TAB_NAMES) end
@@ -365,12 +369,12 @@ local function Build()
     f:SetBackdropBorderColor(0.7, 0.7, 0.7, 1)
     f:Hide()
     tinsert(UISpecialFrames, "TipTrimOptionsFrame") -- Esc closes it
-    f:SetScript("OnShow", function() ns.ShowTab(currentTab) end)
-    f:SetScript("OnHide", function() -- closed mid-drag (Esc): drop the drag
+    f:SetScript("OnShow", ns.OwnScript(function() ns.ShowTab(currentTab) end))
+    f:SetScript("OnHide", ns.OwnScript(function() -- closed mid-drag (Esc): drop the drag
         dragging = nil
         if ghost then ghost:Hide() end
         for _, c in ipairs(chips) do c:SetAlpha(1) end
-    end)
+    end))
 
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
@@ -805,7 +809,7 @@ local function DupeRow(p, n)
     r.sample:SetJustifyH("LEFT")
     r.sample:SetWordWrap(false)
     r:EnableMouse(true)
-    r:SetScript("OnEnter", function(self)
+    r:SetScript("OnEnter", ns.OwnScript(function(self)
         if not self.addon then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(AddonName(self.addon), 1, 1, 1)
@@ -813,8 +817,8 @@ local function DupeRow(p, n)
         GameTooltip:AddLine(self.sampleText or "", 0.8, 0.8, 0.8, true)
         GameTooltip:AddLine("Untick to hide this addon's lines in this block, whatever key you hold.", 0.6, 0.6, 0.6, true)
         GameTooltip:Show()
-    end)
-    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    r:SetScript("OnLeave", HideTip)
     r.check:SetScript("OnClick", ns.OwnScript(function(self) ns.SetMuted(r.block, r.addon, not self:GetChecked()) end))
     p.rows[n] = r
     return r
@@ -1018,11 +1022,11 @@ table.insert(ns.onLoad, function()
         open:SetSize(200, 24)
         open:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -12)
         open:SetText("Open TipTrim settings")
-        open:SetScript("OnClick", OpenFromOptions)
-        open:SetScript("OnEnter", function(b)
+        open:SetScript("OnClick", ns.OwnScript(OpenFromOptions))
+        open:SetScript("OnEnter", ns.OwnScript(function(b)
             ShowTip(b, "Open TipTrim settings", "Closes the game's options and opens TipTrim's settings window.")
-        end)
-        open:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end))
+        open:SetScript("OnLeave", HideTip)
         local ok, err = pcall(function()
             Settings.RegisterAddOnCategory(Settings.RegisterCanvasLayoutCategory(panel, panel.name))
         end)
@@ -1081,20 +1085,21 @@ function ns.StressTest()
         stress:RegisterForClicks("RightButtonUp")
         stress:SetScript("OnDragStart", stress.StartMoving)
         stress:SetScript("OnDragStop", stress.StopMovingOrSizing)
-        stress:SetScript("OnClick", function(b) b:Hide() end)
+        stress:SetScript("OnClick", ns.OwnScript(function(b) b:Hide() end))
         stress.icon = stress:CreateTexture(nil, "ARTWORK")
         stress.icon:SetAllPoints()
         stress.label = stress:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         stress.label:SetPoint("TOP", stress, "BOTTOM", 0, -4)
         stress.label:SetText("TipTrim stress test: hover me (right-click closes)")
-        stress:SetScript("OnEnter", function(b)
+        -- Its scripts are TipTrim's own (ns.OwnScript): the profiler charges them to TipTrim, not LagLens.Time.
+        stress:SetScript("OnEnter", ns.OwnScript(function(b)
             GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
             GameTooltip:SetBagItem(b.bag, b.slot)
-        end)
-        stress:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        stress:SetScript("OnUpdate", function(b) -- every frame, like the roll window's item
+        end))
+        stress:SetScript("OnLeave", HideTip)
+        stress:SetScript("OnUpdate", ns.OwnScript(function(b) -- every frame, like the roll window's item
             if GameTooltip:IsOwned(b) then GameTooltip:SetBagItem(b.bag, b.slot) end
-        end)
+        end))
     end
     stress.bag, stress.slot = bag, slot
     stress.icon:SetTexture(icon)
