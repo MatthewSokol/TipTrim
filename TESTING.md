@@ -21,7 +21,7 @@ Priorities: **[P1]** blocks the next Beta or Release, **[P2]** needed this cycle
 ## 1 Automated checks
 
 - [ ] 1.1 [beta] [P1] `pipeline.js loop` passes: brackets, TOC lists every file, installed copy matches. *auto executed · after every edit; auto validated*
-- [ ] 1.2 [release] [P2] Clean install: with no saved TipTrim settings, log in: no Lua errors, chat logging off, the blocks start where the README says.
+- [x] 1.2 [release] [P2] Clean install: with no saved TipTrim settings, log in: no Lua errors, chat logging off, the blocks start where the README says. Passed 2026-12-19 with the 0.3.0 release zip: no Lua errors, chat logging Off, the blocks at their defaults.
 - [ ] 1.3 [release] [P2] Upgrade from the last release: install over it and log in: your layout, words, own blocks and chat-logging choice are kept, and no Lua errors.
 
 ## 2 Changes
@@ -139,7 +139,7 @@ Priorities: **[P1]** blocks the next Beta or Release, **[P2]** needed this cycle
 - [ ] 2.40.1 [release] [P2] `/trim demo`: run the whole tour with Next (8 steps). Each step's text shows in the panel beside the tooltip or window and in chat; the demo tooltip, the panel and the settings window say DEMO. During it, drag a block and hold Ctrl, Alt and Shift over the demo tooltip; on the Duplicates step untick one Demo addon. End tour: your own layout and settings are back, unchanged after a `/reload`. *auto validated in part (tools/smoke-demo.lua: nothing saved changes, the guard)*
 - [ ] 2.40.2 [release] [P2] Upgrade: log in with this build over your old install: the What's new window shows this version's highlights, Take the tour starts the tour, and it doesn't show again after a `/reload`. *auto validated in part (tools/smoke-whatsnew.lua)*
 - [ ] 2.40.3 [backlog] [P3] `/trim demo back`, `/trim demo dupes`, `/trim demo list`, `/trim demo before` (nothing trimmed), `/trim demo supported` (the Supported addons tab) and `/trim demo off` work from chat; the mobs step shows a mob tooltip with the quest progress and no kill counts until Alt; dragging the panel keeps it where you put it for the rest of the tour.
-- [ ] 2.40.4 [release] [P2] Clean install: with no saved TipTrim settings the Welcome window shows once, with Take the tour and Close; `/trim whatsnew` shows the window again.
+- [x] 2.40.4 [release] [P2] Clean install: with no saved TipTrim settings the Welcome window shows once, with Take the tour and Close; `/trim whatsnew` shows the window again. Passed 2026-12-19 with the 0.3.0 release zip: the Welcome showed once and not again after a `/reload`.
 
 ### 2.42 ItemTree's block swallowed later lines (#42) [P2]
 
