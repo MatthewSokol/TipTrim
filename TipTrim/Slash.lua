@@ -80,6 +80,12 @@ local function Perf(arg)
         Count(d.owners, "late line's addon found", "late lines' addons found"), d.ownerMs))
     print(("  a tooltip waited %s, to be tidied in one go; it was tidy already %s."):format(Times(d.deferred),
         Times(d.skips)))
+    if d.held > 0 or d.unclosed > 0 then -- the waits inside an item fill, and fills that never reported their end
+        print(("  %s inside item fills waited for the fill's end; %s never reported %s end."):format(
+            Count(d.held, "Show", "Shows"), Count(d.unclosed, "fill", "fills"), d.unclosed == 1 and "its" or "their"))
+    end
+    local off = ns.FillsOff()
+    if off ~= "" then print("  tidied on every Show again (3 fills in a row never ended): " .. off .. ".") end
     if d.passSecs == 1 then
         print(("  1 second had tidying in it: %.1f ms of tidying."):format(d.passMs + d.showMs))
     elseif d.passSecs > 1 then

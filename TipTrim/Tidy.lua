@@ -939,6 +939,15 @@ local function FindLagLens()
 end
 -- /trim perf (Slash.lua): TipTrim's work since login or the last /trim perf reset, with the worst frame in it.
 local forChat = Reader()
+-- /trim perf: the tooltips whose Shows no longer wait for a fill's end (3 fills in a row never reported it).
+function ns.FillsOff()
+    local names = {}
+    for tip, s in pairs(state) do
+        if s.fillsOff then names[#names + 1] = tip:GetName() or "?" end
+    end
+    table.sort(names)
+    return table.concat(names, ", ")
+end
 function ns.PerfReport(reset)
     local now = GetTime()
     local d = Since(forChat, now)
@@ -1138,14 +1147,16 @@ end
 -- An item fill (the game's ProcessInfo, or RefreshData; s.filling: the frame it began in) calls Show many times:
 -- each addon's post call shows the tooltip, then the game does. Nothing is drawn before the fill returns, so its
 -- Shows wait (counted as held) and the fill's end tidies once (Filled). A fill still open in a later frame, at the
--- end of GameTooltip's update or when a timer runs, never reported its end (an error inside it): that tooltip's
--- Shows are tidied at once again (Unclosed). Mob and player tooltips aren't held.
+-- end of GameTooltip's update or when a timer runs, never reported its end (an error inside it): its Shows are tidied
+-- then (Unclosed), and after 3 such fills in a row that tooltip's Shows are tidied at once again (fillsOff, shown in
+-- /trim perf). Mob and player tooltips aren't held.
 local dirty = {}
 local gtUpdatedAt, gtShownAt = -1, -1 -- frame times: GameTooltip's per-frame update last ended; it was last shown
 local function Unclosed(tip)
     local s = state[tip]
     if not (s and s.filling) then return end
-    s.filling, s.fills = nil, nil
+    s.filling, s.unclosed = nil, (s.unclosed or 0) + 1
+    if s.unclosed >= 3 then s.fills, s.fillsOff = nil, true end -- not one error: it keeps happening there
     perf.unclosed = perf.unclosed + 1
     if devBuild then LogPass(tip, "unclosed") end
 end
@@ -1413,6 +1424,7 @@ end
 local function Filled(tip)
     local s = state[tip]
     if not (s and s.filling) then return end
+    s.unclosed = 0 -- this one reported its end
     if s.busy then -- refilled from a Show hook inside TipTrim's own pass: tidied by a later pass instead
         s.filling = nil
         Mark(tip, true)
