@@ -4,15 +4,15 @@ Ideas and requests not yet scheduled. GitHub issues come first; this holds what 
 
 ## Later
 
-- 1 A listing screenshot of the What's new window (`/trim whatsnew`). A dev build titles it with the coming
+- 1 P4 A listing screenshot of the What's new window (`/trim whatsnew`). A dev build titles it with the coming
   version, as a release does, so any sitting can take it. The listing already has 8 images, the most its lint
   takes without a warning, so it would replace one.
-- 3 The Duplicates and Supported addons tabs' help texts can wrap inside their commands ("Also /" at a line's end,
+- 3 P4 The Duplicates and Supported addons tabs' help texts can wrap inside their commands ("Also /" at a line's end,
   "trim dupes." on the next; "Also /trim", then "addons."). Keep each command on one line.
-- 4 The Supported addons list shows a 1-px sliver of the next row's icon under its last whole row. Clip the list
+- 4 P4 The Supported addons list shows a 1-px sliver of the next row's icon under its last whole row. Clip the list
   to whole rows.
-- 5 **Screenshot retakes** #screenshot-retake: 1 minor shot from the 2026-12-18 listing sweep. Do it while working on this mod, or in the next broad screenshot sweep (screenshot sweep 2026-12-18; level: none)
-  - 5.1 `settings.png` shows Chat logging "Basic", the owner's own choice (the tour shows the player's setting),
+- 5 P4 **Screenshot retakes** #screenshot-retake: 1 minor shot from the 2026-12-18 listing sweep. Do it while working on this mod, or in the next broad screenshot sweep (screenshot sweep 2026-12-18; level: none)
+  - 5.1 P4 `settings.png` shows Chat logging "Basic", the owner's own choice (the tour shows the player's setting),
     where a new player sees the default, Off. Staging, with the game closed:
     `wow-env.js profile clean --client _forever_ --addon TipTrim` (wow-mod-dev). Log in, close the Welcome window,
     then `/trim demo layout` and `/trim demo shots`, and drag the tour panel away from the window. Check: Chat
