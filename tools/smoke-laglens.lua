@@ -99,8 +99,8 @@ EXPECT("all of it since login (16 + 11 ms)", chat:find("in the last 8 s: 27.0 ms
 EXPECT("passes with ms each", chat:find("tooltips tidied 6 times: 1.00 ms each", 1, true) ~= nil, chat)
 EXPECT("the worst frame since login", chat:find("worst frame: 12.0 ms, tooltips tidied 3 times in it, 8 s ago", 1, true)
   ~= nil, chat)
-EXPECT("the seconds with tidying: only the passes' ms", chat:find("2 seconds had tidying in them: 7.5 ms of tidying in each",
-  1, true) ~= nil, chat)
+EXPECT("the seconds with tidying: only the passes' ms",
+  chat:find("2 seconds had tidying in them: 7.5 ms of tidying in each", 1, true) ~= nil, chat)
 SAY("perf reset")
 NOW = 109
 chat = table.concat(SAY("perf"), "\n")
@@ -219,8 +219,8 @@ Refill(GameTooltip) -- the same frame, after the handler
 EXPECT("work after the handler, in the same frame, goes to LagLens.Time again", timed == 4 and calls == 3,
   timed .. " in " .. calls)
 chat = table.concat(SAY("perf"), "\n")
-EXPECT("/trim perf: one refill, one new item", chat:find("1 refill undone (1.00 ms), 1 new item read (1.00 ms), 0 hidden"
-  .. " tooltips put back (none); 0 late lines' addons found (0.0 ms).", 1, true) ~= nil, chat)
+EXPECT("/trim perf: one refill, one new item", chat:find("1 refill undone (1.00 ms), 1 new item read (1.00 ms), "
+  .. "0 hidden tooltips put back (none); 0 late lines' addons found (0.0 ms).", 1, true) ~= nil, chat)
 
 -- An error inside a piece of work leaves it open: the rest of that frame isn't timed, the next frame is again.
 NOW = 120

@@ -1365,7 +1365,8 @@ local function Added(tip)
             if type(text) == "string" and Readable(text) then
                 local known = ownerOf[text]
                 if known == nil then
-                    -- A region of its own (reading the call stack costs most): in ms, and left out of a region it runs in.
+                    -- A region of its own (reading the call stack costs most): in ms, and left out of a region it
+                    -- runs in.
                     local t0, log0 = Begin()
                     known = Caller() or false
                     perf.ownerMs, perf.owners = perf.ownerMs + Done(t0, log0), perf.owners + 1
