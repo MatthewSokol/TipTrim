@@ -131,6 +131,10 @@ WoW Forever.
 TipTrim only hides and re-shows lines that other addons put on the game's item tooltips. It doesn't change
 what those addons calculate, and it doesn't replace any of the game's own functions.
 
+The game's addon profiler counts TipTrim's tooltip work as the tooltip's own. With LagLens 0.3.0 or later
+installed, TipTrim reports that time to it, so LagLens's timeline shows TipTrim's share: TipTrim's work and the
+redraw it asks for (other addons' tooltip hooks run then too).
+
 ## Install
 
 Install it with the CurseForge app, or copy the `TipTrim` folder into `_forever_\Interface\AddOns`, then

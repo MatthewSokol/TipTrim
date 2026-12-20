@@ -4,9 +4,14 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ## [Unreleased]
 
+### Added
+
+- **LagLens sees TipTrim:** with LagLens installed, TipTrim reports its own time and counts to it, so LagLens's timeline and snapshots show TipTrim's share (the game's addon profiler counts TipTrim's tooltip work as the tooltip's own), and switching TipTrim on or off is a mark on that timeline. The time is TipTrim's work and the redraw it asks for (other addons' tooltip hooks run then too). It needs LagLens 0.3.0 or later, the first with `LagLens.Time`; an older LagLens gets the counts and marks only.
+
 ### Other
 
 - Test builds: the perf log keeps the seconds of quick hovers and each second's slowest frame.
+- Test builds: LagLens also gets a mark for each `/trim exp` experiment switched on or off.
 
 ## [0.3.0] - 2026-12-19
 
