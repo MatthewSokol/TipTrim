@@ -906,6 +906,14 @@ local function FindLagLens()
         pcall(lens.Provide, ns.ADDON_NAME, ForLagLens)
     end
 end
+-- /trim perf (Slash.lua): TipTrim's work since login or the last /trim perf reset, with the worst frame in it.
+local forChat = Reader()
+function ns.PerfReport(reset)
+    local now = GetTime()
+    local d = Since(forChat, now)
+    if reset then StartOver(forChat, now) end
+    return d
+end
 
 local function Num(v) return (Readable(v) and type(v) == "number") and ("%.1f"):format(v) or "?" end
 local function LogPass(tip, what, hidden)
@@ -1549,6 +1557,7 @@ table.insert(ns.onLoad, function()
     end
     devBuild = ns.IsDevBuild()
     if devBuild then StartPerfLog() end
+    StartOver(forChat, GetTime())
     loadAt = GetTime()
     -- TipTrim's own frame: the game's profiler charges what it runs to TipTrim already (ns.OwnScript).
     local f = CreateFrame("Frame")

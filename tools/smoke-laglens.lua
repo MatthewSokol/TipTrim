@@ -86,6 +86,23 @@ EXPECT("ms counts the nested work once", r.ms == 27, r.ms)
 EXPECT("so does LagLens.Time: the outer pieces only, right after each", timed == 11 and calls == 3, timed .. " in " .. calls)
 EXPECT("the worst frame of the last 30 to 60 s is still the 12 ms one", r.worst == "12.0ms 3p GT3 4l 7s", r.worst)
 
+-- /trim perf: TipTrim's work since login with its worst frame, and /trim perf reset.
+NOW = 108
+local chat = table.concat(SAY("perf"), "\n")
+EXPECT("/trim perf names what it counts", chat:find("TipTrim's work and the redraw it asks for", 1, true) ~= nil, chat)
+EXPECT("all of it since login (16 + 11 ms)", chat:find("in the last 8 s: 27.0 ms in all", 1, true) ~= nil, chat)
+EXPECT("passes with ms each", chat:find("6 tooltips tidied: 1.00 ms each", 1, true) ~= nil, chat)
+EXPECT("the worst frame since login", chat:find("worst frame: 12.0 ms, 3 tooltips tidied in it, 8 s ago", 1, true) ~= nil,
+  chat)
+SAY("perf reset")
+NOW = 109
+chat = table.concat(SAY("perf"), "\n")
+EXPECT("/trim perf reset counts afresh", chat:find("in the last 1 s: 0.0 ms in all", 1, true) ~= nil
+  and chat:find("worst frame", 1, true) == nil, chat)
+r = provided.TipTrim()
+EXPECT("LagLens's counts aren't reset by it", r.passes == 6 and r.ms == 27, Show(r))
+EXPECT("/trim help lists /trim perf", table.concat(SAY("help"), "\n"):find("/trim perf", 1, true) ~= nil)
+
 -- A pass that waits for the end of GameTooltip's update runs in that update's flush: one piece, its pass inside.
 NOW = 110
 TICK(0.016) -- GameTooltip's update ran this frame
@@ -154,12 +171,16 @@ Refill(GameTooltip) -- shown again for what follows
 NOW = 112
 timed, calls = 0, 0
 local before = provided.TipTrim()
+SAY("perf reset")
 SHIFT = true
 FIRE("MODIFIER_STATE_CHANGED")
 r = provided.TipTrim()
 EXPECT("Shift held: both tooltips tidied again", r.passes == before.passes + 2, Show(r))
 EXPECT("no LagLens.Time for TipTrim's own event handler", calls == 0, timed .. " in " .. calls)
 EXPECT("but its 4 ms are in TipTrim's own totals", r.ms == before.ms + 4, r.ms - before.ms)
+chat = table.concat(SAY("perf"), "\n")
+EXPECT("and in /trim perf's", chat:find("in the last 0 s: 4.0 ms in all", 1, true) ~= nil
+  and chat:find("  2 tooltips tidied", 1, true) ~= nil, chat)
 Refill(GameTooltip) -- the same frame, after the handler
 EXPECT("work after the handler, in the same frame, goes to LagLens.Time again", timed == 4 and calls == 3,
   timed .. " in " .. calls)

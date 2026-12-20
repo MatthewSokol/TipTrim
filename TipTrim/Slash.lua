@@ -48,6 +48,37 @@ local function Dump()
     end
 end
 
+-- /trim perf: what TipTrim's own work has cost since login, or since /trim perf reset. A pass's time takes in the
+-- Show it calls, so the game's relayout and other addons' Show hooks are in it.
+local function Ago(s)
+    s = math.floor(s + 0.5)
+    if s < 60 then return s .. " s" end
+    if s < 3600 then return ("%d min %d s"):format(math.floor(s / 60), s % 60) end
+    return ("%d h %d min"):format(math.floor(s / 3600), math.floor(s % 3600 / 60))
+end
+local function Each(ms, n) return n > 0 and ("%.2f ms each"):format(ms / n) or "none" end
+local function Perf(arg)
+    if arg == "reset" then ns.PerfReport(true); Print("counting TipTrim's own work afresh from now."); return end
+    local d = ns.PerfReport()
+    Print(("TipTrim's work and the redraw it asks for (other addons' tooltip hooks run then too), in the last %s:"
+        .. " %.1f ms in all, %.2f ms a second."):format(Ago(d.secs), d.ms, d.secs > 0 and d.ms / d.secs or 0))
+    print(("  %d tooltips tidied: %s, and %s showing them again at their new size."):format(d.passes,
+        Each(d.passMs, d.passes), Each(d.showMs, d.passes)))
+    print(("  %d refills undone (%s), %d new items read (%s), %d hidden tooltips put back (%s); %d late lines'"
+        .. " addons found (%.1f ms more)."):format(d.resets, Each(d.resetMs, d.resets), d.items,
+        Each(d.itemMs, d.items), d.hides, Each(d.hideMs, d.hides), d.owners, d.ownerMs))
+    print(("  %d times a tooltip waited, to be tidied in one go; %d times it was tidy already."):format(d.deferred,
+        d.skips))
+    if d.passSecs > 0 then
+        print(("  %d seconds had tidying in them: %.1f ms in each."):format(d.passSecs, d.ms / d.passSecs))
+    end
+    if d.worstMs then
+        print(("  worst frame: %.1f ms, %d tooltips tidied in it, %s ago."):format(d.worstMs, d.worstPasses,
+            Ago(d.worstAgo)))
+    end
+    print("  a frame at 60 fps is 16.7 ms. /trim perf reset counts afresh.")
+end
+
 local function NeedBlock(token, usage)
     local b = ns.FindBlock(token)
     if not b then Print(("no block '%s'. /trim blocks lists them. Usage: %s"):format(Esc(token or ""), usage)) end
@@ -135,6 +166,7 @@ local function Help()
     print("  /trim advice  - suggestions for other addons' settings (also the ones you said not to ask about)")
     print("  /trim dupes  ||  /trim mute <block> <addon>  ||  /trim unmute <block> <addon>  - hide one addon's lines in a block")
     print("  /trim dump  - how each line of the last item tooltip was sorted (what was hidden and why)")
+    print("  /trim perf  - how much time TipTrim's tidying took since login (/trim perf reset counts afresh)")
     print("  /trim log off || basic || verbose  - chat logging; /trim log shows it")
     print("  /trim demo  - a two-minute tour of every feature (/trim demo next || back || off || list)")
     print("  /trim whatsnew  - what's new in this version (it also shows once after an update)")
@@ -206,6 +238,7 @@ SlashCmdList.TIPTRIM = function(msg)
             Print("the tooltip for what you point at in the world shows " .. (PLACE_NAMES[db.place] or db.place) .. ".")
         end
     elseif cmd == "dump" then Dump()
+    elseif cmd == "perf" then Perf(larg)
     elseif cmd == "demo" or cmd == "tour" then ns.DemoCommand(arg)
     elseif cmd == "whatsnew" then ns.WhatsNewCommand()
     elseif cmd == "dupes" or cmd == "duplicates" then Dupes()
