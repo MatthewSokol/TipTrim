@@ -4,6 +4,10 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ## [Unreleased]
 
+### Other
+
+- Test builds: the perf log keeps the seconds of quick hovers and each second's slowest frame.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added
