@@ -1,7 +1,8 @@
 -- One pass per item fill: inside the game's fill (ProcessInfo) each addon's post call shows the tooltip, then the
--- game does; those Shows wait and the fill's end tidies once. A fill that never ends (an error inside it) is tidied
--- by the end of GameTooltip's update in the same frame, or by the tooltip's next-frame check; after 3 in a row, that
--- tooltip's Shows are tidied at once. A refill that ends inside TipTrim's own pass is tidied by a later pass.
+-- game does; those Shows wait and the fill's end tidies once. A fill that never reports its end (the game's fill
+-- code, or a Show or ProcessInfo hook, raised after TipTrim's post call) is tidied by the end of GameTooltip's update
+-- in the same frame, or by the tooltip's next-frame check; after 3 in a row, that tooltip's Shows are tidied at once.
+-- A refill that ends inside TipTrim's own pass is tidied by a later pass. /trim off holds nothing.
 local postCalls = {}
 TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) postCalls[#postCalls + 1] = fn end }
 Enum = { TooltipDataType = { Item = 0, Unit = 2 } }
@@ -10,7 +11,7 @@ local provided = {}
 LagLens = { Provide = function(addon, fn) provided[addon] = fn end } -- LagLens 0.2.0: no LagLens.Time
 local GAME = { "Test Sword", "Binds when picked up" }
 local ADDONS = { "Killed 3 times", "Standing Orders: 2 open" } -- Mob info and Other: hidden with no key held
-local inside, boom -- passes counted inside the fill after its first Show; a fill that errors
+local inside, boom -- passes counted inside the fill after its first Show; a fill that raises after TipTrim's post call
 local refillAfter, refillNow -- a tooltip another addon refills from the Show after its fill (TipTrim's pass)
 local function Line(tip, n, text)
   local name = tip:GetName()
@@ -41,7 +42,7 @@ local function ProcessInfo(tip, info)
     tip:Show()
     if i == 1 then inside = Passes(tip) end
   end
-  if boom then error("an addon's post call failed") end
+  if boom then error("the game's fill code, or a Show or ProcessInfo hook, raised after TipTrim's post call") end
   tip:Show()
   if refillAfter == tip then refillAfter, refillNow = nil, tip end -- the next Show is TipTrim's pass, as it returns
 end
@@ -105,7 +106,8 @@ RUN_TIMERS() -- the end of the frame
 EXPECT("a later pass tidies the refill", Tidied(GameTooltip) and Passes(GameTooltip, "later") == 1,
   Passes(GameTooltip, "later"))
 
--- A fill that errors never reports its end: its Shows are tidied at the end of GameTooltip's update, that frame.
+-- A fill that raises after TipTrim's post call never reports its end: its Shows are tidied at the end of GameTooltip's
+-- update, that frame.
 NOW = 101
 boom = true
 before = Passes(GameTooltip)
@@ -122,7 +124,7 @@ GameTooltip:ProcessInfo({})
 EXPECT("one fill that never ended is not enough: the next one is held again", inside == before
   and Passes(GameTooltip) == before + 1, inside - before)
 
--- A chat link's fill that errors while GameTooltip is hidden (its update, and TipTrim's hook there, don't run): the
+-- A chat link's fill that raises while GameTooltip is hidden (its update, and TipTrim's hook there, don't run): the
 -- link's next-frame check finds the fill never ended, even when it runs at the end of that same frame.
 NOW = 103
 rawset(GameTooltip, "__shown", false)
@@ -144,7 +146,7 @@ EXPECT("RefreshData: its three Shows held, one pass at its end", provided.TipTri
   and Passes(ShoppingTooltip2) == 1 and Passes(ShoppingTooltip2, "fill") == 1 and Tidied(ShoppingTooltip2),
   Passes(ShoppingTooltip2))
 
--- A fill that errors, then nothing until the next frame (no timer, no GameTooltip update): the tooltip's next Show
+-- A fill that raises, then nothing until the next frame (no timer, no GameTooltip update): the tooltip's next Show
 -- finds the fill never ended, and tidies at once.
 NOW = 105
 unclosed = provided.TipTrim().unclosed
@@ -170,7 +172,7 @@ EXPECT("the next frame's fill closes the failed one, and is held itself", not ok
 
 -- 3 fills in a row on one tooltip that never report their end (one that ends starts the count again): from then on
 -- its Shows are tidied at once, and /trim perf says so.
-local function Fail(tip) -- a fill that errors, then the end of GameTooltip's update
+local function Fail(tip) -- a fill that raises after TipTrim's post call, then the end of GameTooltip's update
   boom = true
   pcall(tip.ProcessInfo, tip, {})
   boom = false
@@ -192,3 +194,12 @@ local chat = table.concat(SAY("perf"), "\n")
 EXPECT("/trim perf: Shows held, fills that never ended, and the tooltip that stopped waiting",
   chat:find("Shows inside item fills waited for the fill's end; 11 fills never reported their end.", 1, true) ~= nil
   and chat:find("tidied on every Show again (3 fills in a row never ended): GameTooltip.", 1, true) ~= nil, chat)
+
+-- /trim off: a fill holds nothing, and its lines stay as the game and addons put them.
+NOW = 108
+SAY("off")
+held = provided.TipTrim().held
+ShoppingTooltip2:RefreshData()
+EXPECT("/trim off: nothing held, nothing hidden", provided.TipTrim().held == held and not Hidden(ShoppingTooltip2, 3),
+  provided.TipTrim().held - held)
+SAY("on")
