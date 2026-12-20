@@ -53,7 +53,7 @@ log = TipTrimDB.perfLog or {}
 EXPECT("the next line counts only its own second", (log[1] or ""):find("pass=1/", 1, true) ~= nil, log[1])
 
 -- Another addon's Show hook rebuilds the comparison inside the Show TipTrim calls after its pass: the comparison's
--- reset, pass and Show are inside that Show's time, so ms counts them once.
+-- reset, pass and Show run inside that Show, and ms counts them once: each in its own kind, not in that Show's.
 local armed = true
 hooksecurefunc(GameTooltip, "Show", function()
   if not armed then return end
@@ -66,9 +66,9 @@ armed = false
 NOW = 106
 TICK(1.1)
 local line = (TipTrimDB.perfLog or {})[1]
-local ms, pass, show, reset = Field(line, " ms=([%d.]+)"), Field(line, "pass=%d+/([%d.]+)"),
-  Field(line, "pass=%d+/[%d.]+%+([%d.]+)ms"), Field(line, "resets=%d+/([%d.]+)ms")
+local ms, pass, show, reset, items = Field(line, " ms=([%d.]+)"), Field(line, "pass=%d+/([%d.]+)"),
+  Field(line, "pass=%d+/[%d.]+%+([%d.]+)ms"), Field(line, "resets=%d+/([%d.]+)ms"), Field(line, "items=%d+/([%d.]+)ms")
 EXPECT("both passes and both resets are counted", (line or ""):find("pass=2/", 1, true) ~= nil
   and (line or ""):find("resets=2/", 1, true) ~= nil, line)
-EXPECT("ms counts the nested work once (less than the parts added up)", ms and pass and show and reset
-  and ms < pass + show + reset - 0.05, line)
+EXPECT("ms counts the nested work once: the kinds' own ms add up to it", ms and pass and show and reset and items
+  and math.abs(ms - (pass + show + reset + items)) < 0.25, line)

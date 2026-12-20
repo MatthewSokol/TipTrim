@@ -80,9 +80,14 @@ timed, calls = 0, 0
 Refill(GameTooltip)
 NOW = 107
 r = provided.TipTrim()
--- GameTooltip: reset, item and pass 1 ms each; its Show 8 ms, with ShoppingTooltip1's reset, item, pass and Show in it.
-EXPECT("both passes counted, each step's own time", r.passes == 6 and r.passMs == 6 and r.showMs == 13, Show(r))
+-- GameTooltip: reset, item and pass 1 ms each; its Show 8 ms, with ShoppingTooltip1's reset, item, pass and Show in it
+-- (1 ms each): its own 4 ms are its Show's, the rest the comparison's.
+EXPECT("both passes counted, each step's own time", r.passes == 6 and r.passMs == 6 and r.showMs == 9, Show(r)
+  .. " showMs=" .. tostring(r.showMs))
 EXPECT("ms counts the nested work once", r.ms == 27, r.ms)
+local d = ns.PerfReport()
+EXPECT("each kind's own ms adds up to ms", d.passMs + d.showMs + d.resetMs + d.itemMs + d.hideMs + d.ownerMs == d.ms,
+  ("%s+%s+%s+%s+%s+%s ~= %s"):format(d.passMs, d.showMs, d.resetMs, d.itemMs, d.hideMs, d.ownerMs, d.ms))
 EXPECT("so does LagLens.Time: the outer pieces only, right after each", timed == 11 and calls == 3, timed .. " in " .. calls)
 EXPECT("the worst frame of the last 30 to 60 s is still the 12 ms one", r.worst == "12.0ms 3p GT3 4l 7s", r.worst)
 
@@ -112,6 +117,31 @@ timed, calls = 0, 0
 TICK(0.016) -- the end of that update: TipTrim's hook flushes it
 r = provided.TipTrim()
 EXPECT("a flush is one piece with its pass inside: 4 ms, one call", timed == 4 and calls == 1, timed .. " in " .. calls)
+d = ns.PerfReport()
+EXPECT("its own time is tidying: the kinds still add up to ms",
+  d.passMs + d.showMs + d.resetMs + d.itemMs + d.hideMs + d.ownerMs == d.ms, d.ms)
+
+-- Another addon adds a line from its own hook, outside TipTrim's work: finding which addon (from the call stack,
+-- once per new line text) is a piece of work of its own.
+NOW = 110.5
+debugstack = function()
+  return "[Interface/AddOns/MadeUpPrices/Tooltip.lua]:12: in function <Interface/AddOns/MadeUpPrices/Tooltip.lua:10>\n"
+end
+local L5 = _G.GameTooltipTextLeft5 or CreateFrame("Frame", "GameTooltipTextLeft5")
+L5:SetText("Sells for 3 gold")
+if not _G.GameTooltipTextRight5 then CreateFrame("Frame", "GameTooltipTextRight5") end
+rawset(GameTooltip, "__lines", 5)
+local o0 = provided.TipTrim()
+timed, calls = 0, 0
+GameTooltip:AddLine("Sells for 3 gold")
+r = provided.TipTrim()
+EXPECT("an owner look-up outside TipTrim's work: one piece, one call", timed == 1 and calls == 1
+  and r.owners == o0.owners + 1, timed .. " in " .. calls)
+d = ns.PerfReport()
+EXPECT("in ms as its own kind", d.ownerMs == 1 and d.passMs + d.showMs + d.resetMs + d.itemMs + d.hideMs + d.ownerMs
+  == d.ms, d.ownerMs)
+debugstack = nil
+RUN_TIMERS() -- the pass for that line
 EXPECT("the pass waited, then ran", r.deferred == 1 and r.passes == 7 and r.causes == "sh6 lt1",
   tostring(r.deferred) .. " " .. Show(r) .. " " .. tostring(r.causes))
 

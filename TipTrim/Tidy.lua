@@ -678,8 +678,9 @@ end)
 -- TipTrim's own work since login, in every build and never reset (each reader keeps its own starting copy: Since):
 -- passes with the milliseconds of the pass and of the Show after it (other addons' Show hooks run in it), skipped
 -- Shows, lines added late, owner look-ups, refills undone (resets), new items read (OnItem), hidden tooltips put back
--- (hides), the seconds with a pass in them, the passes' lines, and ms: the timed work counted once (a comparison
--- tidied, or a refill undone, inside the main tooltip's Show is in that Show's time; owner look-ups aren't in it).
+-- (hides), the seconds with a pass in them, the passes' lines, and ms: the timed work counted once. Each kind's ms
+-- is its own (a comparison tidied, or a refill undone, inside the main tooltip's Show is that pass's or reset's, not
+-- the Show's; a flush's own time is in passMs), so passMs, showMs, resetMs, itemMs, hideMs and ownerMs add up to ms.
 local perf = { calls = 0, deferred = 0, passes = 0, passMs = 0, showMs = 0, skips = 0, adds = 0, owners = 0,
     ownerMs = 0, resets = 0, resetMs = 0, items = 0, itemMs = 0, hides = 0, hideMs = 0, passSecs = 0, lines = 0,
     ms = 0 }
@@ -738,6 +739,7 @@ end
 -- inside the main tooltip's Show, a flush's passes): only the outermost one adds its time, so nothing counts twice.
 -- The depth is kept per frame: a region an error stopped is closed when the next frame starts.
 local depth, depthAt = 0, -1
+local inner = {} -- per depth: the ms of the regions nested in the open one (Done leaves them out of its own ms)
 local logMs = 0 -- dev builds: time spent writing the pass log (LogPass), left out of the regions it ran in
 -- A script of one of TipTrim's own frames runs (ns.OwnScript): the frame it runs in.
 local ownAt = -1
@@ -764,18 +766,23 @@ local function Begin()
     local now = GetTime()
     if now ~= depthAt then depth, depthAt = 0, now end
     depth = depth + 1
+    inner[depth] = 0
     return Clock(), logMs
 end
--- A region ends: its ms, without the pass log written in it.
+-- A region ends: its own ms, for its kind's total: without the pass log written in it or the regions nested in it.
+-- Its whole ms goes to the region it's in, or to Spent when it's the outermost.
 local function Done(t0, log0)
     local ms = Clock() - t0 - (logMs - log0)
     if ms < 0 then ms = 0 end -- the clock was reset inside it (debugprofilestart): not known
+    local own = math.max(ms - (inner[depth] or 0), 0)
     depth = depth - 1
     if depth <= 0 then
         depth = 0
         Spent(ms)
+    else
+        inner[depth] = (inner[depth] or 0) + ms
     end
-    return ms
+    return own
 end
 
 -- Each pass, nested ones too: its frame's passes, tooltips and lines, and since login its lines and cause.
@@ -849,8 +856,9 @@ local function CauseText()
 end
 -- Read at each LagLens snapshot and by /laglens api, changing nothing: counters since login (a reader diffs two
 -- snapshots; up gives rates from one) and the worst frame of the last 30 to 60 seconds, with its age. ms is TipTrim's
--- work and the redraw it asks for (other addons' Show hooks run then too): passMs and showMs split it. 19 keys at most
--- (LagLens keeps 20), strings of 80 characters at most.
+-- work and the redraw it asks for (other addons' Show hooks run then too): passes and their Shows (passMs, showMs),
+-- refills undone, new items read, hidden tooltips put back and owner look-ups. 19 keys at most (LagLens keeps 20),
+-- strings of 80 characters at most.
 local function ForLagLens()
     local now = GetTime()
     LensWindow(now)
@@ -1115,11 +1123,11 @@ local function Flush()
     end
 end
 -- A flush (at the end of GameTooltip's update, when the comparison is placed, or by the timer) is one timed region:
--- its passes are inside it.
+-- its passes are inside it, and its own time is tidying too (passMs).
 local function TimedFlush()
     local t0, log0 = Begin()
     Flush()
-    Done(t0, log0)
+    perf.passMs = perf.passMs + Done(t0, log0)
 end
 local timerSet, inTimer = false, false
 local function TimerFlush()
@@ -1357,10 +1365,10 @@ local function Added(tip)
             if type(text) == "string" and Readable(text) then
                 local known = ownerOf[text]
                 if known == nil then
-                    local t0 = Clock()
+                    -- A region of its own (reading the call stack costs most): in ms, and left out of a region it runs in.
+                    local t0, log0 = Begin()
                     known = Caller() or false
-                    -- A per-line hook: counted (the dev perf log has its ms), not in the timed regions' ms.
-                    perf.ownerMs, perf.owners = perf.ownerMs + Clock() - t0, perf.owners + 1
+                    perf.ownerMs, perf.owners = perf.ownerMs + Done(t0, log0), perf.owners + 1
                     if ownerCount > 4000 then wipe(ownerOf); ownerCount = 0 end
                     ownerOf[text], ownerCount = known, ownerCount + 1
                 end
