@@ -704,12 +704,17 @@ local function NewFrame(now) frameAt, frameMs, framePasses = now, 0, 0 end
 -- The depth is kept per frame: a region an error stopped is closed when the next frame starts.
 local depth, depthAt = 0, -1
 local logMs = 0 -- dev builds: time spent writing the pass log (LogPass), left out of the regions it ran in
+-- A script of one of TipTrim's own frames runs (ns.OwnScript): the frame it runs in.
+local ownAt = -1
+local lensTime -- LagLens.Time, when LagLens is installed and has it
 
--- The outermost region's ms: into TipTrim's totals, its frame and each reader's worst frame.
+-- The outermost region's ms: into TipTrim's totals, its frame and each reader's worst frame, and to LagLens.Time,
+-- once and in the frame it ran in.
 local function Spent(ms)
     local now = GetTime()
     if now ~= frameAt then NewFrame(now) end
     perf.ms, frameMs = perf.ms + ms, frameMs + ms
+    if lensTime and ms > 0 and ownAt ~= now then pcall(lensTime, ns.ADDON_NAME, ms) end
     for _, r in ipairs(readers) do
         if frameMs > r.worstMs then r.worstMs, r.worstPasses, r.worstAt = frameMs, framePasses, now end
     end
@@ -740,6 +745,18 @@ local function Passed()
     local sec = math.floor(now)
     if sec ~= passSec then passSec, perf.passSecs = sec, perf.passSecs + 1 end
 end
+
+-- A script of one of TipTrim's own frames (its MODIFIER_STATE_CHANGED handler, its settings window): the game's
+-- profiler charges it to TipTrim already, so the work it runs isn't sent to LagLens.Time. It still counts in TipTrim's
+-- own totals. Kept per frame: a script an error stopped doesn't leave it on.
+function ns.OwnScript(fn)
+    return function(...)
+        local was = ownAt
+        ownAt = GetTime()
+        fn(...)
+        ownAt = was
+    end
+end
 -- What happened since the reader last started over: each counter's difference, the seconds, the worst frame.
 local function Since(r, now)
     local d = {}
@@ -751,6 +768,13 @@ end
 local function StartOver(r, now)
     for k, v in pairs(perf) do r.base[k] = v end
     r.at, r.worstMs, r.worstPasses, r.worstAt = now, 0, 0, -1
+end
+
+-- LagLens, an optional dependency (it loads first). LagLens.Time came in LagLens 0.3.0; 0.2.0 has none, and most
+-- players have no LagLens. Looked up at load and again at login.
+local function FindLagLens()
+    local lens = rawget(_G, "LagLens")
+    lensTime = type(lens) == "table" and type(lens.Time) == "function" and lens.Time or nil
 end
 
 local function Num(v) return (Readable(v) and type(v) == "number") and ("%.1f"):format(v) or "?" end
@@ -1393,9 +1417,16 @@ table.insert(ns.onLoad, function()
     end
     devBuild = ns.IsDevBuild()
     if devBuild then StartPerfLog() end
+    -- LagLens, when it's installed (an optional dependency, so it loads first), shows TipTrim's own time: looked up
+    -- now and again at login.
+    FindLagLens()
+    local login = CreateFrame("Frame")
+    login:RegisterEvent("PLAYER_LOGIN")
+    login:SetScript("OnEvent", FindLagLens)
+    -- TipTrim's own frame: the game's profiler charges what it runs to TipTrim already (ns.OwnScript).
     local f = CreateFrame("Frame")
     f:RegisterEvent("MODIFIER_STATE_CHANGED")
-    f:SetScript("OnEvent", ns.RefreshAll)
+    f:SetScript("OnEvent", ns.OwnScript(ns.RefreshAll))
     -- The end of GameTooltip's per-frame update: every tooltip that changed during it is tidied, once (Mark).
     GameTooltip:HookScript("OnUpdate", function()
         gtUpdatedAt = GetTime()

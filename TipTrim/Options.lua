@@ -178,7 +178,7 @@ local function Chip(n)
         g:Show()
         self:SetAlpha(0.35)
     end)
-    c:SetScript("OnDragStop", function(self)
+    c:SetScript("OnDragStop", ns.OwnScript(function(self)
         self:SetAlpha(1)
         if ghost then ghost:Hide() end
         local id, slot = dragging, SlotUnderCursor()
@@ -188,7 +188,7 @@ local function Chip(n)
         else
             Render()
         end
-    end)
+    end))
     chips[n] = c
     return c
 end
@@ -318,7 +318,7 @@ local function LinkCheck(key)
     cb.label = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     cb.label:SetPoint("TOP", cb, "BOTTOM", 0, 2)
     cb.label:SetText("link")
-    cb:SetScript("OnClick", function(self) ns.SetLinked(key, self:GetChecked()) end)
+    cb:SetScript("OnClick", ns.OwnScript(function(self) ns.SetLinked(key, self:GetChecked()) end))
     Tip(cb, "Link left and right " .. ns.KEY_LABEL[key],
         "On: either " .. ns.KEY_LABEL[key] .. " key shows the blocks of both, shown as one box. Off: each side shows its own. Also /trim link "
         .. key .. " on || off.")
@@ -394,10 +394,10 @@ local function Build()
         local fs = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         fs:SetPoint("LEFT", cb, "RIGHT", 4, 0)
         fs:SetText(label)
-        cb:SetScript("OnClick", function(self)
+        cb:SetScript("OnClick", ns.OwnScript(function(self)
             ns.DB()[key] = self:GetChecked() and true or false
             ns.Changed()
-        end)
+        end))
         Tip(cb, label, tip)
         refreshers[#refreshers + 1] = function() cb:SetChecked(ns.DB()[key] and true or false) end
     end
@@ -457,7 +457,7 @@ local function Build()
         b:SetSize(width, 22)
         b:SetPoint("TOPLEFT", x, y)
         b:SetText(text)
-        b:SetScript("OnClick", onClick)
+        b:SetScript("OnClick", ns.OwnScript(onClick))
         Tip(b, text, tip)
         return b
     end
@@ -579,7 +579,7 @@ local function BuildEditor()
         b:SetSize(width, 22)
         b:SetPoint("BOTTOMLEFT", x, 16)
         b:SetText(text)
-        b:SetScript("OnClick", onClick)
+        b:SetScript("OnClick", ns.OwnScript(onClick))
         return b
     end
     Button("Save", 16, 90, function()
@@ -815,7 +815,7 @@ local function DupeRow(p, n)
         GameTooltip:Show()
     end)
     r:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    r.check:SetScript("OnClick", function(self) ns.SetMuted(r.block, r.addon, not self:GetChecked()) end)
+    r.check:SetScript("OnClick", ns.OwnScript(function(self) ns.SetMuted(r.block, r.addon, not self:GetChecked()) end))
     p.rows[n] = r
     return r
 end
