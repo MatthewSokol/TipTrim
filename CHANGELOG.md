@@ -9,11 +9,16 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 - **`/trim perf`:** how much time TipTrim's work and the redraw it asks for (other addons' tooltip hooks run then too) took since you logged in, or since `/trim perf reset`: in all, a second, for each tooltip, and the slowest frame.
 - **LagLens sees TipTrim:** with LagLens installed, TipTrim reports to it the time of TipTrim's work and the redraw it asks for (other addons' tooltip hooks run then too) and its counts, so LagLens's timeline and snapshots show TipTrim's share (the game's addon profiler counts TipTrim's tooltip work as the tooltip's own), and switching TipTrim on or off is a mark on that timeline. It needs LagLens 0.3.0 or later, the first with `LagLens.Time`; an older LagLens gets the counts and marks only.
 
+### Fixed
+
+- Moving across gear in your bags with Shift held costs fewer frames: TipTrim tidies an item's tooltip once per fill, instead of on every addon's Show during it (one frame in the log tidied 21 times across 3 refills).
+
 ### Other
 
 - Test builds: the perf log keeps the seconds of quick hovers and each second's slowest frame.
 - Test builds: LagLens also gets a mark for each `/trim exp` experiment switched on or off.
 - Test builds: the pass log says why a pass couldn't wait for the end of the game's tooltip update, and a burst log (`TipTrimDB.burstLog`) keeps who called a frame's 3rd to 6th pass, each caller once a frame.
+- Test builds: `/trim exp nofill` tidies on every Show inside an item fill again, to compare.
 
 ## [0.3.0] - 2026-12-19
 

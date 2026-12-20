@@ -186,7 +186,7 @@ local function Help()
     print("  /trim whatsnew  - what's new in this version (it also shows once after an update)")
     if ns.IsDevBuild() then
         print("  /trim stress  - test builds: a button whose item tooltip refills every frame, like a loot roll")
-        print("  /trim exp squeeze || norelink || nofade || parkall  - test builds: switch one part of the tidying")
+        print("  /trim exp squeeze || norelink || nofade || parkall || nofill  - test builds: switch one part of the tidying")
     end
 end
 
@@ -267,14 +267,14 @@ SlashCmdList.TIPTRIM = function(msg)
         if ns.OpenOptions then ns.OpenOptions() else Print("the settings window isn't in this build; /trim blocks shows the layout.") end
     elseif cmd == "stress" and ns.IsDevBuild() then ns.StressTest()
     elseif cmd == "exp" and ns.IsDevBuild() then
-        local known = { squeeze = true, norelink = true, nofade = true, parkall = true }
+        local known = { squeeze = true, norelink = true, nofade = true, parkall = true, nofill = true }
         db.exp = db.exp or {}
         if known[larg] then db.exp[larg] = not db.exp[larg] or nil; ns.Changed() end
         local on = {}
         for k in pairs(known) do if db.exp[k] then on[#on + 1] = k end end
         table.sort(on)
         Print("experiments on: " .. (#on > 0 and table.concat(on, ", ") or "none")
-            .. " (toggle: /trim exp squeeze || norelink || nofade || parkall)")
+            .. " (toggle: /trim exp squeeze || norelink || nofade || parkall || nofill)")
     elseif cmd == "log" then
         if larg == "" then Print("chat log: " .. ns.ChatLevel() .. ".")
         elseif ns.SetChatLevel(larg) then ns.Changed(); Print("chat log: " .. ns.ChatLevel() .. ".")

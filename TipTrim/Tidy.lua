@@ -75,7 +75,8 @@ end
 
 -- Dev builds' experiments (/trim exp <name>): one part of the tidying switched off, to measure what it costs with
 -- /trim stress. squeeze: hidden lines get a 1-pixel font (as before); norelink: no re-anchoring; nofade: no fading; parkall: every
--- hidden line parked under the last shown line (as before 0.2.1), not just the tooltip's last line.
+-- hidden line parked under the last shown line (as before 0.2.1), not just the tooltip's last line; nofill: a pass on
+-- each Show inside an item fill (as before 1.0.0), not one at its end.
 local function Exp(name)
     local db = ns.DB()
     return db and db.exp and db.exp[name] or false
@@ -678,12 +679,13 @@ end)
 -- TipTrim's own work since login, in every build and never reset (each reader keeps its own starting copy: Since):
 -- passes with the milliseconds of the pass and of the Show after it (other addons' Show hooks run in it), skipped
 -- Shows, lines added late, owner look-ups, refills undone (resets), new items read (OnItem), hidden tooltips put back
--- (hides), the seconds with a pass in them, the passes' lines, and ms: the timed work counted once. Each kind's ms
+-- (hides), the seconds with a pass in them, the passes' lines, Shows held inside an item fill (held, also counted in
+-- deferred), fills that never reported their end (unclosed), and ms: the timed work counted once. Each kind's ms
 -- is its own (a comparison tidied, or a refill undone, inside the main tooltip's Show is that pass's or reset's, not
 -- the Show's; a flush's own time is in passMs), so passMs, showMs, resetMs, itemMs, hideMs and ownerMs add up to ms.
 local perf = { calls = 0, deferred = 0, passes = 0, passMs = 0, showMs = 0, skips = 0, adds = 0, owners = 0,
     ownerMs = 0, resets = 0, resetMs = 0, items = 0, itemMs = 0, hides = 0, hideMs = 0, passSecs = 0, lines = 0,
-    ms = 0 }
+    held = 0, unclosed = 0, ms = 0 }
 -- TipTrim's clock, in ms: GetTimePreciseSec where the client has it (no addon can reset it), else debugprofilestop,
 -- which another addon's debugprofilestart resets: a piece of work timed across that counts only the pieces nested in
 -- it (0 ms when there are none), never less (Done).
@@ -877,8 +879,9 @@ end
 -- Read at each LagLens snapshot and by /laglens api, changing nothing: counters since login (a reader diffs two
 -- snapshots; up gives rates from one) and the worst frame of the last 30 to 60 seconds, with its age. ms is TipTrim's
 -- work and the redraw it asks for (other addons' Show hooks run then too): passes and their Shows (passMs, showMs),
--- refills undone, new items read, hidden tooltips put back and owner look-ups. 19 keys at most (LagLens keeps 20),
--- strings of 80 characters at most.
+-- refills undone, new items read, hidden tooltips put back and owner look-ups. held: Shows inside an item fill that
+-- waited for its end; unclosed: fills that never reported their end. 19 keys at most (LagLens keeps 20), strings of
+-- 80 characters at most.
 local function ForLagLens()
     local now = GetTime()
     LensWindow(now)
@@ -886,8 +889,8 @@ local function ForLagLens()
     local out = { ver = tostring(ns.Version()):sub(1, 80), on = lastOn ~= false, up = Round(now - loadAt),
         offSecs = Round(offSecs + (offSince and now - offSince or 0)), ms = Round(perf.ms), passes = perf.passes,
         passMs = Round(perf.passMs), showMs = Round(perf.showMs), resets = perf.resets, fills = perf.items,
-        deferred = perf.deferred, hides = perf.hides, owners = perf.owners, adds = perf.adds,
-        worst = WorstText(worst, now), causes = CauseText(),
+        deferred = perf.deferred, hides = perf.hides, owners = perf.owners, adds = perf.adds, held = perf.held,
+        unclosed = perf.unclosed, worst = WorstText(worst, now), causes = CauseText(),
         lines = perf.passes > 0 and ("%.1f/%d"):format(perf.lines / perf.passes, maxLines) or "0/0" }
     return out
 end
@@ -1111,7 +1114,7 @@ local function Pass(tip, s, db)
     return b.hiddenCount
 end
 
--- cause: what started the pass, for the pass log (dev builds): show, later, again, defer, refresh, onshow.
+-- cause: what started the pass, for the pass log (dev builds): show, later, again, defer, refresh, onshow, fill.
 -- What a pass depends on: the fill, its line count, the settings and the keys held. A Show with all of them as
 -- they were (each addon's post call shows the tooltip again; the game refills a bag item's tooltip and its
 -- comparison five times a second) changes nothing, so it is skipped.
@@ -1132,8 +1135,20 @@ end
 -- next-frame timer catches what is still waiting. One timer at most, and a tooltip deferred while that timer's own
 -- flush runs waits for the hooks instead of setting another: a zero-delay timer set from a timer runs in the same
 -- frame, and the stress test showed that chain running about 49,000 times a second.
+-- An item fill (the game's ProcessInfo, or RefreshData; s.filling: the frame it began in) calls Show many times:
+-- each addon's post call shows the tooltip, then the game does. Nothing is drawn before the fill returns, so its
+-- Shows wait (counted as held) and the fill's end tidies once (Filled). A fill still open in a later frame, or at
+-- the end of GameTooltip's update, never reported its end (an error inside it): that tooltip's Shows are tidied at
+-- once again (Unclosed). Mob and player tooltips aren't held.
 local dirty = {}
 local gtUpdatedAt, gtShownAt = -1, -1 -- frame times: GameTooltip's per-frame update last ended; it was last shown
+local function Unclosed(tip)
+    local s = state[tip]
+    if not (s and s.filling) then return end
+    s.filling, s.fills = nil, nil
+    perf.unclosed = perf.unclosed + 1
+    if devBuild then LogPass(tip, "unclosed") end
+end
 local comparison = {} -- the comparison tooltips, once the game's AnchorShoppingTooltips is hooked
 local function Flush()
     local list = {} -- taken first: a pass can mark a tooltip again while this runs
@@ -1246,6 +1261,12 @@ function ns.Tidy(tip, cause)
         s.sigGen = nil
         return
     end
+    if s.filling and s.filling ~= GetTime() then Unclosed(tip) end
+    if s.filling then -- inside the fill: Filled tidies it once it returns
+        perf.deferred, perf.held = perf.deferred + 1, perf.held + 1
+        Mark(tip, false)
+        return
+    end
     local pending = UpdatePending()
     if pending or Unplaced(tip) then
         perf.deferred = perf.deferred + 1
@@ -1327,11 +1348,13 @@ end
 
 -- A new item went into the tooltip: note how many lines are the game's own (and what the game put on their
 -- right side), then tidy once this frame's addons are done (and again on every tip:Show() an addon calls after
--- adding lines).
-local function ReadItem(tip, s, data)
+-- adding lines). fill: the item post call, which runs inside the game's fill: its Shows wait for its end (Filled).
+local function ReadItem(tip, s, data, fill)
     local drawn, drawnRight, drawnSell = s.drawn, s.drawnRight, s.drawnSell
     Reset(tip, true) -- the tooltip was cleared and refilled: what we hid before is gone
     s.item = true
+    if s.filling and s.filling ~= GetTime() then Unclosed(tip) end
+    if fill and s.fills and not (devBuild and Exp("nofill")) then s.filling = GetTime() end
     local lines = data and data.lines
     if drawn then -- counted as the game drew them (OnDataLine)
         s.protected, s.gameRight, s.sellPrice = drawn, drawnRight, drawnSell
@@ -1356,10 +1379,10 @@ local function ReadItem(tip, s, data)
         if s.gen == gen and tip:NumLines() ~= s.lastN then ns.Tidy(tip, "defer") end
     end)
 end
-local function OnItem(tip, data)
+local function OnItem(tip, data, fill)
     local s = state[tip]
     if not s then return end
-    local ms = Timed(ReadItem, tip, s, data)
+    local ms = Timed(ReadItem, tip, s, data, fill)
     perf.items, perf.itemMs = perf.items + 1, perf.itemMs + ms
 end
 
@@ -1375,6 +1398,13 @@ local function OnHide(tip)
     if not s then return end
     local ms = Timed(PutBack, tip, s)
     perf.hides, perf.hideMs = perf.hides + 1, perf.hideMs + ms
+end
+-- The end of an item fill: one pass for all the Shows it held.
+local function Filled(tip)
+    local s = state[tip]
+    if not (s and s.filling) then return end
+    s.filling, s.later, dirty[tip] = nil, nil, nil
+    ns.Tidy(tip, "fill")
 end
 local function OnShow(tip)
     if tip == GameTooltip then gtShownAt = GetTime() end
@@ -1602,6 +1632,12 @@ local function Track(tip)
     end
     tip:HookScript("OnHide", OnHide)
     tip:HookScript("OnShow", OnShow)
+    for _, method in ipairs({ "ProcessInfo", "RefreshData" }) do -- the tooltip data system's fills
+        if type(tip[method]) == "function" then
+            hooksecurefunc(tip, method, Filled)
+            state[tip].fills = true
+        end
+    end
     if not (TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall) and tip:HasScript("OnTooltipSetItem") then
         tip:HookScript("OnTooltipSetItem", function(t) OnItem(t, nil) end) -- older clients
     end
@@ -1612,7 +1648,7 @@ table.insert(ns.onLoad, function()
         if _G[name] then Track(_G[name]) end
     end
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
-        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, OnItem)
+        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(t, d) OnItem(t, d, true) end)
         if Enum.TooltipDataType.Unit then -- mob and player tooltips, sorted the same way
             TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, OnItem)
         end
@@ -1633,7 +1669,10 @@ table.insert(ns.onLoad, function()
     -- The end of GameTooltip's per-frame update: every tooltip that changed during it is tidied, once (Mark).
     GameTooltip:HookScript("OnUpdate", function()
         gtUpdatedAt = GetTime()
-        if next(dirty) then TimedFlush() end
+        if next(dirty) then
+            for tip in pairs(dirty) do Unclosed(tip) end -- no fill runs here: one still open never ends
+            TimedFlush()
+        end
     end)
     -- A comparison tooltip is placed: tidied if it changed while it couldn't be seen.
     local manager = rawget(_G, "TooltipComparisonManager")

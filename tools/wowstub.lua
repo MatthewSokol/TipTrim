@@ -20,6 +20,7 @@ local frames = {}
 local function stub(name)
   local o = { __name = name }
   return setmetatable(o, { __index = function(t, k)
+    if k == "ProcessInfo" or k == "RefreshData" then return nil end -- the data system's fills: a test sets them
     return function(self, ...)
       local a = { ... }
       if k == "CreateTexture" or k == "CreateFontString" then return stub(name .. "." .. k) end
