@@ -1,9 +1,12 @@
 -- TipTrim's own work is counted from login in every build. The dev perf log reads each second's differences (it no
 -- longer zeroes the counters), keeps a second with passes though no item tooltip shows at its end (quick hovers
--- across a bag), and has the second's worst frame. Work inside a pass's Show is counted once.
+-- across a bag), and has the second's worst frame. Work inside a pass's Show is counted once. The pass log says why
+-- a pass ran at once, and the burst log keeps who called a frame's 3rd to 6th pass.
 local postCalls = {}
 TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) postCalls[#postCalls + 1] = fn end }
 Enum = { TooltipDataType = { Item = 0 } }
+local stack, stacks = "in some addon's Show hook", 0 -- the call stack debugstack gives, and how often it ran
+debugstack = function() stacks = stacks + 1; return stack end
 local ticks = 0 -- a clock that moves 1 ms per read
 debugprofilestop = function() ticks = ticks + 1; return ticks end
 for _, tip in ipairs({ GameTooltip, ShoppingTooltip1 }) do -- the game's tooltips have it
@@ -72,3 +75,36 @@ EXPECT("both passes and both resets are counted", (line or ""):find("pass=2/", 1
   and (line or ""):find("resets=2/", 1, true) ~= nil, line)
 EXPECT("ms counts the nested work once: the kinds' own ms add up to it", ms and pass and show and reset and items
   and math.abs(ms - (pass + show + reset + items)) < 0.25, line)
+
+-- Each pass says why it ran at once; a frame's 3rd to 6th pass keep their call stack (burstLog).
+local passLog = TipTrimDB.passLog or {}
+EXPECT("the pass log says why a pass didn't wait (GameTooltip's update hasn't run lately)",
+  (passLog[1] or ""):find("ms stale lines=", 1, true) ~= nil, passLog[1])
+local bursts = TipTrimDB.burstLog or {}
+EXPECT("only the three-pass frame's third pass is in the burst log", #bursts == 1 and bursts[1].pass == 3
+  and bursts[1].time == 100 and bursts[1].tip == "GameTooltip" and bursts[1].cause == "show", #bursts)
+EXPECT("with its call stack", bursts[1] and bursts[1].stack == "in some addon's Show hook", bursts[1] and bursts[1].stack)
+
+-- Eight passes in a frame, each called from somewhere else: only the 3rd to the 6th are noted.
+NOW = 107
+stacks = 0
+for i = 1, 8 do stack = "caller " .. i; Refill(GameTooltip) end
+bursts = TipTrimDB.burstLog
+EXPECT("a frame's 3rd to 6th pass are noted, no more", #bursts == 5 and bursts[1].pass == 6 and bursts[4].pass == 3
+  and bursts[1].stack == "caller 6" and bursts[1].why == "stale", #bursts)
+EXPECT("so debugstack ran 4 times in that frame", stacks == 4, stacks)
+-- One caller showing the tooltip six times in a frame: its stack is noted once.
+NOW = 108
+stack = "the same addon's hook"
+for _ = 1, 6 do Refill(GameTooltip) end
+bursts = TipTrimDB.burstLog
+EXPECT("a stack already noted in the frame isn't noted again", #bursts == 6 and bursts[1].pass == 3
+  and bursts[2].time == 107, #bursts)
+-- Six bursty frames: the last 20 entries, from the last five of them.
+for f = 1, 6 do
+  NOW = 110 + f
+  for i = 1, 6 do stack = ("frame %d, caller %d"):format(f, i); Refill(GameTooltip) end
+end
+bursts = TipTrimDB.burstLog
+EXPECT("the burst log keeps 20 entries, spanning several frames", #bursts == 20 and bursts[1].time == 116
+  and bursts[20].time == 112, #bursts)

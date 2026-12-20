@@ -1175,6 +1175,16 @@ local function UpdatePending()
     local now = GetTime()
     return gtShownAt ~= now and gtUpdatedAt ~= now and now - gtUpdatedAt < 0.25 and GameTooltip:IsShown()
 end
+-- Dev builds: why a pass ran at once instead of waiting for the end of GameTooltip's update (in the pass log): shown
+-- (GameTooltip was shown this frame), updated (its update ran already this frame), stale (it hasn't run lately),
+-- gthidden (GameTooltip isn't shown). Asked only when UpdatePending is false, so one of them holds.
+local function RunWhy()
+    local now = GetTime()
+    if gtShownAt == now then return "shown" end
+    if gtUpdatedAt == now then return "updated" end
+    if now - gtUpdatedAt >= 0.25 then return "stale" end
+    return "gthidden"
+end
 local function Unplaced(tip)
     if not comparison[tip] then return false end
     local ok, n = pcall(tip.GetNumPoints, tip)
@@ -1199,6 +1209,28 @@ local function NoteLoop(tip, pending)
     db.loopLog = db.loopLog or {}
     table.insert(db.loopLog, 1, { time = now, tip = tip:GetName(), why = why, lines = tip:NumLines(), stack = stack })
     for k = #db.loopLog, 4, -1 do db.loopLog[k] = nil end
+end
+
+-- Dev builds: who calls a burst, to see which Shows tidy the same tooltips again in one frame. A frame's 3rd to 6th
+-- pass goes in TipTrimDB.burstLog (the last 20) with its call stack, unless that frame already has the same stack:
+-- debugstack runs at most 4 times a frame, and the log spans several frames (the worst frame had 21 passes). Its time
+-- stays out of TipTrim's timed regions, as the pass log's does (logMs).
+local burstAt, burstStacks = -1, {}
+local function NoteBurst(tip, cause, why)
+    if framePasses < 3 or framePasses > 6 then return end
+    local t0, now = Clock(), GetTime()
+    if now ~= burstAt then burstAt = now; wipe(burstStacks) end
+    local stack = debugstack and debugstack(3, 12, 0)
+    if type(stack) ~= "string" or not Readable(stack) then stack = "(no readable stack)" end
+    if not burstStacks[stack] then
+        burstStacks[stack] = true
+        local db = ns.DB()
+        db.burstLog = db.burstLog or {}
+        table.insert(db.burstLog, 1, { time = now, tip = tip:GetName(), pass = framePasses, cause = cause, why = why,
+            lines = tip:NumLines(), stack = stack })
+        for k = #db.burstLog, 21, -1 do db.burstLog[k] = nil end
+    end
+    logMs = logMs + Clock() - t0
 end
 
 function ns.Tidy(tip, cause)
@@ -1231,6 +1263,7 @@ function ns.Tidy(tip, cause)
     end
     -- Taken before the pass: lines another addon adds during it make the next one differ.
     s.sigGen, s.sigLines, s.sigVersion, s.sigKeys = s.gen, lines, ns.version, keys
+    local why = devBuild and RunWhy()
     s.busy = true -- per tooltip: a comparison tooltip rebuilt while the main one is being tidied is tidied too
     local t0, log0 = Begin()
     local ok, res = xpcall(Pass, geterrorhandler(), tip, s, db) -- an error is reported where it was raised, as in Timed
@@ -1243,7 +1276,10 @@ function ns.Tidy(tip, cause)
     if passMs > ms then passMs = ms end
     local showMs = ms - passMs
     perf.passes, perf.passMs, perf.showMs = perf.passes + 1, perf.passMs + passMs, perf.showMs + showMs
-    if devBuild then LogPass(tip, ("%s %.2f+%.2fms"):format(what, passMs, showMs), ok and tonumber(res) or -1) end
+    if devBuild then
+        LogPass(tip, ("%s %.2f+%.2fms %s"):format(what, passMs, showMs, why), ok and tonumber(res) or -1)
+        NoteBurst(tip, what, why)
+    end
     -- Lines another addon's Show hook added during that Show weren't sorted: one more pass, next frame.
     if tip:NumLines() ~= n and not s.again then
         s.again = true
