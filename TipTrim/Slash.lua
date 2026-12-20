@@ -63,40 +63,49 @@ local function Each(ms, n)
 end
 local function Count(n, one, many) return ("%d %s"):format(n, n == 1 and one or many) end
 local function Times(n) return n == 1 and "once" or n == 2 and "twice" or n .. " times" end
+-- The report's lines, its heading first, from d (what ns.PerfReport returns, Tidy.lua) and off (the tooltips tidied
+-- on every Show again, ns.FillsOff; nil for none). It reads nothing else: the tour's perf step (Demo.lua) gives it
+-- made-up numbers, so its sample is always what /trim perf prints.
+function ns.PerfLines(d, off)
+    local lines = {}
+    local function Add(text) lines[#lines + 1] = text end
+    Add(("TipTrim's work and the redraw it asks for (other addons' tooltip hooks run then too), in the last %s:"
+        .. " %.1f ms in all, %.2f ms a second."):format(Ago(d.secs), d.ms, d.secs > 0 and d.ms / d.secs or 0))
+    Add(("tooltips tidied %s: %s, and %s showing them again at their new size."):format(Times(d.passes),
+        Each(d.passMs, d.passes), Each(d.showMs, d.passes)))
+    Add(("%s (%s), %s (%s), %s (%s); %s (%.1f ms)."):format(Count(d.resets, "refill undone", "refills undone"),
+        Each(d.resetMs, d.resets), Count(d.items, "new item read", "new items read"), Each(d.itemMs, d.items),
+        Count(d.hides, "hidden tooltip put back", "hidden tooltips put back"), Each(d.hideMs, d.hides),
+        Count(d.owners, "late line's addon found", "late lines' addons found"), d.ownerMs))
+    Add(("a tooltip waited %s, to be tidied in one go; it was tidy already %s."):format(Times(d.deferred),
+        Times(d.skips)))
+    if d.held > 0 or d.unclosed > 0 then -- the waits inside an item fill, and fills that never reported their end
+        Add(("%s inside item fills waited for the fill's end; %s never reported %s end."):format(
+            Count(d.held, "Show", "Shows"), Count(d.unclosed, "fill", "fills"), d.unclosed == 1 and "its" or "their"))
+    end
+    if off and off ~= "" then Add("tidied on every Show again (3 fills in a row never ended): " .. off .. ".") end
+    if d.passSecs == 1 then
+        Add(("1 second had tidying in it: %.1f ms of tidying."):format(d.passMs + d.showMs))
+    elseif d.passSecs > 1 then
+        Add(("%d seconds had tidying in them: %.1f ms of tidying in each."):format(d.passSecs,
+            (d.passMs + d.showMs) / d.passSecs))
+    end
+    if d.worstMs then
+        Add(("worst frame: %.1f ms, tooltips tidied %s in it, %s ago."):format(d.worstMs, Times(d.worstPasses),
+            Ago(d.worstAgo)))
+    end
+    Add("a frame at 60 fps is 16.7 ms. /trim perf reset counts afresh.")
+    return lines
+end
 local function Perf(arg)
     if arg == "reset" then
         ns.PerfReport(true)
         Print("counting TipTrim's work and the redraw it asks for afresh from now.")
         return
     end
-    local d = ns.PerfReport()
-    Print(("TipTrim's work and the redraw it asks for (other addons' tooltip hooks run then too), in the last %s:"
-        .. " %.1f ms in all, %.2f ms a second."):format(Ago(d.secs), d.ms, d.secs > 0 and d.ms / d.secs or 0))
-    print(("  tooltips tidied %s: %s, and %s showing them again at their new size."):format(Times(d.passes),
-        Each(d.passMs, d.passes), Each(d.showMs, d.passes)))
-    print(("  %s (%s), %s (%s), %s (%s); %s (%.1f ms)."):format(Count(d.resets, "refill undone", "refills undone"),
-        Each(d.resetMs, d.resets), Count(d.items, "new item read", "new items read"), Each(d.itemMs, d.items),
-        Count(d.hides, "hidden tooltip put back", "hidden tooltips put back"), Each(d.hideMs, d.hides),
-        Count(d.owners, "late line's addon found", "late lines' addons found"), d.ownerMs))
-    print(("  a tooltip waited %s, to be tidied in one go; it was tidy already %s."):format(Times(d.deferred),
-        Times(d.skips)))
-    if d.held > 0 or d.unclosed > 0 then -- the waits inside an item fill, and fills that never reported their end
-        print(("  %s inside item fills waited for the fill's end; %s never reported %s end."):format(
-            Count(d.held, "Show", "Shows"), Count(d.unclosed, "fill", "fills"), d.unclosed == 1 and "its" or "their"))
-    end
-    local off = ns.FillsOff()
-    if off ~= "" then print("  tidied on every Show again (3 fills in a row never ended): " .. off .. ".") end
-    if d.passSecs == 1 then
-        print(("  1 second had tidying in it: %.1f ms of tidying."):format(d.passMs + d.showMs))
-    elseif d.passSecs > 1 then
-        print(("  %d seconds had tidying in them: %.1f ms of tidying in each."):format(d.passSecs,
-            (d.passMs + d.showMs) / d.passSecs))
-    end
-    if d.worstMs then
-        print(("  worst frame: %.1f ms, tooltips tidied %s in it, %s ago."):format(d.worstMs, Times(d.worstPasses),
-            Ago(d.worstAgo)))
-    end
-    print("  a frame at 60 fps is 16.7 ms. /trim perf reset counts afresh.")
+    local lines = ns.PerfLines(ns.PerfReport(), ns.FillsOff())
+    Print(lines[1])
+    for k = 2, #lines do print("  " .. lines[k]) end
 end
 
 local function NeedBlock(token, usage)
