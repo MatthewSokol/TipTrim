@@ -20,6 +20,14 @@ Ideas and requests not yet scheduled. GitHub issues come first; this holds what 
     exit the game, `wow-env.js restore --client _forever_`. Crop like `supported.png`: 652x656, the window's
     border 4 px from the left, right and bottom edges and the tabs' tops 4 px from the top. Paint the world to
     0x0d0b0a; next to the tabs, only pixels whose brightest channel is 30 or less.
+- 6 P3 Hold the Shows that come after an item fill: addons that show the tooltip again from their own hooks on the
+  setters, after the game's fill has ended (Pawn's SetBagItem and SetHyperlink hooks, ItemRack, LOF), still get a
+  pass each in a Shift sweep. Hook the setters too, once the dev builds' burst log (`TipTrimDB.burstLog`) shows how
+  often they happen: it widens TipTrim's hook surface.
+- 7 P4 Faster first sort of new lines: `HasWord` (TipTrim/Rules.lua) checks the word with a plain `find` before its
+  pattern, the same result (the pattern only escapes the word and adds frontiers), about 27% faster on new lines.
+  Written and tested for the 1.0.0 performance work, then dropped (`.devroutine/out/perf-2026-12-20/patches/pr7.patch`,
+  not in git). Ride along the next time TipTrim/Rules.lua changes.
 
 ## Done
 
