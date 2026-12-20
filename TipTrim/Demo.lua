@@ -36,6 +36,16 @@ local MOB_LINES = {
 }
 ns.DEMO_MOB_LINES = MOB_LINES
 
+-- The perf step's report: made-up numbers for about an hour's play, as ns.PerfReport returns them (the kinds' ms add
+-- up to ms, as in a real one). /trim perf's own lines (ns.PerfLines, Slash.lua) print them, each marked DEMO: your
+-- own counts are never read or reset.
+local PERF = { secs = 3725, ms = 412.6, calls = 2954, passes = 1480, passMs = 238.2, showMs = 131.0, skips = 1260,
+    deferred = 214, held = 96, unclosed = 0, resets = 610, resetMs = 9.8, items = 702, itemMs = 21.3, hides = 655,
+    hideMs = 7.9, adds = 312, owners = 38, ownerMs = 4.4, passSecs = 540, lines = 20720, worstMs = 4.8,
+    worstPasses = 3, worstAgo = 1342 }
+ns.DEMO_PERF = PERF
+local DEMO = "|cffff4040DEMO|r" -- the tour's marker, on its frames and its made-up report
+
 -- One step per feature, in the README's order. at: the frame the step shows ("tip", "options", both, or none).
 local STEPS = {
     { name = "item", at = "tip", lines = {
@@ -66,6 +76,11 @@ local STEPS = {
         "Mob tooltips too: your quest progress stays, while kill counts and XP (MobInfo2) wait for Alt.",
         "Comparison tooltips of the gear you wear are trimmed the same way; the game's stat changes always stay.",
     } },
+    { name = "perf", perf = true, lines = {
+        "/trim perf shows the time TipTrim's work and the redraw it asks for took since you logged in: in all, and per second.",
+        "Below it: the time per tooltip tidied, and your slowest frame (a frame at 60 fps is 16.7 ms). /trim perf reset counts afresh.",
+        "A made-up report follows in chat, marked DEMO. Type /trim perf for your own.",
+    } },
     { name = "start", lines = {
         "That's the tour. Hover any item: your own tooltips are trimmed. /trim opens the settings, /trim help lists the commands.",
         "Type /trim demo to see this tour again.",
@@ -94,7 +109,7 @@ local markers = {}
 local function Marker(parent, point, relPoint, x, y)
     local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     fs:SetPoint(point, parent, relPoint, x, y)
-    fs:SetText("|cffff4040DEMO|r")
+    fs:SetText(DEMO)
     markers[#markers + 1] = fs
     fs:SetShown(ns.demo and not ns.demoShots)
     return fs
@@ -205,7 +220,7 @@ end
 
 -- Show step i: its frames, the panel beside them, and its lines in the panel and in chat (always printed:
 -- you asked for the tour).
--- Show a step or scene. label: its count in the panel ("3/8", or the scene's name).
+-- Show a step or scene. label: its count in the panel ("3/9", or the scene's name).
 local function Show(step, label, back, nxt)
     -- the before scene trims nothing; leaving it puts back what the tour had (/trim off in the tour stays off)
     if step.untrimmed and untrimmedFrom == nil then
@@ -234,6 +249,11 @@ local function Show(step, label, back, nxt)
     ns.DemoMarkers()
     for k, line in ipairs(step.lines) do
         Print((k == 1 and ("tour %s: "):format(label) or "") .. line)
+    end
+    if step.perf then -- laid out as /trim perf prints it; DEMO even in screenshot mode (chat can't be unmarked later)
+        local report = ns.PerfLines(PERF)
+        Print(DEMO .. " " .. report[1])
+        for k = 2, #report do print("  " .. DEMO .. " " .. report[k]) end
     end
 end
 

@@ -63,7 +63,7 @@ ns.OpenOptions = function() end
 SAY("demo supported")
 EXPECT("the supported scene shows tab 2", tab == 2, tab)
 said = SAY("demo next")
-EXPECT("next from a scene: the tour's first step", said[1] and said[1]:find("tour 1/8") ~= nil, said[1])
+EXPECT("next from a scene: the tour's first step", said[1] and said[1]:find("tour 1/9") ~= nil, said[1])
 said = SAY("demo list")
 EXPECT("list names the scenes", said[2] and said[2]:find("before, supported") ~= nil, said[2])
 
