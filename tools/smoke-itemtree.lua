@@ -90,3 +90,29 @@ end)
 local dump2 = table.concat(SAY("dump"), "\n")
 EXPECT("an owner set by line number wins over one found by the text", dump2:find("DemoAuctions", 1, true) ~= nil
   and dump2:find("Blackthornes_Butler", 1, true) == nil, dump2)
+
+-- As in the game: TipTrim's post call reads the item, then the other addons' post calls add their lines, showing
+-- the tooltip after each: ItemTree's block, and a count another addon adds that ItemTree moves above its last line.
+-- Who added each line is found as it's added (inside the fill, in the -fill variant), not taken from the lines the
+-- tooltip had before: here each line is one further down.
+for _, hook in ipairs(cleared or {}) do hook(GameTooltip) end
+n = 0
+Line("Wool Cloth")
+Line("Crafting Reagent")
+Line("Max Stack: 20")
+FILL(GameTooltip, function()
+  OnItem(GameTooltip, { lines = { { leftText = "Wool Cloth" }, { leftText = "Crafting Reagent" },
+    { leftText = "Max Stack: 20" } } })
+  for _, l in ipairs({ { " ", "ItemTree" }, { "18/20 Bag", "ItemTree", "ItemTree" }, { "2 x Tailoring", "ItemTree" },
+    { "Total owned: 7", "Altoholic" }, { "Ctrl + right click or ALT-I for the full tree", "ItemTree" } }) do
+    Line(l[1], l[2], l[3])
+    GameTooltip:Show()
+  end
+  GameTooltip:Show() -- the game's own, last
+end)
+EXPECT("lines added after the item was read: ItemTree's block hidden with no key", Hidden(4) and Hidden(5)
+  and Hidden(6) and Hidden(8))
+EXPECT("the count ItemTree moved above its last line keeps its own block", not Hidden(7))
+local dump3 = table.concat(SAY("dump"), "\n")
+EXPECT("each line's addon found as it was added", select(2, dump3:gsub("ItemTree summary, ItemTree", "")) == 4
+  and dump3:find("Owned quantities, Altoholic", 1, true) ~= nil, dump3)

@@ -118,10 +118,11 @@ UIParent = CreateFrame("Frame", "UIParent")
 
 -- The tooltip data system's fill, as the client runs it (SetBagItem, SetHyperlink, RefreshData...): ProcessInfo
 -- clears the tooltip, adds the game's lines, runs the tooltip post calls (TipTrim's, then other addons', which add
--- lines and show it) and shows it. FILL(tip, fn) runs fn, a scenario's post calls and Shows, inside the tooltip's
--- ProcessInfo, so TipTrim's hook on it runs as the fill returns. Only a script that sets FILLS = true before LOGIN()
--- gives the tooltips a ProcessInfo (the smoke-*-fill.lua variants); without one FILL just runs fn, and TipTrim tidies
--- on each Show, as on a tooltip with no ProcessInfo.
+-- lines and show it) and shows it. The stub's ProcessInfo does none of that itself: FILL(tip, fn) only runs fn inside
+-- it, so whatever fn does (a post call, lines added, Shows) happens inside the fill, and TipTrim's hook on it runs as
+-- fn returns. Lines a scenario adds before FILL are added outside the fill. Only a script that sets FILLS = true
+-- before LOGIN() gives the tooltips a ProcessInfo (the smoke-*-fill.lua variants); without one FILL just runs fn, and
+-- TipTrim tidies on each Show, as on a tooltip with no ProcessInfo.
 FILLS = false
 local function ProcessInfo(_, fn) fn() end
 function FILL(tip, fn)
