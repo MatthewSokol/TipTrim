@@ -737,7 +737,8 @@ end
 -- Timed work comes in regions: a pass with its Show, a refill undone (reset), a new item read, a hidden tooltip put
 -- back, a flush of the tooltips waiting to be tidied. One can run inside another (a comparison refilled and tidied
 -- inside the main tooltip's Show, a flush's passes): only the outermost one adds its time, so nothing counts twice.
--- The depth is kept per frame: a region an error stopped is closed when the next frame starts.
+-- The depth is kept per frame: a region an error stopped is closed when the next frame starts (Timed's regions always
+-- end).
 local depth, depthAt = 0, -1
 local inner = {} -- per depth: the ms of the regions nested in the open one (Done leaves them out of its own ms)
 local logMs = 0 -- dev builds: time spent writing the pass log (LogPass), left out of the regions it ran in
@@ -783,6 +784,17 @@ local function Done(t0, log0)
         inner[depth] = (inner[depth] or 0) + ms
     end
     return own
+end
+-- fn(...) as one region that always ends, even when fn fails (another addon's hook can error inside it): otherwise the
+-- rest of its frame's regions would count in their kinds but not in ms, and a flush's timer would never be set again.
+-- The error is reported once it has ended. Returns the region's own ms and fn's first result: add that ms to its kind
+-- after the call (work inside it adds to the same totals).
+local function Timed(fn, ...)
+    local t0, log0 = Begin()
+    local ok, res = pcall(fn, ...)
+    local own = Done(t0, log0)
+    if not ok then geterrorhandler()(res); res = nil end
+    return own, res
 end
 
 -- Each pass, nested ones too: its frame's passes, tooltips and lines, and since login its lines and cause.
@@ -1125,9 +1137,8 @@ end
 -- A flush (at the end of GameTooltip's update, when the comparison is placed, or by the timer) is one timed region:
 -- its passes are inside it, and its own time is tidying too (passMs).
 local function TimedFlush()
-    local t0, log0 = Begin()
-    Flush()
-    perf.passMs = perf.passMs + Done(t0, log0)
+    local ms = Timed(Flush)
+    perf.passMs = perf.passMs + ms
 end
 local timerSet, inTimer = false, false
 local function TimerFlush()
@@ -1271,10 +1282,7 @@ end
 -- A new item went into the tooltip: note how many lines are the game's own (and what the game put on their
 -- right side), then tidy once this frame's addons are done (and again on every tip:Show() an addon calls after
 -- adding lines).
-local function OnItem(tip, data)
-    local s = state[tip]
-    if not s then return end
-    local t0, log0 = Begin()
+local function ReadItem(tip, s, data)
     local drawn, drawnRight, drawnSell = s.drawn, s.drawnRight, s.drawnSell
     Reset(tip, true) -- the tooltip was cleared and refilled: what we hid before is gone
     s.item = true
@@ -1301,20 +1309,25 @@ local function OnItem(tip, data)
     C_Timer.After(0, function()
         if s.gen == gen and tip:NumLines() ~= s.lastN then ns.Tidy(tip, "defer") end
     end)
-    local ms = Done(t0, log0)
+end
+local function OnItem(tip, data)
+    local s = state[tip]
+    if not s then return end
+    local ms = Timed(ReadItem, tip, s, data)
     perf.items, perf.itemMs = perf.items + 1, perf.itemMs + ms
 end
 
 -- Hidden (the mouse left, or the whole interface with Alt+Z): every line goes back as it was. A tooltip shown
 -- again without being refilled (a pinned item link) is tidied again by OnShow; a refill starts over (Reset).
-local function OnHide(tip)
-    local s = state[tip]
-    if not s then return end
-    local t0, log0 = Begin()
+local function PutBack(tip, s)
     ClearHint(tip, s)
     Restore(tip, s)
     s.restored, s.sigGen = s.item, nil
-    local ms = Done(t0, log0)
+end
+local function OnHide(tip)
+    local s = state[tip]
+    if not s then return end
+    local ms = Timed(PutBack, tip, s)
     perf.hides, perf.hideMs = perf.hides + 1, perf.hideMs + ms
 end
 local function OnShow(tip)
@@ -1367,9 +1380,10 @@ local function Added(tip)
                 if known == nil then
                     -- A region of its own (reading the call stack costs most): in ms, and left out of a region it
                     -- runs in.
-                    local t0, log0 = Begin()
-                    known = Caller() or false
-                    perf.ownerMs, perf.owners = perf.ownerMs + Done(t0, log0), perf.owners + 1
+                    local ms
+                    ms, known = Timed(Caller)
+                    known = known or false
+                    perf.ownerMs, perf.owners = perf.ownerMs + ms, perf.owners + 1
                     if ownerCount > 4000 then wipe(ownerOf); ownerCount = 0 end
                     ownerOf[text], ownerCount = known, ownerCount + 1
                 end
@@ -1536,9 +1550,7 @@ local function Track(tip)
     if tip.AppendText then hooksecurefunc(tip, "AppendText", Later) end
     if tip:HasScript("OnTooltipCleared") then
         tip:HookScript("OnTooltipCleared", function(t)
-            local t0, log0 = Begin()
-            Reset(t)
-            local ms = Done(t0, log0)
+            local ms = Timed(Reset, t)
             perf.resets, perf.resetMs = perf.resets + 1, perf.resetMs + ms
         end)
     end

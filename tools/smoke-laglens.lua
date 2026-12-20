@@ -226,19 +226,24 @@ chat = table.concat(SAY("perf"), "\n")
 EXPECT("/trim perf: one refill, one new item", chat:find("1 refill undone (1.00 ms), 1 new item read (1.00 ms), "
   .. "0 hidden tooltips put back (none); 0 late lines' addons found (0.0 ms).", 1, true) ~= nil, chat)
 
--- An error inside a piece of work leaves it open: the rest of that frame isn't timed, the next frame is again.
+-- An error inside a piece of work (another addon's hook can raise in one) still ends it, and is reported: the rest of
+-- that frame is timed and sent, and the kinds still add up to ms.
 NOW = 120
 timed, calls = 0, 0
 before = provided.TipTrim()
-local broken = pcall(OnItem, GameTooltip, { lines = { 5 } }) -- a line that isn't a table: OnItem stops halfway
-Refill(GameTooltip)
-EXPECT("the error escaped OnItem", broken == false)
-EXPECT("the rest of that frame isn't sent", calls == 0, timed .. " in " .. calls)
-NOW = 121
+local caught
+local handler = geterrorhandler
+geterrorhandler = function() return function(err) caught = err end end
+OnItem(GameTooltip, { lines = { 5 } }) -- a line that isn't a table: reading the item stops halfway
+geterrorhandler = handler
+EXPECT("the error is reported", tostring(caught):find("attempt to index") ~= nil, tostring(caught))
 Refill(GameTooltip)
 r = provided.TipTrim()
-EXPECT("the next frame is timed again", timed == 4 and calls == 3, timed .. " in " .. calls)
-EXPECT("and counted again", r.ms == before.ms + 4 and r.passes == before.passes + 2, Show(r))
+EXPECT("the rest of that frame is sent: 1 ms for the broken item, 4 for the refill", timed == 5 and calls == 4,
+  timed .. " in " .. calls)
+EXPECT("and counted", r.ms == before.ms + 5 and r.passes == before.passes + 1 and r.fills == before.fills + 2, Show(r))
+d = ns.PerfReport()
+EXPECT("the kinds still add up to ms", d.passMs + d.showMs + d.resetMs + d.itemMs + d.hideMs + d.ownerMs == d.ms, d.ms)
 
 -- A LagLens.Mark when TipTrim is switched on or off, whichever way: /trim off, on and toggle, the key binding, the
 -- settings window's checkbox. And the seconds it was off.
