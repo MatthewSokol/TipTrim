@@ -134,6 +134,11 @@ EXPECT("both tidied there", r.passes == r0.passes + 2, Show(r))
 timed, calls = 0, 0
 RUN_TIMERS()
 EXPECT("the timer set while they waited has nothing left: nothing sent", calls == 0, timed .. " in " .. calls)
+-- Nor do GameTooltip's update and the game placing the comparison when nothing waits: they run every frame.
+TICK(0.016)
+TooltipComparisonManager:AnchorShoppingTooltips()
+EXPECT("with nothing waiting, GameTooltip's update and placing the comparison send nothing", calls == 0,
+  timed .. " in " .. calls)
 ShoppingTooltip2:Hide()
 -- The mouse leaves: putting the lines back as they were (OnHide) is one piece.
 r0 = provided.TipTrim()
