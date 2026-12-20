@@ -37,6 +37,7 @@ TipTrim changes outside itself. `/trim demo shots` (DemoShots.lua, dev builds on
 | dupes | the Duplicates tab, two Demo addons on Auction prices | duplicates.png |
 | repeats | Shift: one vendor price, blank lines merged | - |
 | mobs | a made-up mob tooltip (Defias Pillager): quest progress shown, kill counts on Alt | mob.png |
+| perf | a made-up /trim perf report in chat, and how to read it | - (chat text: no listing screenshot, the owner's call 2026-12-20) |
 | start | how to start, and how to replay the tour | - |
 | before (scene) | the item tooltip with nothing trimmed (not in the tour: `/trim demo before`) | before-after.png (left) |
 | supported (scene) | the Supported addons tab (`/trim demo supported`) | supported.png |

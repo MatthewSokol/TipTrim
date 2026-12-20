@@ -4,11 +4,13 @@ The standing next-release checklist. Each unit of work adds its own group under 
 always holds everything the next release needs tested. Rows you can try during normal play are also queued
 in Mod Todo.
 
-**Waiting since the last release** (none yet: the first will be 1.0.0): **16 changes, 82 rows**.
+**Waiting since the last release** (none yet: the first will be 1.0.0): **16 changes, 83 rows**.
 
 **Open problems: 1**
 
 - Problem 1 [P1] · reported 2026-12-08, not reproduced yet: an item tooltip was left untrimmed while ItemTree moved its lines. When it happens again, type `/reload` before hovering anything else: TipTrim saves that tooltip's lines (`lastDump`), and Claude reads them and any errors from disk. It blocks the promotion to Release until it's fixed or you defer it.
+
+**Waits for:** LagLens 0.3.0's release. 1.0.0's What's new, README and changelog name it, so 1.0.0 ships after it (the owner's call, 2026-12-20).
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -136,7 +138,7 @@ Priorities: **[P1]** blocks the next Beta or Release, **[P2]** needed this cycle
 
 ### 2.40 Demo tour, welcome and What's new (#40, #41) [P2]
 
-- [ ] 2.40.1 [release] [P2] `/trim demo`: run the whole tour with Next (8 steps). Each step's text shows in the panel beside the tooltip or window and in chat; the demo tooltip, the panel and the settings window say DEMO. During it, drag a block and hold Ctrl, Alt and Shift over the demo tooltip; on the Duplicates step untick one Demo addon. End tour: your own layout and settings are back, unchanged after a `/reload`. *auto validated in part (tools/smoke-demo.lua: nothing saved changes, the guard)*
+- [ ] 2.40.1 [release] [P2] `/trim demo`: run the whole tour with Next (9 steps). Each step's text shows in the panel beside the tooltip or window and in chat; the demo tooltip, the panel and the settings window say DEMO. During it, drag a block and hold Ctrl, Alt and Shift over the demo tooltip; on the Duplicates step untick one Demo addon. End tour: your own layout and settings are back, unchanged after a `/reload`. *auto validated in part (tools/smoke-demo.lua: nothing saved changes, the guard)*
 - [ ] 2.40.2 [release] [P2] Upgrade: log in with this build over your old install: the What's new window shows this version's highlights, Take the tour starts the tour, and it doesn't show again after a `/reload`. *auto validated in part (tools/smoke-whatsnew.lua)*
 - [ ] 2.40.3 [backlog] [P3] `/trim demo back`, `/trim demo dupes`, `/trim demo list`, `/trim demo before` (nothing trimmed), `/trim demo supported` (the Supported addons tab) and `/trim demo off` work from chat; the mobs step shows a mob tooltip with the quest progress and no kill counts until Alt; dragging the panel keeps it where you put it for the rest of the tour.
 - [x] 2.40.4 [release] [P2] Clean install: with no saved TipTrim settings the Welcome window shows once, with Take the tour and Close; `/trim whatsnew` shows the window again. Passed 2026-12-19 with the 0.3.0 release zip: the Welcome showed once and not again after a `/reload`.
@@ -146,7 +148,7 @@ Priorities: **[P1]** blocks the next Beta or Release, **[P2]** needed this cycle
 - [ ] 2.42.1 [release] [P2] With no key held, hover a bag item that ItemTree adds its block to (a crafting material, say): your owned counts and quest lines show, prices wait for Shift, IDs for Ctrl, and only ItemTree's own lines wait for Right Alt. *auto validated in part (tools/smoke-itemtree.lua)*
 - [ ] 2.42.2 [backlog] [P3] `/trim`, Duplicates tab: ItemTree summary lists only ItemTree; other addons are under their own blocks.
 
-### 2.53 TipTrim's own cost and smoother Shift sweeps (#53-#58) [P1]
+### 2.53 TipTrim's own cost and smoother Shift sweeps (#53-#59) [P1]
 
 - [ ] 2.53.1 [beta] [P1] Log in with this build, hover bag gear and a few mobs for a minute (with a few seconds of moving across your gear with Shift held), then `/trim perf`: no Lua errors, and it prints the time of TipTrim's work and the redraw it asks for since login (in all and a second, ms each for the tooltips tidied, the worst frame), and a line with the Shows that waited inside item fills and 0 fills that never reported their end (no line naming a tooltip tidied on every Show again). `/trim perf reset`, hover one item, `/trim perf` again: it counts from the reset. Then `/reload` right away: on this test build, TipTrimDB.passLog has fill passes for GameTooltip and ShoppingTooltip1 and no unclosed ones, and every second of the Shift sweep has a perfLog line. *auto validated in part (tools/smoke-laglens.lua, tools/smoke-fill.lua; the saved TipTrimDB.passLog and perfLog)*
 - [ ] 2.53.2 [beta] [P1] Open your bags, hold Shift and move across your gear for 10 seconds, about two items a second: each tooltip and its comparison is trimmed from its first frame (no hidden line shows for a moment), with no gaps. Then click an item link in chat: its tooltip is trimmed at once. *auto validated in part (tools/smoke-fill.lua)*
@@ -156,3 +158,4 @@ Priorities: **[P1]** blocks the next Beta or Release, **[P2]** needed this cycle
 - [ ] 2.53.6 [backlog] [P3] Hold Shift over bag gear that Pawn rates: Pawn's lines on the item and on its comparison wait for Ctrl, as before.
 - [ ] 2.53.7 [backlog] [P3] Hover mobs and players for a minute: each tooltip is trimmed at once, as before, with no flicker. *auto validated in part (tools/smoke-fill.lua: mob tooltips aren't held)*
 - [ ] 2.53.8 [backlog] [P3] Hover a long item, then a short one whose last line is hidden, then one whose last line shows: no icon, divider, coin or empty line floats below or beside the tooltip, and nothing that should show is missing. *auto validated in part (tools/smoke-fade.lua)*
+- [ ] 2.53.9 [release] [P1] `/trim demo perf` (or the tour's perf step): the panel and chat explain /trim perf with a made-up report marked DEMO, and your own `/trim perf` afterwards shows the same numbers as before it (`/trim perf`, `/trim demo perf`, `/trim demo off`, `/trim perf`, hovering nothing in between: only the times and the ms a second move on). *auto validated in part (tools/smoke-demo.lua)*
