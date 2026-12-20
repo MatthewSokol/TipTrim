@@ -15,7 +15,14 @@ local function Run(db, version)
   RUN_TIMERS()
   return shown, n
 end
-local firstShown, ns = Run(nil, "v1.0.0") -- the release of the newest highlight
+-- The release of the newest highlight: its version, read from WhatsNew.lua (the table is newest first).
+local release
+for _, f in ipairs(ADDON_FILES) do
+  if f.name:match("WhatsNew%.lua$") then release = f.src:match('{ v = "(%d+%.%d+%.%d+)"') end
+end
+local firstShown, ns = Run(nil, "v" .. (release or "0.0.0"))
+EXPECT("the newest highlight's version is read from WhatsNew.lua", release ~= nil and release == ns.WhatsNew[1].v,
+  release)
 local prev
 for i, e in ipairs(ns.WhatsNew) do
   EXPECT(("entry %d's version %s is X.Y.Z"):format(i, tostring(e.v)), type(e.v) == "string" and e.v:match("^%d+%.%d+%.%d+$") ~= nil)
