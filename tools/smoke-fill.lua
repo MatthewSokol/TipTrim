@@ -199,9 +199,18 @@ EXPECT("/trim perf: Shows held, fills that never ended, and the tooltip that sto
 -- items are held once 3 fills have ended. The fill just above ended: one.
 Fail(GameTooltip)
 EXPECT("after one that never ended, 2 that end: still tidied at once", not Held(GameTooltip) and not Held(GameTooltip))
-EXPECT("the 3rd that ends: held again from the next fill", not Held(GameTooltip) and Held(GameTooltip))
+EXPECT("the 3rd that ends: still tidied at once itself", not Held(GameTooltip))
+-- Healing starts both counts afresh: the next fill is held, and one that never ends doesn't stop it again.
+local h0 = provided.TipTrim().held
+Fail(GameTooltip) -- the next fill: held, and it never ends
+EXPECT("held again from the next fill; one that never ends after healing doesn't stop it",
+  provided.TipTrim().held > h0 and Held(GameTooltip))
 chat = table.concat(SAY("perf"), "\n")
 EXPECT("/trim perf no longer names it", chat:find("tidied on every Show again", 1, true) == nil, chat)
+-- 3 more in a row stop it again, and it takes 3 that end to heal it again.
+Fail(GameTooltip); Fail(GameTooltip); Fail(GameTooltip)
+EXPECT("stopped again; 2 that end aren't enough to heal it again", not Held(GameTooltip) and not Held(GameTooltip))
+EXPECT("the 3rd heals it again", not Held(GameTooltip) and Held(GameTooltip))
 
 -- /trim off: a fill holds nothing, and its lines stay as the game and addons put them.
 NOW = 108
