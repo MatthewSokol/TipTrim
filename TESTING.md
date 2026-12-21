@@ -6,11 +6,10 @@ in Mod Todo.
 
 **Waiting since the last release** (none yet: the first will be 1.0.0): **16 changes, 83 rows**.
 
-**Open problems: 1**
+**Open problems: 2**
 
 - Problem 1 [P1] · reported 2026-12-08, not reproduced yet: an item tooltip was left untrimmed while ItemTree moved its lines. When it happens again, type `/reload` before hovering anything else: TipTrim saves that tooltip's lines (`lastDump`), and Claude reads them and any errors from disk. It blocks the promotion to Release until it's fixed or you defer it.
-
-**Waits for:** LagLens 0.3.0's release. 1.0.0's What's new, README and changelog name it, so 1.0.0 ships after it (the owner's call, 2026-12-20).
+- Problem 2 [P1] · 2026-12-20, the owner's call: 1.0.0 waits for LagLens 0.3.0's release (1.0.0's What's new, README and changelog name it). No 1.0.0 upload, Beta or Release, while LagLens 0.3.0 isn't out: ask the owner first. It closes when LagLens 0.3.0 is out.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -158,4 +157,4 @@ Priorities: **[P1]** blocks the next Beta or Release, **[P2]** needed this cycle
 - [ ] 2.53.6 [backlog] [P3] Hold Shift over bag gear that Pawn rates: Pawn's lines on the item and on its comparison wait for Ctrl, as before.
 - [ ] 2.53.7 [backlog] [P3] Hover mobs and players for a minute: each tooltip is trimmed at once, as before, with no flicker. *auto validated in part (tools/smoke-fill.lua: mob tooltips aren't held)*
 - [ ] 2.53.8 [backlog] [P3] Hover a long item, then a short one whose last line is hidden, then one whose last line shows: no icon, divider, coin or empty line floats below or beside the tooltip, and nothing that should show is missing. *auto validated in part (tools/smoke-fade.lua)*
-- [ ] 2.53.9 [release] [P1] `/trim demo perf` (or the tour's perf step): the panel and chat explain /trim perf with a made-up report marked DEMO, and your own `/trim perf` afterwards shows the same numbers as before it (`/trim perf`, `/trim demo perf`, `/trim demo off`, `/trim perf`, hovering nothing in between: only the times and the ms a second move on). *auto validated in part (tools/smoke-demo.lua)*
+- [ ] 2.53.9 [release] [P1] `/trim demo perf` (or the tour's perf step): the panel and chat explain /trim perf with a made-up report marked DEMO, and your own `/trim perf` afterwards shows the same numbers as before it (close any item link's tooltip first: starting and ending the tour tidies open tooltips again, and that counts; then `/trim perf`, `/trim demo perf`, `/trim demo off`, `/trim perf`, hovering nothing in between: only the times and the ms a second move on). *auto validated in part (tools/smoke-demo.lua, tools/smoke-demo-perf.lua)*
