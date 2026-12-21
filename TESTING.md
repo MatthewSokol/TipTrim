@@ -9,7 +9,7 @@ in Mod Todo.
 **Open problems: 2**
 
 - Problem 1 [P1] · reported 2026-12-08, not reproduced yet: an item tooltip was left untrimmed while ItemTree moved its lines. When it happens again, type `/reload` before hovering anything else: TipTrim saves that tooltip's lines (`lastDump`), and Claude reads them and any errors from disk. It blocks the promotion to Release until it's fixed or you defer it.
-- Problem 2 [P1] · 2026-12-20, the owner's call: 1.0.0 waits for LagLens 0.3.0's release (1.0.0's What's new, README and changelog name it). No 1.0.0 upload, Beta or Release, while LagLens 0.3.0 isn't out: ask the owner first. It closes when LagLens 0.3.0 is out.
+- Problem 2 [P1] · 2026-12-20, the owner's call: 1.0.0 waits for LagLens 1.0.0's release (1.0.0's What's new, README and changelog name it). No 1.0.0 upload, Beta or Release, while LagLens 1.0.0 isn't out: ask the owner first. It closes when LagLens 1.0.0 is out.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 

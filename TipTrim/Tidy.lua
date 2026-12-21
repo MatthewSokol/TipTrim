@@ -881,7 +881,7 @@ local function StartOver(r, now)
     r.cutAt, r.cutMs, r.cutPasses = frameAt, frameMs, framePasses
 end
 
--- LagLens, an optional dependency (it loads first). LagLens.Time came in LagLens 0.3.0; 0.2.0 has Provide and Mark;
+-- LagLens, an optional dependency (it loads first). LagLens.Time came in LagLens 1.0.0; 0.2.0 has Provide and Mark;
 -- most players have no LagLens. Each function is looked up on its own, at load and again at login.
 local loadAt, lastOn, offSince, offSecs = 0, nil, nil, 0
 local lastExp = {}

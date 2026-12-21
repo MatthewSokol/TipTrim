@@ -8,7 +8,7 @@ local _, ns = ...
 ns.WhatsNew = {
     { v = "1.0.0",
         "/trim perf: the time TipTrim's work and the redraw it asks for took since login or reload.",
-        "LagLens sees TipTrim: its timeline shows TipTrim's share (LagLens 0.3.0 or later).",
+        "LagLens sees TipTrim: its timeline shows TipTrim's share (LagLens 1.0.0 or later).",
         "Smoother Shift sweeps: moving over bag gear with Shift held costs fewer frames.",
     },
     { v = "0.3.0",
