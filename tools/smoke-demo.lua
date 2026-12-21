@@ -86,8 +86,8 @@ ns.PerfReport, ns.FillsOff = PerfReport, FillsOff
 local ran = said[1] ~= nil and said[1]:find("tour 8/9: /trim perf", 1, true) ~= nil
 EXPECT("/trim demo perf jumps to it", ran, said[1])
 local panel = rawget(_G, "TipTrimTourPanel") and TipTrimTourPanel.text:GetText() or ""
-EXPECT("its panel says what /trim perf shows and how to count afresh", Has(panel, "since you logged in", "per second",
-  "per tooltip", "slowest frame", "/trim perf reset counts afresh", "marked DEMO"), panel)
+EXPECT("its panel says what /trim perf shows and how to count afresh", Has(panel, "since you logged in or reloaded",
+  "per second", "per tooltip", "the most it took in one frame", "/trim perf reset counts afresh", "marked DEMO"), panel)
 local sample, expected = {}, ns.PerfLines and ns.DEMO_PERF and ns.PerfLines(ns.DEMO_PERF) or {}
 for k = (perfStep and #perfStep.lines or #said) + 1, #said do sample[#sample + 1] = said[k] end
 local same, marked = #expected > 0 and #sample == #expected, #sample > 0

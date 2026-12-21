@@ -77,8 +77,8 @@ local STEPS = {
         "Comparison tooltips of the gear you wear are trimmed the same way; the game's stat changes always stay.",
     } },
     { name = "perf", perf = true, lines = {
-        "/trim perf shows the time TipTrim's work and the redraw it asks for took since you logged in: in all, and per second.",
-        "Below it: the time per tooltip tidied, and your slowest frame (a frame at 60 fps is 16.7 ms). /trim perf reset counts afresh.",
+        "/trim perf shows the time TipTrim's work and the redraw it asks for took since you logged in or reloaded: in all, and per second.",
+        "Below it: the time per tooltip tidied, and the most it took in one frame (a whole frame at 60 fps is 16.7 ms). /trim perf reset counts afresh.",
         "A made-up report follows in chat, marked DEMO. Type /trim perf for your own.",
     } },
     { name = "start", lines = {
