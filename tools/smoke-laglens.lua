@@ -226,24 +226,69 @@ chat = table.concat(SAY("perf"), "\n")
 EXPECT("/trim perf: one refill, one new item", chat:find("1 refill undone (1.00 ms), 1 new item read (1.00 ms), "
   .. "0 hidden tooltips put back (none); 0 late lines' addons found (0.0 ms).", 1, true) ~= nil, chat)
 
--- An error inside a piece of work (another addon's hook can raise in one) still ends it, and is reported: the rest of
--- that frame is timed and sent, and the kinds still add up to ms.
+-- An error inside a piece of work (another addon's hook can raise in one) still ends it, and is reported once: the
+-- rest of that frame is timed and sent, and the kinds still add up to ms.
 NOW = 120
 timed, calls = 0, 0
 before = provided.TipTrim()
-local caught
+local caught, reports
 local handler = geterrorhandler
-geterrorhandler = function() return function(err) caught = err end end
+local function Catch() -- the error handler, counting what reaches it
+  caught, reports = nil, 0
+  geterrorhandler = function() return function(err) caught, reports = err, reports + 1 end end
+end
+local function Kinds()
+  d = ns.PerfReport()
+  return d.passMs + d.showMs + d.resetMs + d.itemMs + d.hideMs + d.ownerMs == d.ms
+end
+Catch()
 OnItem(GameTooltip, { lines = { 5 } }) -- a line that isn't a table: reading the item stops halfway
 geterrorhandler = handler
-EXPECT("the error is reported", tostring(caught):find("attempt to index") ~= nil, tostring(caught))
+EXPECT("the error is reported, once", reports == 1 and tostring(caught):find("attempt to index") ~= nil,
+  reports .. ": " .. tostring(caught))
 Refill(GameTooltip)
 r = provided.TipTrim()
 EXPECT("the rest of that frame is sent: 1 ms for the broken item, 4 for the refill", timed == 5 and calls == 4,
   timed .. " in " .. calls)
 EXPECT("and counted", r.ms == before.ms + 5 and r.passes == before.passes + 1 and r.fills == before.fills + 2, Show(r))
-d = ns.PerfReport()
-EXPECT("the kinds still add up to ms", d.passMs + d.showMs + d.resetMs + d.itemMs + d.hideMs + d.ownerMs == d.ms, d.ms)
+EXPECT("the kinds still add up to ms", Kinds(), d.ms)
+
+-- The other pieces end on an error too, each reported once: a refill undone (OnTooltipCleared), a hidden tooltip put
+-- back (OnHide), and a flush, here the timer's, whose timer is set again for the next late line. In each, wipe raises
+-- once, as something inside it can; more work follows in that frame.
+local function RaiseOnce()
+  local real = wipe
+  wipe = function() wipe = real; error("raised inside the piece") end
+end
+NOW = 121
+RUN_TIMERS() -- the refill's own check, done
+Catch(); RaiseOnce()
+SCRIPT(GameTooltip, "OnTooltipCleared")
+geterrorhandler = handler
+Refill(GameTooltip)
+EXPECT("an error in a refill undone: reported once, and the kinds add up", reports == 1 and Kinds(), reports)
+Catch(); RaiseOnce()
+SCRIPT(GameTooltip, "OnHide")
+geterrorhandler = handler
+Refill(GameTooltip)
+EXPECT("an error in a hidden tooltip put back: reported once, and the kinds add up", reports == 1 and Kinds(), reports)
+RUN_TIMERS()
+local L5 = _G.GameTooltipTextLeft5 -- a late line (the owner look-up's), at the end of the tooltip
+L5:SetText("Sells for 3 gold"); L5:Show()
+rawset(GameTooltip, "__lines", 5)
+GameTooltip:AddLine("Sells for 3 gold") -- GameTooltip's update hasn't run lately: the next frame's timer flushes it
+timed, calls = 0, 0
+Catch(); RaiseOnce()
+RUN_TIMERS()
+geterrorhandler = handler
+EXPECT("an error in the timer's flush: reported once, the flush still sent, and the kinds add up", reports == 1
+  and calls == 1 and Kinds(), reports .. " " .. calls)
+NOW = 122
+before = provided.TipTrim()
+GameTooltip:AddLine("Sells for 3 gold") -- the next late line
+RUN_TIMERS()
+r = provided.TipTrim()
+EXPECT("the timer is set again: the next late line is tidied by it", r.passes == before.passes + 1, Show(r))
 
 -- /trim perf reset in the middle of a frame: the frame's work before it stays out of the worst frame after it, and that
 -- second still counts as one with tidying.
