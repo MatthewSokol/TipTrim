@@ -105,6 +105,15 @@ for k in pairs(ns.PerfReport()) do
 end
 EXPECT("the made-up numbers have each one a real report has", ns.DEMO_PERF ~= nil and #missing == 0,
   table.concat(missing, ", "))
+-- They hang together as a real report's do: the kinds' ms add up to ms; each Show was tidied, tidy already or waited
+-- (nothing was off), and the ones held in a fill waited; the busiest frame and the seconds fit in the hour.
+local P = ns.DEMO_PERF or {}
+local kinds = (P.passMs or 0) + (P.showMs or 0) + (P.resetMs or 0) + (P.itemMs or 0) + (P.hideMs or 0) + (P.ownerMs or 0)
+EXPECT("the made-up kinds' ms add up to its ms", math.abs(kinds - (P.ms or -1)) < 0.05, kinds)
+EXPECT("each made-up Show was tidied, tidy already or waited", P.calls == (P.passes or 0) + (P.skips or 0)
+  + (P.deferred or 0) and (P.held or 0) <= (P.deferred or 0))
+EXPECT("its busiest frame and seconds fit in it", ns.DEMO_PERF ~= nil and P.passSecs <= P.passes
+  and P.passSecs <= P.secs and P.worstPasses <= P.passes and P.worstMs <= P.ms and P.worstAgo <= P.secs)
 local real, printed = ns.PerfLines and ns.PerfLines(ns.PerfReport(), ns.FillsOff()) or {}, SAY("perf")
 local alike = #real > 0 and #printed == #real
 for k, line in ipairs(real) do if printed[k] ~= (k == 1 and PREFIX .. line or "  " .. line) then alike = false end end
