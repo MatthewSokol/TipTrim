@@ -6,10 +6,9 @@ in Mod Todo.
 
 **Waiting since the last release** (none yet: the first will be 1.0.0): **16 changes, 83 rows**.
 
-**Open problems: 2**
+**Open problems: 1**
 
 - Problem 1 [P1] · reported 2026-12-08, not reproduced yet: an item tooltip was left untrimmed while ItemTree moved its lines. When it happens again, type `/reload` before hovering anything else: TipTrim saves that tooltip's lines (`lastDump`), and Claude reads them and any errors from disk. It blocks the promotion to Release until it's fixed or you defer it.
-- Problem 2 [P1] · found by Perf Tuning 2026-12-21 in 1.0.0: a comparison tooltip refilled more than 3 times in one frame can be drawn untrimmed for that frame (a Shift sweep, a chat link's comparison). Fix in 2.62 (fix/comparison-flash); it blocks the promotion of 1.0.0 to Release until the fix ships and 2.62.2 passes.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -163,6 +162,6 @@ Priorities: **[P1]** blocks the next Beta or Release, **[P2]** needed this cycle
 
 ### 2.62 Comparison tooltips drawn untrimmed for a frame (Problem 2) [P1]
 
-- [ ] 2.62.1 [beta] [P1] *auto validated* The fix: a comparison refilled 6 times in one frame is tidy before anything else runs in that frame, on a hover, a chat link (also every frame), a flush inside another pass, and when one tooltip's tidy raises. *(tools/smoke-flush-final.lua, its -fill variant, tools/smoke-defer.lua)*
-- [ ] 2.62.2 [beta] [P1] Re-test Problem 2: hold Shift (or turn on always-compare) and move across about 20 equippable bag items, then click an item link in chat and hover its comparison: no hidden line shows for a moment on any comparison. Then `/reload`: BugSack has no TipTrim error, and on a test build every comparison's "cap" line in TipTrimDB.passLog is followed by its pass at the same time.
+- [x] 2.62.1 [beta] [P1] *auto validated* The fix: a comparison refilled 6 times in one frame is tidy before anything else runs in that frame, on a hover, a chat link (also every frame), a flush inside another pass, and when one tooltip's tidy raises. *(tools/smoke-flush-final.lua, its -fill variant, tools/smoke-defer.lua)*
+- [x] 2.62.2 [beta] [P1] Re-test Problem 2: hold Shift (or turn on always-compare) and move across about 20 equippable bag items, then click an item link in chat and hover its comparison: no hidden line shows for a moment on any comparison. Then `/reload`: BugSack has no TipTrim error, and on a test build every comparison's "cap" line in TipTrimDB.passLog is followed by its pass at the same time.
 
