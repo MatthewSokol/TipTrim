@@ -268,6 +268,7 @@ local function Reset(tip, keepOwners)
     s.item, s.protected, s.sellPrice, s.gameRight, s.hint, s.lastN, s.passes = nil, nil, nil, nil, nil, nil, nil
     s.drawn, s.drawnRight, s.drawnSell, s.again, s.restored = nil, nil, nil, nil, nil
     s.later, s.sigGen, s.fillWait = nil, nil, nil
+    if s.probe then s.probe, s.clean = nil, 0 end -- the last fill tried while not held never reported its end (Filled)
     s.gen = s.gen + 1
     wipe(s.hidden)
     wipe(s.right)
@@ -1149,7 +1150,8 @@ end
 -- Shows wait (counted as held) and the fill's end tidies once (Filled). A fill still open in a later frame, at the
 -- end of GameTooltip's update or when a timer runs, never reported its end (an error inside it): its Shows are tidied
 -- then (Unclosed), and after 3 such fills in a row that tooltip's Shows are tidied at once again (fillsOff, shown in
--- /trim perf). Mob and player tooltips aren't held.
+-- /trim perf), until 3 of its item fills in a row report their end: one broken item trips it in 0.4 s (its fill and
+-- the game's refreshes, 5 a second, all raise), and the next items heal it. Mob and player tooltips aren't held.
 local dirty = {}
 local gtUpdatedAt, gtShownAt = -1, -1 -- frame times: GameTooltip's per-frame update last ended; it was last shown
 local function Unclosed(tip)
@@ -1368,6 +1370,7 @@ local function ReadItem(tip, s, data, fill)
     s.item = true
     if s.filling and s.filling ~= GetTime() then Unclosed(tip) end
     if fill and s.fills and not (devBuild and Exp("nofill")) then s.filling = GetTime() end
+    if fill and s.fillsOff then s.probe = true end -- not held: does this fill report its end? (Filled)
     local lines = data and data.lines
     if drawn then -- counted as the game drew them (OnDataLine)
         s.protected, s.gameRight, s.sellPrice = drawn, drawnRight, drawnSell
@@ -1423,6 +1426,10 @@ end
 -- The end of an item fill: one pass for all the Shows it held.
 local function Filled(tip)
     local s = state[tip]
+    if s and s.probe then -- a fill tried while not held reported its end: 3 in a row, and its fills are held again
+        s.probe, s.clean = nil, (s.clean or 0) + 1
+        if s.clean >= 3 then s.fills, s.fillsOff, s.unclosed, s.clean = true, nil, 0, nil end
+    end
     if not (s and s.filling) then return end
     s.unclosed = 0 -- this one reported its end
     if s.busy then -- refilled from a Show hook inside TipTrim's own pass: tidied by a later pass instead

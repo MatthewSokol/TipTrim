@@ -194,6 +194,14 @@ local chat = table.concat(SAY("perf"), "\n")
 EXPECT("/trim perf: Shows held, fills that never ended, and the tooltip that stopped waiting",
   chat:find("Shows inside item fills waited for the fill's end; 11 fills never reported their end.", 1, true) ~= nil
   and chat:find("tidied on every Show again (3 fills in a row never ended): GameTooltip.", 1, true) ~= nil, chat)
+-- It heals: 3 of its item fills in a row that report their end (one that doesn't starts the count again) hold it
+-- again. One broken item trips it in 0.4 s (its fill, then the game's refreshes, 5 a second, all raise); the next
+-- items are held once 3 fills have ended. The fill just above ended: one.
+Fail(GameTooltip)
+EXPECT("after one that never ended, 2 that end: still tidied at once", not Held(GameTooltip) and not Held(GameTooltip))
+EXPECT("the 3rd that ends: held again from the next fill", not Held(GameTooltip) and Held(GameTooltip))
+chat = table.concat(SAY("perf"), "\n")
+EXPECT("/trim perf no longer names it", chat:find("tidied on every Show again", 1, true) == nil, chat)
 
 -- /trim off: a fill holds nothing, and its lines stay as the game and addons put them.
 NOW = 108
