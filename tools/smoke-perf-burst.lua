@@ -85,7 +85,9 @@ EXPECT("only the three-pass frame's third pass is in the burst log", #bursts == 
   and bursts[1].time == 100 and bursts[1].tip == "GameTooltip" and bursts[1].cause == "show", #bursts)
 EXPECT("with its call stack", bursts[1] and bursts[1].stack == "in some addon's Show hook", bursts[1] and bursts[1].stack)
 
--- Eight passes in a frame, each called from somewhere else: only the 3rd to the 6th are noted.
+-- Eight passes in a frame, each called from somewhere else: only the 3rd to the 6th are noted. (/trim exp nocap:
+-- a pass for each refill, past the 3 a frame that are tidied at once.)
+SAY("exp nocap")
 NOW = 107
 stacks = 0
 for i = 1, 8 do stack = "caller " .. i; Refill(GameTooltip) end
@@ -109,6 +111,7 @@ bursts = TipTrimDB.burstLog
 EXPECT("the burst log keeps 20 entries, spanning several frames", #bursts == 20 and bursts[1].time == 116
   and bursts[20].time == 112, #bursts)
 
+SAY("exp nocap")
 -- Reading the call stack is slow (1000 ms here) and stays out of TipTrim's time, also when the frame's 3rd pass is a
 -- comparison tidied inside GameTooltip's pass's Show: its note is taken inside that pass's time.
 debugstack = function() stacks = stacks + 1; ticks = ticks + 1000; return stack end

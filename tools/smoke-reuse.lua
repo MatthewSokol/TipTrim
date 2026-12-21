@@ -20,6 +20,7 @@ local realClassify = ns.Classify
 ns.Classify = function(...) sorts = sorts + 1; return realClassify(...) end
 
 local function Fill(texts)
+  NOW = NOW + 0.016 -- each fill in its own frame: three in one are a burst (CAP)
   for i, text in ipairs(texts) do
     local L = _G["GameTooltipTextLeft" .. i] or CreateFrame("Frame", "GameTooltipTextLeft" .. i)
     local R = _G["GameTooltipTextRight" .. i] or CreateFrame("Frame", "GameTooltipTextRight" .. i)

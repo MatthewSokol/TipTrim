@@ -41,6 +41,7 @@ for i, text in ipairs(TEXTS) do
   R:SetText(nil); R:Hide()
 end
 local function Fill()
+  NOW = NOW + 0.016 -- each fill in its own frame: three in one are a burst (CAP)
   for i, text in ipairs(TEXTS) do L[i]:SetText(text); L[i]:Show() end
   rawset(GameTooltip, "__lines", #TEXTS)
   rawset(GameTooltip, "__shown", true)

@@ -4,7 +4,7 @@ local postCalls = {}
 TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) postCalls[#postCalls + 1] = fn end }
 Enum = { TooltipDataType = { Item = 0 } }
 TooltipComparisonManager = { AnchorShoppingTooltips = function() end }
-LOGIN()
+local ns = LOGIN()
 local OnItem = postCalls[1]
 EXPECT("the item post call is registered", OnItem ~= nil)
 
@@ -44,15 +44,15 @@ end
 Fill(GameTooltip)
 EXPECT("a tooltip shown before the update ever ran is tidied at once", Tidied(GameTooltip))
 
--- Its update ran this frame; next frame the game refills it three times inside that update.
+-- Its update ran this frame; next frame the game refills it twice inside that update.
 TICK(0.016)
 NOW = 100.016
 local before = Passes(GameTooltip)
-for _ = 1, 3 do Fill(GameTooltip) end
+for _ = 1, 2 do Fill(GameTooltip) end
 EXPECT("refills inside GameTooltip's update wait", not Hidden(GameTooltip, 3) and Passes(GameTooltip) == before)
 TICK(0.016) -- the end of that update: TipTrim's hook
 EXPECT("the end of the update tidies it", Tidied(GameTooltip))
-EXPECT("once for the three refills", Passes(GameTooltip) == before + 1, Passes(GameTooltip) - before)
+EXPECT("once for the two refills", Passes(GameTooltip) == before + 1, Passes(GameTooltip) - before)
 
 -- After the update in that frame (an event, another addon's update): tidied at once.
 Fill(GameTooltip)
@@ -106,3 +106,36 @@ EXPECT("/trim dump lists the last tooltip's lines", #dump >= 5, #dump)
 EXPECT("it says how a hidden line was sorted", joined:find("Killed 3 times", 1, true) ~= nil and joined:find("hidden [", 1, true) ~= nil, joined)
 FIRE("PLAYER_LOGOUT")
 EXPECT("logging out saves the dump to disk", TipTrimDB.lastDump ~= nil and #TipTrimDB.lastDump.lines >= 4)
+
+-- A burst: an addon reads 20 vendor items through GameTooltip in one frame, hiding it again after each. The first 3
+-- refills are tidied at once; the other Shows wait for the frame's end, and a tooltip hidden by then isn't tidied.
+RUN_TIMERS()
+NOW = 110 -- no recent update: without the cap, every refill would be tidied at once
+local d0 = ns.PerfReport()
+for _ = 1, 20 do Fill(GameTooltip) end
+local d1 = ns.PerfReport()
+EXPECT("a burst of 20 refills in one frame: 3 passes", d1.passes - d0.passes == 3, d1.passes - d0.passes)
+EXPECT("the other 17 Shows wait for the frame's end", d1.capped - d0.capped == 17, d1.capped - d0.capped)
+GameTooltip:Hide()
+RUN_TIMERS() -- the next frame's flush
+local d2 = ns.PerfReport()
+EXPECT("hidden by then: no more passes", d2.passes == d1.passes, d2.passes - d1.passes)
+
+-- The same burst on a tooltip still shown at the frame's end: the last refill is tidied there, once.
+NOW = 111
+for _ = 1, 20 do Fill(GameTooltip) end
+local d3 = ns.PerfReport()
+EXPECT("not tidied after the 3rd refill", not Hidden(GameTooltip, 3) and d3.passes - d2.passes == 3,
+  d3.passes - d2.passes)
+RUN_TIMERS()
+local d4 = ns.PerfReport()
+EXPECT("the frame's end tidies the last refill once", Tidied(GameTooltip) and d4.passes - d3.passes == 1,
+  d4.passes - d3.passes)
+
+-- The next frame starts afresh: its refill is tidied at once.
+NOW = 112
+Fill(GameTooltip)
+EXPECT("the next frame's refill is tidied at once", Tidied(GameTooltip) and ns.PerfReport().passes == d4.passes + 1)
+local perfText = table.concat(SAY("perf"), "\n")
+EXPECT("/trim perf counts the Shows that waited", perfText:find("34 Shows waited for the frame's end", 1, true) ~= nil,
+  perfText)
