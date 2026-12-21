@@ -231,11 +231,18 @@ EXPECT("/trim perf: one refill, one new item", chat:find("1 refill undone (1.00 
 NOW = 120
 timed, calls = 0, 0
 before = provided.TipTrim()
-local caught, reports
+local caught, reports, raiser, inPlace
 local handler = geterrorhandler
-local function Catch() -- the error handler, counting what reaches it
-  caught, reports = nil, 0
-  geterrorhandler = function() return function(err) caught, reports = err, reports + 1 end end
+local function Catch() -- the error handler, counting what reaches it, and whether the raising code is still running
+  caught, reports, inPlace = nil, 0, false
+  geterrorhandler = function() return function(err)
+    caught, reports = err, reports + 1
+    for level = 2, 80 do
+      local info = debug.getinfo(level, "f")
+      if not info then break end
+      if info.func == raiser then inPlace = true end
+    end
+  end end
 end
 local function Kinds()
   d = ns.PerfReport()
@@ -258,7 +265,8 @@ EXPECT("the kinds still add up to ms", Kinds(), d.ms)
 -- once, as something inside it can; more work follows in that frame.
 local function RaiseOnce()
   local real = wipe
-  wipe = function() wipe = real; error("raised inside the piece") end
+  raiser = function() wipe = real; error("raised inside the piece") end
+  wipe = raiser
 end
 NOW = 121
 RUN_TIMERS() -- the refill's own check, done
@@ -267,6 +275,7 @@ SCRIPT(GameTooltip, "OnTooltipCleared")
 geterrorhandler = handler
 Refill(GameTooltip)
 EXPECT("an error in a refill undone: reported once, and the kinds add up", reports == 1 and Kinds(), reports)
+EXPECT("the error handler runs where it was raised, so BugSack gets that code's stack and locals", inPlace)
 Catch(); RaiseOnce()
 SCRIPT(GameTooltip, "OnHide")
 geterrorhandler = handler

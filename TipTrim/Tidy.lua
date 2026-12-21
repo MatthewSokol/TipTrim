@@ -789,13 +789,14 @@ local function Done(t0, log0)
 end
 -- fn(...) as one region that always ends, even when fn fails (another addon's hook can error inside it): otherwise the
 -- rest of its frame's regions would count in their kinds but not in ms, and a flush's timer would never be set again.
--- The error is reported once it has ended. Returns the region's own ms and fn's first result: add that ms to its kind
--- after the call (work inside it adds to the same totals).
+-- The error goes to the error handler where it was raised (xpcall, inside the region), so BugSack keeps that code's
+-- stack and locals. Returns the region's own ms and fn's first result: add that ms to its kind after the call (work
+-- inside it adds to the same totals).
 local function Timed(fn, ...)
     local t0, log0 = Begin()
-    local ok, res = pcall(fn, ...)
+    local ok, res = xpcall(fn, geterrorhandler(), ...)
     local own = Done(t0, log0)
-    if not ok then geterrorhandler()(res); res = nil end
+    if not ok then res = nil end
     return own, res
 end
 
