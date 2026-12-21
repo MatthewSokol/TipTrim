@@ -4,6 +4,10 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ## [Unreleased]
 
+### Fixed
+
+- A comparison tooltip refilled more than 3 times in one frame (hovering gear with Shift held, a chat link's comparison) is no longer drawn untrimmed for a frame: since 1.0.0, its last refill could wait for the next frame. And when TipTrim hits an error tidying one tooltip, it still tidies the others at the same moment.
+
 ## [1.0.0] - 2026-12-21
 
 ### Added

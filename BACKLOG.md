@@ -48,6 +48,19 @@ Ideas and requests not yet scheduled. GitHub issues come first; this holds what 
   `state[tip]` instead of `comparison[tip]`. First check in game whether SetOwner keeps the old points: hover
   anything, then `/run GameTooltip:SetOwner(UIParent,"ANCHOR_NONE") print(GameTooltip:GetNumPoints())`; more than
   0 means that change does nothing. From Perf Tuning, 2026-12-21 (its level).
+- 12 P3 Get the comparison-burst saving back without the flash: the fix for Problem 2 (2.62) brings back the pass
+  counts from before 1.0.0 for comparisons placed many times in a frame. Measure first: a dev counter for whether
+  GameTooltip's update hook always runs later in a frame where GameTooltip was just shown (OnShow). If it does,
+  treat "shown this frame, not yet updated" as pending, so a hover burst waits for that hook (1 pass per tooltip),
+  with a fallback the first time a frame ends without it. Or reuse the last hide plan for a comparison refilled with
+  the same item and lines in the same frame (backlog 7 is the other lever). From Perf Tuning, 2026-12-21 (its level).
+- 13 P4 `deferred` is counted twice in the pending path of ns.Tidy, so LagLens's count runs high: count it only when
+  the tooltip wasn't already waiting. Ride along the next time ns.Tidy's branches change. From Perf Tuning,
+  2026-12-21 (its level).
+- 14 P5 Refills inside a final flush's pass hooks are never capped (a 75-refill burst there would be 75 passes); if
+  LagLens ever shows it, give them their own larger cap. And keeping a busy tooltip marked would rescue one-off
+  refills but make a hook that refills on every pass Show cost a pass every frame; bound it like Unclosed's
+  3-in-a-row rule if it's ever needed. From Perf Tuning, 2026-12-21 (its level).
 
 ## Done
 

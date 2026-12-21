@@ -6,9 +6,10 @@ in Mod Todo.
 
 **Waiting since the last release** (none yet: the first will be 1.0.0): **16 changes, 83 rows**.
 
-**Open problems: 1**
+**Open problems: 2**
 
 - Problem 1 [P1] · reported 2026-12-08, not reproduced yet: an item tooltip was left untrimmed while ItemTree moved its lines. When it happens again, type `/reload` before hovering anything else: TipTrim saves that tooltip's lines (`lastDump`), and Claude reads them and any errors from disk. It blocks the promotion to Release until it's fixed or you defer it.
+- Problem 2 [P1] · found by Perf Tuning 2026-12-21 in 1.0.0: a comparison tooltip refilled more than 3 times in one frame can be drawn untrimmed for that frame (a Shift sweep, a chat link's comparison). Fix in 2.62 (fix/comparison-flash); it blocks the promotion of 1.0.0 to Release until the fix ships and 2.62.2 passes.
 
 **Build under test:** `<commit>` (`git describe --tags`), stamped `<date>`.
 
@@ -158,4 +159,10 @@ Priorities: **[P1]** blocks the next Beta or Release, **[P2]** needed this cycle
 - [ ] 2.53.8 [backlog] [P3] Hover a long item, then a short one whose last line is hidden, then one whose last line shows: no icon, divider, coin or empty line floats below or beside the tooltip, and nothing that should show is missing. *auto validated in part (tools/smoke-fade.lua)*
 - [ ] 2.53.9 [release] [P1] `/trim demo perf` (not the tour's perf step: the tour's earlier steps tidy its demo tooltip, which counts): the panel and chat explain /trim perf with a made-up report marked DEMO, and your own `/trim perf` afterwards shows the same numbers as before it (close any item link's tooltip first: starting and ending the tour tidies open tooltips again, and that counts; then `/trim perf`, `/trim demo perf`, `/trim demo off`, `/trim perf`, hovering nothing in between: only the times and the ms a second move on). *auto validated in part (tools/smoke-demo.lua, tools/smoke-demo-perf.lua)*
 - [ ] 2.53.10 [release] [P1] With your bags open, open a vendor (and a bank or mailbox): no stall as it opens, and hovering an item there right after is tidied as usual. `/trim perf` then may say "N Shows waited for the frame's end". Then `/laglens snap`: TipTrim's worst frame shows at most GT4 from the vendor, not "75p GT75". *auto validated in part (tools/smoke-defer.lua: the burst tests)*
-- [ ] 2.53.11 [release] [P1] Hold Shift over bag gear for a minute, then `/laglens snap`: no TipTrim frame has more than 4 ST passes. *auto validated in part (tools/smoke-defer.lua: the comparison burst)*
+- [ ] 2.53.11 [release] [P1] Hold Shift over bag gear for a minute, then `/laglens snap`: TipTrim's worst frame in the sweep is no worse than about 26 ms (before 1.0.0 it was 15-26 ms). *auto validated in part (tools/smoke-defer.lua: the comparison burst)*
+
+### 2.62 Comparison tooltips drawn untrimmed for a frame (Problem 2) [P1]
+
+- [ ] 2.62.1 [beta] [P1] *auto validated* The fix: a comparison refilled 6 times in one frame is tidy before anything else runs in that frame, on a hover, a chat link (also every frame), a flush inside another pass, and when one tooltip's tidy raises. *(tools/smoke-flush-final.lua, its -fill variant, tools/smoke-defer.lua)*
+- [ ] 2.62.2 [beta] [P1] Re-test Problem 2: hold Shift (or turn on always-compare) and move across about 20 equippable bag items, then click an item link in chat and hover its comparison: no hidden line shows for a moment on any comparison. Then `/reload`: BugSack has no TipTrim error, and on a test build every comparison's "cap" line in TipTrimDB.passLog is followed by its pass at the same time.
+
