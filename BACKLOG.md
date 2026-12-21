@@ -38,14 +38,18 @@ Ideas and requests not yet scheduled. GitHub issues come first; this holds what 
   through the addon's own setting: replacing its functions breaks with its next update, and replacing the tooltip's
   AddLine taints the tooltip. Worth it where LagLens's snapshots (row 2.53.4) show those addons cost real time per
   tooltip. From the owner's question on 2026-12-20.
-- 9 P4 A flush stopped by an error leaves the rest of its list waiting: `Flush` (TipTrim/Tidy.lua) empties `dirty`
-  before its loop and clears each tooltip's `s.later` just before tidying it, so if one `ns.Tidy` raised outside its
-  protected pass, the tooltips after it would keep `s.later` without being in `dirty`, and `Mark` would never add
-  them back: their late lines would wait for the next refill. Nothing raises there now (only TipTrim's own code runs
-  outside the pass since its error handler call moved into the pass's xpcall, #55). The fix: no `wipe(dirty)`; set
-  `dirty[tip] = nil` at the top of the loop, so the next flush tidies the rest. Ride along the next time `Flush`
-  changes. From the 1.0.0 stack's third review.
+- 10 P3 Added reads the call stack for the game's own lines during a fill: Reset clears `s.drawn` and OnDataLine
+  sets it to the count so far, so Added's test is true for each line the tooltip data brings. A never-seen item costs
+  one debugstack per line, and those lines are credited to the addon that started the fill (ArkInventory and LOF were
+  credited with "craftprofit" and an item id). Fix: skip the owner read for the data's own lines, then check
+  /trim dump's credits. From Perf Tuning, 2026-12-21 (its level).
+- 11 P4 A hidden scan made through GameTooltip gets a full pass: the key hint goes into line 1's right side and hidden
+  addon lines are blanked, so an addon reading GameTooltip can read the wrong text. Possible fix: in Unplaced, test
+  `state[tip]` instead of `comparison[tip]`. First check in game whether SetOwner keeps the old points: hover
+  anything, then `/run GameTooltip:SetOwner(UIParent,"ANCHOR_NONE") print(GameTooltip:GetNumPoints())`; more than
+  0 means that change does nothing. From Perf Tuning, 2026-12-21 (its level).
 
 ## Done
 
+- 9 A flush stopped by an error no longer leaves the rest of its list waiting (#60).
 - 2 Ship 0.2.1: a CurseForge Beta since 2026-11-30.
