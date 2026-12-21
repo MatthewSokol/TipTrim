@@ -38,6 +38,13 @@ Ideas and requests not yet scheduled. GitHub issues come first; this holds what 
   through the addon's own setting: replacing its functions breaks with its next update, and replacing the tooltip's
   AddLine taints the tooltip. Worth it where LagLens's snapshots (row 2.53.4) show those addons cost real time per
   tooltip. From the owner's question on 2026-12-20.
+- 9 P4 A flush stopped by an error leaves the rest of its list waiting: `Flush` (TipTrim/Tidy.lua) empties `dirty`
+  before its loop and clears each tooltip's `s.later` just before tidying it, so if one `ns.Tidy` raised outside its
+  protected pass, the tooltips after it would keep `s.later` without being in `dirty`, and `Mark` would never add
+  them back: their late lines would wait for the next refill. Nothing raises there now (only TipTrim's own code runs
+  outside the pass since its error handler call moved into the pass's xpcall, #55). The fix: no `wipe(dirty)`; set
+  `dirty[tip] = nil` at the top of the loop, so the next flush tidies the rest. Ride along the next time `Flush`
+  changes. From the 1.0.0 stack's third review.
 
 ## Done
 
