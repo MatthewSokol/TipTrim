@@ -54,6 +54,10 @@ Ideas and requests not yet scheduled. GitHub issues come first; this holds what 
   treat "shown this frame, not yet updated" as pending, so a hover burst waits for that hook (1 pass per tooltip),
   with a fallback the first time a frame ends without it. Or reuse the last hide plan for a comparison refilled with
   the same item and lines in the same frame (backlog 7 is the other lever). From Perf Tuning, 2026-12-21 (its level).
+  Measured on 1.0.1 (LagLens session 32, 2026-12-21): Shift sweeps in ArkInventory bags make 9-11 passes a frame
+  (GT1, ST8-10), all in the hover frame (why=shown; ArkInventory's slot OnEnter fills, Pawn shows, the comparison
+  manager refreshes). TipTrim is 8-12% of those 184-282 ms frames (15-35 ms); the rest is the game's tooltip work and
+  garbage collection. Winning the passes back saves about 10-25 ms there: worth it, not the hitches' main cause.
 - 13 P4 `deferred` is counted twice in the pending path of ns.Tidy, so LagLens's count runs high: count it only when
   the tooltip wasn't already waiting. Ride along the next time ns.Tidy's branches change. From Perf Tuning,
   2026-12-21 (its level).
