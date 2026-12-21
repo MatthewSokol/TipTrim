@@ -4,6 +4,8 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-21
+
 ### Added
 
 - **`/trim perf`:** how much time TipTrim's work and the redraw it asks for (other addons' tooltip hooks run then too) took since you logged in or reloaded, or since `/trim perf reset`: in all, a second, for each tooltip, and the most in one frame. The tour shows a made-up one and how to read it (`/trim demo perf`).
