@@ -1388,11 +1388,11 @@ local function Added(tip)
                 local known = ownerOf[text]
                 if known == nil then
                     -- A region of its own (reading the call stack costs most): in ms, and left out of a region it
-                    -- runs in.
-                    local ms
-                    ms, known = Timed(Caller)
-                    known = known or false
-                    perf.ownerMs, perf.owners = perf.ownerMs + ms, perf.owners + 1
+                    -- runs in. Not through Timed: Caller can't raise, and it reads the stack from Added down, so a
+                    -- frame between them would push the adding addon's frames out of reach.
+                    local t0, log0 = Begin()
+                    known = Caller() or false
+                    perf.ownerMs, perf.owners = perf.ownerMs + Done(t0, log0), perf.owners + 1
                     if ownerCount > 4000 then wipe(ownerOf); ownerCount = 0 end
                     ownerOf[text], ownerCount = known, ownerCount + 1
                 end

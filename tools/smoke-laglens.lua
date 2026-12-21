@@ -399,3 +399,31 @@ EXPECT("in the next 30-second window it is still the worst frame", r.worst == "1
 NOW = 261
 r = provided2.TipTrim()
 EXPECT("over a minute later it has gone", r.worst == nil, r.worst)
+
+-- Which addon added a line (/trim dump names it): Caller reads the 20 frames above the code that called it. A made-up
+-- addon that adds its line through 17 frames of a library kept in another addon's folder is still found there; that
+-- folder is only the library's host. Each frame between the hook and Caller would push the addon out of reach.
+debugstack = function(start, count) -- as WoW's: level 1 is the function that called it
+  local lines = {}
+  for level = start, start + count - 1 do
+    local info = debug.getinfo(level + 1, "Sl")
+    if not info then break end
+    lines[#lines + 1] = ("%s:%d: in function"):format(info.short_src, info.currentline)
+  end
+  return table.concat(lines, "\n")
+end
+local Lib = load("local function Lib(tip, text, n) if n > 0 then Lib(tip, text, n - 1) else tip:AddLine(text) end end"
+  .. " return Lib", "@Interface/AddOns/MadeUpHost/Libs/LibTip.lua")()
+local AddIt = load("local Lib = ... return function(tip, text) Lib(tip, text, 16) end",
+  "@Interface/AddOns/MadeUpDeep/Deep.lua")(Lib)
+NOW = 300
+Refill(GameTooltip)
+RUN_TIMERS()
+L5:SetText("Market value: 1g 20s"); L5:Show()
+rawset(GameTooltip, "__lines", 5)
+AddIt(GameTooltip, "Market value: 1g 20s")
+RUN_TIMERS() -- the late line's pass
+local dump = table.concat(SAY("dump"), "\n")
+EXPECT("the addon that added a line through a deep library is found, not the library's host",
+  dump:find("MadeUpDeep", 1, true) ~= nil and dump:find("MadeUpHost", 1, true) == nil, dump)
+debugstack = nil
