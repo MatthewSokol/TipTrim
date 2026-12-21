@@ -31,6 +31,13 @@ Ideas and requests not yet scheduled. GitHub issues come first; this holds what 
   ("break-even", "(bop)", "100%") or ending or starting with a sign ("boss:", "/bvp", "# listed") are found as whole
   words, and one inside another word isn't ("rank" in "Franked letter"). Ride along the next time TipTrim/Rules.lua
   changes.
+- 8 P3 Switch Never-shown blocks off at their source: when a block is set to Never shown and the addon that adds its
+  lines has its own setting for them, offer to switch that setting off, the way the MobInfo2 advice does (Switch it,
+  Not now or Don't ask again; `/trim advice`; `ns.ADVICE` in TipTrim/Options.lua). That addon then skips the work
+  instead of TipTrim hiding its lines; if the block later leaves Never shown, offer to switch it back on. Only
+  through the addon's own setting: replacing its functions breaks with its next update, and replacing the tooltip's
+  AddLine taints the tooltip. Worth it where LagLens's snapshots (row 2.53.4) show those addons cost real time per
+  tooltip. From the owner's question on 2026-12-20.
 
 ## Done
 
