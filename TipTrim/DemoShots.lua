@@ -6,5 +6,6 @@ function ns.DemoShots()
     if not ns.demo then ns.Print("start the tour first (/trim demo), then /trim demo shots."); return end
     ns.demoShots = not ns.demoShots
     ns.DemoMarkers()
-    ns.Print("screenshot mode " .. (ns.demoShots and "on: DEMO markers hidden" or "off: DEMO markers shown") .. ".")
+    ns.Print("screenshot mode " .. (ns.demoShots and "on: DEMO markers hidden (chat keeps them)"
+        or "off: DEMO markers shown") .. ".")
 end

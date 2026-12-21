@@ -176,6 +176,10 @@ EXPECT("screenshot mode is in this test build", type(ns.DemoShots) == "function"
 SAY("demo")
 SAY("demo shots")
 EXPECT("screenshot mode hides the markers", ns.demoShots == true)
+said = SAY("demo perf") -- its made-up report is chat, which can't be unmarked later: it keeps DEMO
+local kept = perfStep ~= nil and #said > #perfStep.lines
+for k = (perfStep and #perfStep.lines or 0) + 1, #said do if not said[k]:find(DEMO, 1, true) then kept = false end end
+EXPECT("screenshot mode leaves DEMO on every line of the perf step's report", kept, table.concat(said, " / "))
 SAY("demo off")
 EXPECT("ending the tour ends screenshot mode", ns.demoShots == nil)
 
