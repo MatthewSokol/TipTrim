@@ -42,13 +42,15 @@ EXPECT("another addon's debugprofilestart leaves TipTrim's time right", Near(d.m
 EXPECT("LagLens.Time gets each piece's ms", #sent == 3 and Near(sent[1], 1) and Near(sent[2], 1) and Near(sent[3], 2),
   table.concat(sent, " "))
 
--- A clock that goes back inside the Show (debugprofilestop on a client without GetTimePreciseSec): that piece counts
--- 0 ms, and nothing goes below 0.
+-- A clock that goes back inside the Show, as debugprofilestop does after another addon's debugprofilestart on a client
+-- without GetTimePreciseSec (here GetTimePreciseSec, the clock in use, goes back): that piece counts 0 ms, and so does
+-- its pass, so the pass and its Show still add up to the piece; nothing goes below 0.
 NOW = 101
 reset = function() secs = secs - 10 end
 Refill(GameTooltip)
 local d2 = provided.TipTrim()
 EXPECT("a piece timed across a clock reset counts 0 ms", Near(d2.ms - d.ms, 2) and Near(d2.showMs, d.showMs), Text(d2))
+EXPECT("and so does its pass: no more than the piece", Near(d2.passMs, d.passMs), Text(d2))
 local negative = false
 for _, ms in ipairs(sent) do if ms <= 0 then negative = true end end
 EXPECT("and nothing below 0 reaches LagLens.Time", #sent == 5 and not negative, table.concat(sent, " "))

@@ -1201,7 +1201,9 @@ function ns.Tidy(tip, cause)
     pcall(tip.Show, tip) -- resize to the lines still shown
     s.busy = false
     Passed(s, lines, what)
-    local showMs = math.max(Done(t0, log0) - passMs, 0)
+    local ms = Done(t0, log0) -- the pass and its Show: 0 when the clock went back in the Show, and then so is the pass
+    if passMs > ms then passMs = ms end
+    local showMs = ms - passMs
     perf.passes, perf.passMs, perf.showMs = perf.passes + 1, perf.passMs + passMs, perf.showMs + showMs
     if not ok then geterrorhandler()(res) end
     if devBuild then LogPass(tip, ("%s %.2f+%.2fms"):format(what, passMs, showMs), ok and tonumber(res) or -1) end
