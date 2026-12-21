@@ -54,6 +54,9 @@ async function gameVersions() {
     changelog: fs.readFileSync(changelog, "utf8"), changelogType: "markdown",
     displayName: `TipTrim ${version}` + (releaseType === "release" ? "" : ` (${releaseType[0].toUpperCase()}${releaseType.slice(1)})`),
     gameVersions: ids, releaseType,
+    // LagLens (project 1888231) is an optional dependency (## OptionalDeps): with it, TipTrim's tooltip time shows in
+    // its snapshots. Declared on every file, so the project page lists it without a manual edit.
+    relations: { projects: [{ slug: "laglens-lag-snapshot-recorder", type: "optionalDependency" }] },
   };
   console.log(`Project ${project}, game version ids ${ids.join(", ")}, as ${releaseType}: ${metadata.displayName}, ${path.basename(zip)}, ${fs.statSync(zip).size} bytes`);
   if (dry) { console.log("Dry run: token and game version OK, nothing uploaded."); return; }

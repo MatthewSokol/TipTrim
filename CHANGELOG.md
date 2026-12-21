@@ -17,6 +17,7 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ### Other
 
+- The CurseForge page lists LagLens as an optional dependency.
 - Test builds: the perf log keeps the seconds of quick hovers and each second's slowest frame.
 - Test builds: LagLens also gets a mark for each `/trim exp` experiment switched on or off.
 - Test builds: the pass log says why a pass couldn't wait for the end of the game's tooltip update, and a burst log (`TipTrimDB.burstLog`) keeps who called a frame's 3rd to 6th pass, each caller once a frame.
