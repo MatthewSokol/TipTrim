@@ -139,3 +139,21 @@ EXPECT("the next frame's refill is tidied at once", Tidied(GameTooltip) and ns.P
 local perfText = table.concat(SAY("perf"), "\n")
 EXPECT("/trim perf counts the Shows that waited", perfText:find("34 Shows waited for the frame's end", 1, true) ~= nil,
   perfText)
+
+-- A comparison burst: ShoppingTooltip1 refilled 6 times in one frame, the game placing it after each. The flush when
+-- it's placed can come again in the frame, so its passes are capped too: 3 at once, then 1 at the frame's end.
+RUN_TIMERS()
+rawset(ShoppingTooltip1, "__points", 2)
+NOW = 113
+local c0 = ns.PerfReport()
+for _ = 1, 6 do
+  Fill(ShoppingTooltip1)
+  TooltipComparisonManager:AnchorShoppingTooltips()
+end
+local c1 = ns.PerfReport()
+EXPECT("a comparison refilled 6 times and placed after each: 3 passes", c1.passes - c0.passes == 3,
+  c1.passes - c0.passes)
+TICK(0.016) -- the end of GameTooltip's update
+local c2 = ns.PerfReport()
+EXPECT("then 1 at the frame's end, tidying its last refill", c2.passes - c1.passes == 1 and Tidied(ShoppingTooltip1),
+  c2.passes - c1.passes)

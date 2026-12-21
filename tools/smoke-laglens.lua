@@ -269,10 +269,11 @@ EXPECT("the kinds still add up to ms", Kinds(), d.ms)
 -- The other pieces end on an error too, each reported once: a refill undone (OnTooltipCleared), a hidden tooltip put
 -- back (OnHide), and a flush, here the timer's, whose timer is set again for the next late line. In each, wipe raises
 -- once, as something inside it can; more work follows in that frame.
-local function RaiseOnce()
-  local real = wipe
-  raiser = function() wipe = real; error("raised inside the piece") end
-  wipe = raiser
+local function RaiseOnce(name) -- the next call of a global function (wipe unless named) raises, once
+  name = name or "wipe"
+  local real = _G[name]
+  raiser = function() _G[name] = real; error("raised inside the piece") end
+  _G[name] = raiser
 end
 NOW = 121
 RUN_TIMERS() -- the refill's own check, done
@@ -293,7 +294,7 @@ L5:SetText("Sells for 3 gold"); L5:Show()
 rawset(GameTooltip, "__lines", 5)
 GameTooltip:AddLine("Sells for 3 gold") -- GameTooltip's update hasn't run lately: the next frame's timer flushes it
 timed, calls = 0, 0
-Catch(); RaiseOnce()
+Catch(); RaiseOnce("pairs") -- the flush's first step
 RUN_TIMERS()
 geterrorhandler = handler
 EXPECT("an error in the timer's flush: reported once, the flush still sent, and the kinds add up", reports == 1

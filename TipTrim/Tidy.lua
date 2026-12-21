@@ -1194,17 +1194,19 @@ local function Unclosed(tip)
     if devBuild then LogPass(tip, "unclosed") end
 end
 local comparison = {} -- the comparison tooltips, once the game's AnchorShoppingTooltips is hooked
-local flushing = false -- a flush's passes are the frame's last word on a tooltip: never capped (CAP)
-local function Flush()
+-- A flush at the frame's end (GameTooltip's update, the next-frame timer) is the last word on a tooltip: its passes
+-- are never capped (CAP). One when the comparison is placed can come again in the same frame: its passes are.
+local flushing = false
+local function Flush(final)
     local list = {} -- taken first: a pass can mark a tooltip again while this runs
     for tip in pairs(dirty) do list[#list + 1] = tip end
-    wipe(dirty)
     for _, tip in ipairs(list) do
+        dirty[tip] = nil -- one at a time: if a pass raised, the next flush still has the rest
         local s = state[tip]
         local cause = s and s.fillWait and "fill" or "later" -- a fill's pass that waited is still the fill's
         if s then s.later, s.fillWait = nil, nil end
         if s and s.item and tip:IsShown() then
-            flushing = true
+            flushing = final
             ns.Tidy(tip, cause)
             flushing = false
         end
@@ -1212,15 +1214,15 @@ local function Flush()
 end
 -- A flush (at the end of GameTooltip's update, when the comparison is placed, or by the timer) is one timed region:
 -- its passes are inside it, and its own time is tidying too (passMs).
-local function TimedFlush()
-    local ms = Timed(Flush)
+local function TimedFlush(final)
+    local ms = Timed(Flush, final)
     flushing = false -- also when an error stopped it
     perf.passMs = perf.passMs + ms
 end
 local timerSet, inTimer = false, false
 local function TimerFlush()
     timerSet, inTimer = false, true
-    if next(dirty) then TimedFlush() end -- the other flushes may have left it nothing: then nothing is timed
+    if next(dirty) then TimedFlush(true) end -- the other flushes may have left it nothing: then nothing is timed
     inTimer = false
 end
 -- withTimer: also catch it on the next frame (not needed while GameTooltip's update hook is still to run).
@@ -1756,7 +1758,7 @@ table.insert(ns.onLoad, function()
         gtUpdatedAt = GetTime()
         if next(dirty) then
             for tip in pairs(dirty) do Unclosed(tip) end -- no fill runs here: one still open never ends
-            TimedFlush()
+            TimedFlush(true)
         end
     end)
     -- A comparison tooltip is placed: tidied if it changed while it couldn't be seen.
