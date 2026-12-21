@@ -140,8 +140,9 @@ local perfText = table.concat(SAY("perf"), "\n")
 EXPECT("/trim perf counts the Shows that waited", perfText:find("34 Shows waited for the frame's end", 1, true) ~= nil,
   perfText)
 
--- A comparison burst: ShoppingTooltip1 refilled 6 times in one frame, the game placing it after each. The flush when
--- it's placed can come again in the frame, so its passes are capped too: 3 at once, then 1 at the frame's end.
+-- A comparison burst: ShoppingTooltip1 refilled 6 times in one frame, the game placing it after each. From its 4th
+-- refill its Shows wait (the cap); each placing tidies it, as the frame's end would (that flush is final): the frame
+-- is never drawn with an untidied comparison, even with no GameTooltip update or timer after it.
 RUN_TIMERS()
 rawset(ShoppingTooltip1, "__points", 2)
 NOW = 113
@@ -151,9 +152,13 @@ for _ = 1, 6 do
   TooltipComparisonManager:AnchorShoppingTooltips()
 end
 local c1 = ns.PerfReport()
-EXPECT("a comparison refilled 6 times and placed after each: 3 passes", c1.passes - c0.passes == 3,
-  c1.passes - c0.passes)
+-- Read before any TICK or RUN_TIMERS: what the frame shows if nothing else runs in it.
+EXPECT("a comparison refilled 6 times and placed after each is tidy before any update or timer",
+  Tidied(ShoppingTooltip1), c1.passes - c0.passes)
+EXPECT("6 passes, as before 1.0.0: 3 at its Shows, 3 when placed", c1.passes - c0.passes == 6, c1.passes - c0.passes)
+EXPECT("its 4th to 6th Shows waited for their placing", c1.capped - c0.capped == 3, c1.capped - c0.capped)
 TICK(0.016) -- the end of GameTooltip's update
+RUN_TIMERS() -- the next frame's timers
 local c2 = ns.PerfReport()
-EXPECT("then 1 at the frame's end, tidying its last refill", c2.passes - c1.passes == 1 and Tidied(ShoppingTooltip1),
+EXPECT("nothing left for the frame's end or the next frame", c2.passes == c1.passes and Tidied(ShoppingTooltip1),
   c2.passes - c1.passes)

@@ -1194,29 +1194,31 @@ local function Unclosed(tip)
     if devBuild then LogPass(tip, "unclosed") end
 end
 local comparison = {} -- the comparison tooltips, once the game's AnchorShoppingTooltips is hooked
--- A flush at the frame's end (GameTooltip's update, the next-frame timer) is the last word on a tooltip: its passes
--- are never capped (CAP). One when the comparison is placed can come again in the same frame: its passes are.
+-- Every flush (GameTooltip's update, the comparison being placed, the next-frame timer) is the last word on a
+-- tooltip: its passes are never capped (CAP). A placing flush can be the last thing before the frame is drawn.
 local flushing = false
 local function Flush(final)
     local list = {} -- taken first: a pass can mark a tooltip again while this runs
     for tip in pairs(dirty) do list[#list + 1] = tip end
+    wipe(dirty) -- all at once: a flush inside one of these passes sees only what was marked after this point
     for _, tip in ipairs(list) do
-        dirty[tip] = nil -- one at a time: if a pass raised, the next flush still has the rest
         local s = state[tip]
         local cause = s and s.fillWait and "fill" or "later" -- a fill's pass that waited is still the fill's
         if s then s.later, s.fillWait = nil, nil end
         if s and s.item and tip:IsShown() then
-            flushing = final
-            ns.Tidy(tip, cause)
-            flushing = false
+            local outer = flushing
+            flushing = final or outer -- a flush inside a final one is final too
+            xpcall(ns.Tidy, geterrorhandler(), tip, cause) -- an error in one tooltip leaves the rest to this flush
+            flushing = outer
         end
     end
 end
 -- A flush (at the end of GameTooltip's update, when the comparison is placed, or by the timer) is one timed region:
 -- its passes are inside it, and its own time is tidying too (passMs).
 local function TimedFlush(final)
+    local outer = flushing
     local ms = Timed(Flush, final)
-    flushing = false -- also when an error stopped it
+    flushing = outer -- also when an error stopped it: a nested flush leaves the outer one's flag as it found it
     perf.passMs = perf.passMs + ms
 end
 local timerSet, inTimer = false, false
@@ -1512,7 +1514,7 @@ local function Later(tip)
     perf.adds = perf.adds + 1
     Mark(tip)
 end
-ns.FlushLate = Flush
+ns.FlushLate = function() TimedFlush(true) end
 
 -- Which addon added a line: the first frame on the call stack in an addon folder other than TipTrim's and the
 -- game's own (Blizzard_*). A library's frame (a Libs folder) counts only when no addon calls it: LibExtraTip in
@@ -1764,7 +1766,7 @@ table.insert(ns.onLoad, function()
     -- A comparison tooltip is placed: tidied if it changed while it couldn't be seen.
     local manager = rawget(_G, "TooltipComparisonManager")
     if type(manager) == "table" and type(manager.AnchorShoppingTooltips) == "function" then
-        hooksecurefunc(manager, "AnchorShoppingTooltips", function() if next(dirty) then TimedFlush() end end)
+        hooksecurefunc(manager, "AnchorShoppingTooltips", function() if next(dirty) then TimedFlush(true) end end)
         for _, name in ipairs({ "ShoppingTooltip1", "ShoppingTooltip2", "ItemRefShoppingTooltip1",
             "ItemRefShoppingTooltip2" }) do
             if _G[name] then comparison[_G[name]] = true end
