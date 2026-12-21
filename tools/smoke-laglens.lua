@@ -240,7 +240,8 @@ EXPECT("TipTrim's own counters still run", r2.passes > r.passes and r2.ms > r.ms
 
 -- The worst frame LagLens reads is the worst of the last 30 to 60 seconds: the 12 ms frame has gone, and the nested one
 -- (another addon rebuilds the comparison inside GameTooltip's Show) has one pass per tooltip. Reading it twice, a
--- snapshot then /laglens api, changes nothing; a minute later it has gone too.
+-- snapshot then /laglens api, changes nothing; in the next 30-second window it is the window before's worst frame; a
+-- minute later it has gone too.
 NOW = 200
 armed = true
 Refill(GameTooltip)
@@ -250,6 +251,9 @@ EXPECT("the nested frame: 11 ms in 2 passes, one per tooltip", r.worst == "11.0m
 NOW = 202
 r = provided2.TipTrim()
 EXPECT("read again: the same frame, a second older", r.worst == "11.0ms 2p GT1 ST1 4l 2s", r.worst)
+NOW = 215 -- the next 30-second window
+r = provided2.TipTrim()
+EXPECT("in the next 30-second window it is still the worst frame", r.worst == "11.0ms 2p GT1 ST1 4l 15s", r.worst)
 NOW = 261
 r = provided2.TipTrim()
 EXPECT("over a minute later it has gone", r.worst == nil, r.worst)
