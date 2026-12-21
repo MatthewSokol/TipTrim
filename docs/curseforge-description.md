@@ -111,9 +111,9 @@ show more. Every key starts linked, so either side shows the blocks of both:
 - `/trim dupes`: which addons add lines to each block; `/trim mute <block> <addon>` hides one addon's lines in a
   block (`/trim unmute` shows them again).
 - `/trim dump`: lists every line of the last item tooltip, its block and what happened to it, in chat.
-- `/trim perf`: how much time TipTrim's work and the redraw it asks for took since login (other addons' tooltip
-  hooks run then too), and its slowest frame (`/trim perf reset` counts afresh). LagLens 0.3.0 or later shows that
-  time on its timeline too.
+- `/trim perf`: how much time TipTrim's work and the redraw it asks for took since you logged in or reloaded (other
+  addons' tooltip hooks run then too), and the most it took in one frame (`/trim perf reset` counts afresh). LagLens
+  0.3.0 or later shows that time on its timeline too.
 - `/trim hint off`: no grey key hint beside the item's name.
 - `/trim cursor right` (or `left`, `cursor`): the tooltip for what you point at in the world (a mob, a player, an
   object) shows beside the cursor and follows it, as MobInfo2's own window does; `/trim cursor corner` puts it back

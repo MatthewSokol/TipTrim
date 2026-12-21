@@ -112,7 +112,9 @@ EXPECT("/trim perf reset counts afresh", chat:find("in the last 1 s: 0.0 ms in a
   and chat:find("worst frame", 1, true) == nil, chat)
 r = provided.TipTrim()
 EXPECT("LagLens's counts aren't reset by it", r.passes == 6 and r.ms == 27, Show(r))
-EXPECT("/trim help lists /trim perf", table.concat(SAY("help"), "\n"):find("/trim perf", 1, true) ~= nil)
+EXPECT("/trim help lists /trim perf: counted since you logged in or reloaded (a /reload starts it again too)",
+  table.concat(SAY("help"), "\n"):find("/trim perf  - the time TipTrim's work and the redraw it asks for took since "
+  .. "you logged in or reloaded", 1, true) ~= nil)
 
 -- A pass that waits for the end of GameTooltip's update runs in that update's flush: one piece, its pass inside.
 NOW = 110
