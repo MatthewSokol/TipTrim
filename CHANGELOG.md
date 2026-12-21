@@ -13,6 +13,7 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 - Moving across gear in your bags with Shift held costs fewer frames: TipTrim tidies an item's tooltip once per fill, instead of on every addon's Show during it (one frame in the log tidied 21 times across 3 refills).
 - Short item tooltips after long ones are tidied faster: the empty lines left over from the long one are no longer checked one by one.
+- Opening a vendor, bank or mailbox with your bags open no longer stalls on TipTrim: when an addon refills a tooltip many times in one frame (one read 75 vendor items through the game's tooltip, hiding it after each), TipTrim tidies it at most 3 times at once and the rest once at the frame's end, only if it's still shown. `/trim perf` counts the Shows that waited.
 
 ### Other
 
@@ -20,6 +21,7 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 - Test builds: LagLens also gets a mark for each `/trim exp` experiment switched on or off.
 - Test builds: the pass log says why a pass couldn't wait for the end of the game's tooltip update, and a burst log (`TipTrimDB.burstLog`) keeps who called a frame's 3rd to 6th pass, each caller once a frame.
 - Test builds: `/trim exp nofill` tidies on every Show inside an item fill again, to compare.
+- Test builds: `/trim exp nocap` tidies every refill in a frame at once again, to compare.
 
 ## [0.3.0] - 2026-12-19
 

@@ -76,7 +76,8 @@ end
 -- Dev builds' experiments (/trim exp <name>): one part of the tidying switched off, to measure what it costs with
 -- /trim stress. squeeze: hidden lines get a 1-pixel font (as before); norelink: no re-anchoring; nofade: no fading; parkall: every
 -- hidden line parked under the last shown line (as before 0.2.1), not just the tooltip's last line; nofill: a pass on
--- each Show inside an item fill (as before 1.0.0), not one at its end.
+-- each Show inside an item fill (as before 1.0.0), not one at its end; nocap: every refill in a frame tidied at once
+-- (as before 1.0.0), not only the first 3 (CAP).
 local function Exp(name)
     local db = ns.DB()
     return db and db.exp and db.exp[name] or false
@@ -709,12 +710,14 @@ end)
 -- passes with the milliseconds of the pass and of the Show after it (other addons' Show hooks run in it), skipped
 -- Shows, lines added late, owner look-ups, refills undone (resets), new items read (OnItem), hidden tooltips put back
 -- (hides), the seconds with a pass in them, the passes' lines, Shows held inside an item fill (held, also counted in
--- deferred), fills that never reported their end (unclosed), and ms: the timed work counted once. Each kind's ms
--- is its own (a comparison tidied, or a refill undone, inside the main tooltip's Show is that pass's or reset's, not
--- the Show's; a flush's own time is in passMs), so passMs, showMs, resetMs, itemMs, hideMs and ownerMs add up to ms.
+-- deferred), fills that never reported their end (unclosed), Shows that waited for the frame's end because their
+-- tooltip was refilled more than 3 times in it (capped, also counted in deferred), and ms: the timed work counted
+-- once. Each kind's ms is its own (a comparison tidied, or a refill undone, inside the main tooltip's Show is that
+-- pass's or reset's, not the Show's; a flush's own time is in passMs), so passMs, showMs, resetMs, itemMs, hideMs and
+-- ownerMs add up to ms.
 local perf = { calls = 0, deferred = 0, passes = 0, passMs = 0, showMs = 0, skips = 0, adds = 0, owners = 0,
     ownerMs = 0, resets = 0, resetMs = 0, items = 0, itemMs = 0, hides = 0, hideMs = 0, passSecs = 0, lines = 0,
-    held = 0, unclosed = 0, ms = 0 }
+    held = 0, unclosed = 0, capped = 0, ms = 0 }
 -- TipTrim's clock, in ms: GetTimePreciseSec where the client has it (no addon can reset it), else debugprofilestop,
 -- which another addon's debugprofilestart resets: a piece of work timed across that counts only the pieces nested in
 -- it (0 ms when there are none), never less (Done).
@@ -1191,6 +1194,7 @@ local function Unclosed(tip)
     if devBuild then LogPass(tip, "unclosed") end
 end
 local comparison = {} -- the comparison tooltips, once the game's AnchorShoppingTooltips is hooked
+local flushing = false -- a flush's passes are the frame's last word on a tooltip: never capped (CAP)
 local function Flush()
     local list = {} -- taken first: a pass can mark a tooltip again while this runs
     for tip in pairs(dirty) do list[#list + 1] = tip end
@@ -1199,13 +1203,18 @@ local function Flush()
         local s = state[tip]
         local cause = s and s.fillWait and "fill" or "later" -- a fill's pass that waited is still the fill's
         if s then s.later, s.fillWait = nil, nil end
-        if s and s.item and tip:IsShown() then ns.Tidy(tip, cause) end
+        if s and s.item and tip:IsShown() then
+            flushing = true
+            ns.Tidy(tip, cause)
+            flushing = false
+        end
     end
 end
 -- A flush (at the end of GameTooltip's update, when the comparison is placed, or by the timer) is one timed region:
 -- its passes are inside it, and its own time is tidying too (passMs).
 local function TimedFlush()
     local ms = Timed(Flush)
+    flushing = false -- also when an error stopped it
     perf.passMs = perf.passMs + ms
 end
 local timerSet, inTimer = false, false
@@ -1290,6 +1299,7 @@ local function NoteBurst(tip, cause, why)
     logMs = logMs + Clock() - t0
 end
 
+local CAP = 3 -- refills of one tooltip in one frame tidied at once; the rest wait for its end (ns.Tidy)
 function ns.Tidy(tip, cause)
     local s, db = state[tip], ns.DB()
     if not db or not s or s.busy or not s.item or not tip:IsShown() then return end
@@ -1307,6 +1317,16 @@ function ns.Tidy(tip, cause)
     if s.filling then -- inside the fill: Filled tidies it once it returns
         perf.deferred, perf.held = perf.deferred + 1, perf.held + 1
         Mark(tip, false)
+        return
+    end
+    -- A burst: a tooltip refilled again and again in one frame (an addon reading vendor items through GameTooltip
+    -- and hiding it again: 75 times when a vendor opened). From its CAP + 1st refill in a frame its Shows wait for
+    -- the frame's end (Mark), when it's tidied once, if it's still shown: only the last refill is ever seen.
+    if not flushing and s.fillAt == GetTime() and s.fillN > CAP and not (devBuild and Exp("nocap")) then
+        perf.deferred, perf.capped = perf.deferred + 1, perf.capped + 1
+        Mark(tip, true)
+        if cause == "fill" then s.fillWait = true end
+        if devBuild then LogPass(tip, "cap " .. (type(cause) == "string" and cause or "show")) end
         return
     end
     local pending = UpdatePending()
@@ -1396,7 +1416,10 @@ local function ReadItem(tip, s, data, fill)
     local drawn, drawnRight, drawnSell = s.drawn, s.drawnRight, s.drawnSell
     Reset(tip, true) -- the tooltip was cleared and refilled: what we hid before is gone
     s.item = true
-    if s.filling and s.filling ~= GetTime() then Unclosed(tip) end
+    local now = GetTime()
+    if s.fillAt ~= now then s.fillAt, s.fillN = now, 0 end -- refills in this frame: a burst past CAP (ns.Tidy)
+    s.fillN = s.fillN + 1
+    if s.filling and s.filling ~= now then Unclosed(tip) end
     if fill and s.fills and not (devBuild and Exp("nofill")) then s.filling = GetTime() end
     if fill and s.fillsOff then s.probe = true end -- not held: does this fill report its end? (Filled)
     local lines = data and data.lines
