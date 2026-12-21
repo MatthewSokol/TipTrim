@@ -298,6 +298,19 @@ GameTooltip:AddLine("Sells for 3 gold") -- the next late line
 RUN_TIMERS()
 r = provided.TipTrim()
 EXPECT("the timer is set again: the next late line is tidied by it", r.passes == before.passes + 1, Show(r))
+-- A pass that raises (ns.Tidy runs Pass protected, as Timed runs a piece): reported once, where it was raised; the
+-- pass still counts, and the kinds add up.
+NOW = 123
+before = provided.TipTrim()
+SCRIPT(GameTooltip, "OnTooltipCleared")
+OnItem(GameTooltip, { lines = { { leftText = TEXTS[1] }, { leftText = TEXTS[2] } } })
+Catch(); RaiseOnce()
+GameTooltip:Show() -- its pass: the first wipe in it raises
+geterrorhandler = handler
+r = provided.TipTrim()
+EXPECT("an error in a pass: reported once, where it was raised, the pass counted, and the kinds add up", reports == 1
+  and inPlace and tostring(caught):find("raised inside the piece", 1, true) ~= nil and r.passes == before.passes + 1
+  and Kinds(), reports .. " " .. tostring(inPlace) .. " " .. tostring(caught))
 
 -- /trim perf reset in the middle of a frame: the frame's work before it stays out of the worst frame after it, and that
 -- second still counts as one with tidying.

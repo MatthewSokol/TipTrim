@@ -1231,7 +1231,7 @@ function ns.Tidy(tip, cause)
     s.sigGen, s.sigLines, s.sigVersion, s.sigKeys = s.gen, lines, ns.version, keys
     s.busy = true -- per tooltip: a comparison tooltip rebuilt while the main one is being tidied is tidied too
     local t0, log0 = Begin()
-    local ok, res = pcall(Pass, tip, s, db)
+    local ok, res = xpcall(Pass, geterrorhandler(), tip, s, db) -- an error is reported where it was raised, as in Timed
     local passMs = math.max(Clock() - t0, 0) -- never less than 0, as in Done
     local n = tip:NumLines()
     pcall(tip.Show, tip) -- resize to the lines still shown
@@ -1241,7 +1241,6 @@ function ns.Tidy(tip, cause)
     if passMs > ms then passMs = ms end
     local showMs = ms - passMs
     perf.passes, perf.passMs, perf.showMs = perf.passes + 1, perf.passMs + passMs, perf.showMs + showMs
-    if not ok then geterrorhandler()(res) end
     if devBuild then LogPass(tip, ("%s %.2f+%.2fms"):format(what, passMs, showMs), ok and tonumber(res) or -1) end
     -- Lines another addon's Show hook added during that Show weren't sorted: one more pass, next frame.
     if tip:NumLines() ~= n and not s.again then
