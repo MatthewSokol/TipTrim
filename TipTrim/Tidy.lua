@@ -685,7 +685,8 @@ local perf = { calls = 0, deferred = 0, passes = 0, passMs = 0, showMs = 0, skip
     ownerMs = 0, resets = 0, resetMs = 0, items = 0, itemMs = 0, hides = 0, hideMs = 0, passSecs = 0, lines = 0,
     ms = 0 }
 -- TipTrim's clock, in ms: GetTimePreciseSec where the client has it (no addon can reset it), else debugprofilestop,
--- which another addon's debugprofilestart resets: a piece of work timed across that counts 0 ms, never less (Done).
+-- which another addon's debugprofilestart resets: a piece of work timed across that counts only the pieces nested in
+-- it (0 ms when there are none), never less (Done).
 local precise = rawget(_G, "GetTimePreciseSec")
 local clock = type(precise) == "function" and function() return precise() * 1000 end or debugprofilestop
 local function Clock() return clock and clock() or 0 end
@@ -776,8 +777,9 @@ end
 -- Its whole ms goes to the region it's in, or to Spent when it's the outermost.
 local function Done(t0, log0)
     local ms = Clock() - t0 - (logMs - log0)
-    if ms < 0 then ms = 0 end -- the clock was reset inside it (debugprofilestart): not known
-    local own = math.max(ms - (inner[depth] or 0), 0)
+    local nested = inner[depth] or 0
+    if ms < nested then ms = nested end -- the clock was reset in it (debugprofilestart): only the nested ms is known
+    local own = ms - nested
     depth = depth - 1
     if depth <= 0 then
         depth = 0

@@ -1,6 +1,7 @@
 -- TipTrim's clock is GetTimePreciseSec where the client has it. Another addon's debugprofilestart (raid addons call it
 -- to time their own code) resets debugprofilestop's count, which made a piece of TipTrim's work timed across it about
--- minus an hour long. Where only debugprofilestop exists, such a piece counts 0 ms, never less.
+-- minus an hour long. Where only debugprofilestop exists, such a piece counts the ms of the pieces nested in it, the
+-- only part of it known (0 ms when there are none), never less.
 local postCalls = {}
 TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) postCalls[#postCalls + 1] = fn end }
 Enum = { TooltipDataType = { Item = 0 } }
@@ -10,8 +11,10 @@ GetTimePreciseSec = function() secs = secs + 0.001; return secs end -- 1 ms a re
 debugprofilestop = function() profiled = profiled + 1; return profiled end
 local sent, provided = {}, {}
 LagLens = { Provide = function(_, fn) provided.TipTrim = fn end, Time = function(_, ms) sent[#sent + 1] = ms end }
-rawset(GameTooltip, "HasScript", function(_, script) return script == "OnTooltipCleared" end)
-LOGIN()
+for _, tip in ipairs({ GameTooltip, ShoppingTooltip1 }) do
+  rawset(tip, "HasScript", function(_, script) return script == "OnTooltipCleared" end)
+end
+local ns = LOGIN()
 local OnItem = postCalls[1]
 
 local TEXTS = { "Test Sword", "Binds when picked up", "Killed 3 times" }
@@ -54,3 +57,17 @@ EXPECT("and so does its pass: no more than the piece", Near(d2.passMs, d.passMs)
 local negative = false
 for _, ms in ipairs(sent) do if ms <= 0 then negative = true end end
 EXPECT("and nothing below 0 reaches LagLens.Time", #sent == 5 and not negative, table.concat(sent, " "))
+
+-- The clock goes back inside the Show, then another addon's Show hook clears the comparison: a piece nested in that
+-- pass's. The pass's piece counts that nested piece's ms, the only part of it known: the kinds still add up to ms, and
+-- LagLens.Time gets it.
+NOW = 102
+reset = function() reset = nil; secs = secs - 10; SCRIPT(ShoppingTooltip1, "OnTooltipCleared") end
+local n0 = #sent
+Refill(GameTooltip)
+local d3 = ns.PerfReport()
+local kinds = d3.passMs + d3.showMs + d3.resetMs + d3.itemMs + d3.hideMs + d3.ownerMs
+EXPECT("a piece nested in one timed across a clock reset: the kinds still add up to ms", Near(kinds, d3.ms),
+  ("kinds %.3f, ms %.3f"):format(kinds, d3.ms))
+EXPECT("and LagLens.Time gets the nested piece's ms with the pass's piece", #sent == n0 + 3 and Near(sent[n0 + 3], 1),
+  table.concat(sent, " ", n0 + 1))
