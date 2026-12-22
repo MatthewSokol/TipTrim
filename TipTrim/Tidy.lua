@@ -370,7 +370,7 @@ local function Indented(t)
     local m = indentMemo[t]
     if m == nil then
         m = (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")):find("^%s") ~= nil
-        if indentCount > 4000 then wipe(indentMemo); indentCount = 0 end
+        if indentCount > 4000 then wipe(indentMemo); indentCount = 0; ns.memoWipes = (ns.memoWipes or 0) + 1 end
         indentMemo[t], indentCount = m, indentCount + 1
     end
     return m
@@ -717,7 +717,9 @@ end)
 -- ownerMs add up to ms.
 local perf = { calls = 0, deferred = 0, passes = 0, passMs = 0, showMs = 0, skips = 0, adds = 0, owners = 0,
     ownerMs = 0, resets = 0, resetMs = 0, items = 0, itemMs = 0, hides = 0, hideMs = 0, passSecs = 0, lines = 0,
-    held = 0, unclosed = 0, capped = 0, ms = 0 }
+    held = 0, unclosed = 0, capped = 0, ms = 0, gtShows = 0, gtShowsUpdated = 0 }
+-- gtShows: frames GameTooltip was shown in (OnShow); gtShowsUpdated: those where its per-frame update ran after that,
+-- in the same frame. Backlog 12 asks whether a hover's passes can always wait for that update's end.
 -- TipTrim's clock, in ms: GetTimePreciseSec where the client has it (no addon can reset it), else debugprofilestop,
 -- which another addon's debugprofilestart resets: a piece of work timed across that counts only the pieces nested in
 -- it (0 ms when there are none), never less (Done).
@@ -732,11 +734,15 @@ local devBuild = false -- set at login: the version can't change while playing
 -- it started over; LagLens's is the worst of the last 30 to 60 seconds (LensWindow).
 local frameAt, frameMs, framePasses, frameLines, passSec = -1, 0, 0, 0, -1
 local frameTips = {} -- passes this frame per tooltip, by short name (SHORT)
+-- Also per frame: passes that sorted their lines again (not the last pass's decisions: SameAs), lines sorted afresh
+-- (not in the rules' memo: a cold memo after a login or reload) and the ms of the Shows after the passes.
+local frameFresh, frameSorted, frameShow = 0, 0, 0
 local SHORT = { GameTooltip = "GT", ShoppingTooltip1 = "ST", ShoppingTooltip2 = "ST", ItemRefTooltip = "IR",
     ItemRefShoppingTooltip1 = "IS", ItemRefShoppingTooltip2 = "IS", TipTrimDemoTooltip = "DT" }
 local readers = {}
 local function NoWorst(r)
     r.worstMs, r.worstPasses, r.worstLines, r.worstAt = 0, 0, 0, -1
+    r.worstFresh, r.worstSorted, r.worstShow = 0, 0, 0
     wipe(r.worstTips)
 end
 local function Reader()
@@ -756,6 +762,8 @@ local function LensWindow(now)
     if w == lensWin + 1 then -- the window going on becomes the one before
         lensPrev.worstMs, lensPrev.worstPasses, lensPrev.worstLines, lensPrev.worstAt =
             forLens.worstMs, forLens.worstPasses, forLens.worstLines, forLens.worstAt
+        lensPrev.worstFresh, lensPrev.worstSorted, lensPrev.worstShow =
+            forLens.worstFresh, forLens.worstSorted, forLens.worstShow
         wipe(lensPrev.worstTips)
         for k, v in pairs(forLens.worstTips) do lensPrev.worstTips[k] = v end
     else -- a quiet window between: nothing in the one before
@@ -766,6 +774,7 @@ local function LensWindow(now)
 end
 local function NewFrame(now)
     frameAt, frameMs, framePasses, frameLines = now, 0, 0, 0
+    frameFresh, frameSorted, frameShow = 0, 0, 0
     wipe(frameTips)
 end
 
@@ -794,6 +803,7 @@ local function Spent(ms)
         if r.cutAt == now then fMs, fPasses = fMs - r.cutMs, fPasses - r.cutPasses end -- it started over in this frame
         if fMs > r.worstMs then
             r.worstMs, r.worstPasses, r.worstLines, r.worstAt = fMs, fPasses, frameLines, now
+            r.worstFresh, r.worstSorted, r.worstShow = frameFresh, frameSorted, frameShow
             wipe(r.worstTips)
             for k, v in pairs(frameTips) do r.worstTips[k] = v end
         end
@@ -886,7 +896,8 @@ end
 local loadAt, lastOn, offSince, offSecs = 0, nil, nil, 0
 local lastExp = {}
 local function Round(v) return math.floor(v * 10 + 0.5) / 10 end
--- "43.9ms 21p GT18 ST3 103l 12s": the worst frame's ms, passes, passes per tooltip, most lines and seconds ago.
+-- "43.9ms 21p GT18 ST3 103l f4 n60 s2.1 12s": the worst frame's ms, passes, passes per tooltip, most lines, passes
+-- that sorted afresh (f), lines sorted afresh (n), ms of the Shows after the passes (s) and seconds ago.
 local TIP_ORDER = { "GT", "ST", "IR", "IS", "DT", "OT" }
 local function WorstText(r, now)
     if r.worstAt < 0 then return nil end
@@ -894,7 +905,8 @@ local function WorstText(r, now)
     for _, k in ipairs(TIP_ORDER) do
         if r.worstTips[k] then parts[#parts + 1] = k .. r.worstTips[k] end
     end
-    parts[#parts + 1] = ("%dl %ds"):format(r.worstLines, math.floor(now - r.worstAt + 0.5))
+    parts[#parts + 1] = ("%dl f%d n%d s%.1f %ds"):format(r.worstLines, r.worstFresh or 0, r.worstSorted or 0,
+        r.worstShow or 0, math.floor(now - r.worstAt + 0.5))
     return table.concat(parts, " "):sub(1, 80)
 end
 -- "sh12 lt4": passes since login by what started them (show, later, again, defer, refresh, onshow, fill, other);
@@ -1091,7 +1103,10 @@ local function Pass(tip, s, db)
         b = m
         Step("classify")
     else
+        local now, sorted0 = GetTime(), ns.sorted or 0
         local list = Classify(tip, s, b)
+        if now ~= frameAt then NewFrame(now) end -- counted here, so a pass nested in this one counts once
+        frameFresh, frameSorted = frameFresh + 1, frameSorted + (ns.sorted or 0) - sorted0
         Step("classify")
         Gate(list, db)
         Learn(list, db)
@@ -1363,6 +1378,7 @@ function ns.Tidy(tip, cause)
     local ms = Done(t0, log0) -- the pass and its Show: 0 when the clock went back in the Show, and then so is the pass
     if passMs > ms then passMs = ms end
     local showMs = ms - passMs
+    frameShow = frameShow + showMs
     perf.passes, perf.passMs, perf.showMs = perf.passes + 1, perf.passMs + passMs, perf.showMs + showMs
     if devBuild then
         LogPass(tip, ("%s %.2f+%.2fms %s"):format(what, passMs, showMs, why), ok and tonumber(res) or -1)
@@ -1396,7 +1412,7 @@ local function PlainLower(text) -- the same texts come back on every refill
     local v = lowerMemo[text]
     if v == nil then
         v = string.lower(ns.Plain(text))
-        if lowerCount > 4000 then wipe(lowerMemo); lowerCount = 0 end
+        if lowerCount > 4000 then wipe(lowerMemo); lowerCount = 0; ns.memoWipes = (ns.memoWipes or 0) + 1 end
         lowerMemo[text], lowerCount = v, lowerCount + 1
     end
     return v
@@ -1496,7 +1512,11 @@ local function Filled(tip)
     ns.Tidy(tip, "fill")
 end
 local function OnShow(tip)
-    if tip == GameTooltip then gtShownAt = GetTime() end
+    if tip == GameTooltip then
+        local now = GetTime()
+        if gtShownAt ~= now then perf.gtShows = perf.gtShows + 1 end
+        gtShownAt = now
+    end
     local s = state[tip]
     if s and s.restored then
         s.restored = nil
@@ -1549,7 +1569,9 @@ local function Added(tip)
                     local t0, log0 = Begin()
                     known = Caller() or false
                     perf.ownerMs, perf.owners = perf.ownerMs + Done(t0, log0), perf.owners + 1
-                    if ownerCount > 4000 then wipe(ownerOf); ownerCount = 0 end
+                    if ownerCount > 4000 then
+                        wipe(ownerOf); ownerCount = 0; ns.memoWipes = (ns.memoWipes or 0) + 1
+                    end
                     ownerOf[text], ownerCount = known, ownerCount + 1
                 end
                 s.owner[n] = known or nil
@@ -1667,8 +1689,8 @@ local function PerfSample(p)
             end
         end
     end
-    line = line .. (" own=%s resets=%d/%.1fms exp=%s"):format(OwnerName(GameTooltip), p.resets, p.resetMs,
-        ExpList(db))
+    line = line .. (" own=%s resets=%d/%.1fms wipes=%d gtupd=%d/%d exp=%s"):format(OwnerName(GameTooltip), p.resets,
+        p.resetMs, ns.memoWipes or 0, p.gtShowsUpdated, p.gtShows, ExpList(db))
     local parts = {}
     for _, name in ipairs({ "restore", "classify", "rules", "hide", "relink", "fade", "hint", "remember" }) do
         parts[#parts + 1] = ("%s=%.1f"):format(name, steps[name] or 0)
@@ -1757,7 +1779,9 @@ table.insert(ns.onLoad, function()
     f:SetScript("OnEvent", ns.OwnScript(ns.RefreshAll))
     -- The end of GameTooltip's per-frame update: every tooltip that changed during it is tidied, once (Mark).
     GameTooltip:HookScript("OnUpdate", function()
-        gtUpdatedAt = GetTime()
+        local now = GetTime()
+        if gtShownAt == now and gtUpdatedAt ~= now then perf.gtShowsUpdated = perf.gtShowsUpdated + 1 end
+        gtUpdatedAt = now
         if next(dirty) then
             for tip in pairs(dirty) do Unclosed(tip) end -- no fill runs here: one still open never ends
             TimedFlush(true)
