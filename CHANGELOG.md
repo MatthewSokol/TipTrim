@@ -4,6 +4,10 @@ All notable changes to TipTrim. Versions follow [SemVer](https://semver.org); th
 
 ## [Unreleased]
 
+### Changed
+
+- LagLens's TipTrim numbers: the worst frame also shows how many of its passes sorted their lines afresh (f), how many lines were sorted afresh (n) and the time of the redraws after the passes (s), to find where a comparison burst's time goes.
+
 ## [1.0.1] - 2026-12-21
 
 ### Fixed
