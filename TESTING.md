@@ -165,3 +165,8 @@ Priorities: **[P1]** blocks the next Beta or Release, **[P2]** needed this cycle
 - [x] 2.62.1 [beta] [P1] *auto validated* The fix: a comparison refilled 6 times in one frame is tidy before anything else runs in that frame, on a hover, a chat link (also every frame), a flush inside another pass, and when one tooltip's tidy raises. *(tools/smoke-flush-final.lua, its -fill variant, tools/smoke-defer.lua)*
 - [x] 2.62.2 [beta] [P1] Re-test Problem 2: hold Shift (or turn on always-compare) and move across about 20 equippable bag items, then click an item link in chat and hover its comparison: no hidden line shows for a moment on any comparison. Then `/reload`: BugSack has no TipTrim error, and on a test build every comparison's "cap" line in TipTrimDB.passLog is followed by its pass at the same time.
 
+### 2.63 Comparison bursts: where the time goes (backlog 12, step 1) [P2]
+
+- [ ] 2.63.1 [P2] *auto validated* The counters: frames GameTooltip was shown in and those its update ran after (dev perf log `gtupd=`), and the worst frame's passes and lines sorted afresh, counted once for a nested pass (`f`, `n`). *(tools/smoke-burst-counters.lua, tools/smoke-laglens.lua)*
+- [ ] 2.63.2 [P2] On this build, play 2.53.11 as written, starting right after a `/reload`, then hover gear at the bank and in bags for 2 minutes. `/laglens snap` after each. LagLens's TipTrim worst frame now ends in `f.. n.. s..`; the numbers go to Perf Tuning, which picks the fix from them.
+
