@@ -65,6 +65,13 @@ Ideas and requests not yet scheduled. GitHub issues come first; this holds what 
   LagLens ever shows it, give them their own larger cap. And keeping a busy tooltip marked would rescue one-off
   refills but make a hook that refills on every pass Show cost a pass every frame; bound it like Unclosed's
   3-in-a-row rule if it's ever needed. From Perf Tuning, 2026-12-21 (its level).
+- 15 P4 Skip Added's owner lookup on tooltips that got no data line since their last clear (broker plugins, button
+  help): TipTrim never tidies those, so nothing visible changes; it saves a few ms per sweep of a Bazooka/FuBar bar
+  and some cache wipes. Make the "had a data line" flag per tooltip (or self-resetting), not file-level: a file-level
+  one stays off for the session after the first item or unit fill with no data line (another addon's ClearLines in
+  an earlier post call). Expect /trim perf's "late lines' addons found" and perfLog's owner= counts to drop. Rides
+  along with backlog 10 (same function, Added in TipTrim/Tidy.lua). Not the cause of the bar's spikes (TipTrim spent
+  under 1 ms in those 1.2 s frames). From Perf Tuning, 2026-12-21 (its level).
 
 ## Done
 
