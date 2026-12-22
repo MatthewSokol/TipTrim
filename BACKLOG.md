@@ -61,7 +61,10 @@ Ideas and requests not yet scheduled. GitHub issues come first; this holds what 
   Raised to P2 (Perf Tuning's pick, 2026-12-22): long play on 1.0.1 (LagLens sessions 37-42) had TipTrim frames of
   18-33 ms in comparison hitches (worst "33.0ms 16p GT4 ST12 59l"), worst a few minutes after a login or reload (cold
   rules memo), so 2.53.11 looks like a fail. Backlog 7 rides along. Step 1, the counters (PR to come): f/n/s in the
-  worst frame, gtupd= and wipes= in the dev perf log. Then the fix those numbers point to.
+  worst frame, gtupd= and wipes= in the dev perf log (PR #65). Then, per Perf Tuning: gtupd updated = shown
+  -> 1 pass per tooltip per frame with a frame-end fallback; misses -> reuse the hide plan for a same-item, same-lines
+  refill, final flush kept immediate (2.62 stays green); n in the hundreds after a reload and worst still > ~15 ms
+  after the fix -> bring backlog 7 in; wipes 0-1 over ~2 h -> drop the two-generation memo idea.
 - 13 P4 `deferred` is counted twice in the pending path of ns.Tidy, so LagLens's count runs high: count it only when
   the tooltip wasn't already waiting. Ride along the next time ns.Tidy's branches change. From Perf Tuning,
   2026-12-21 (its level).
