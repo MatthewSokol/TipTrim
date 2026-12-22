@@ -271,8 +271,13 @@ end
 -- the comparison beside it, five times a second with the same lines.
 local memo, memoVersion, memoSize = {}, -1, 0
 local Sort
+-- Counted for the perf numbers: lines sorted afresh (not in the memo), and full memos emptied (here and in Tidy.lua).
+ns.sorted, ns.memoWipes = 0, ns.memoWipes or 0
 function ns.Classify(left, right)
-    if memoVersion ~= ns.version or memoSize > 4000 then wipe(memo); memoVersion, memoSize = ns.version, 0 end
+    if memoVersion ~= ns.version or memoSize > 4000 then
+        if memoSize > 4000 then ns.memoWipes = ns.memoWipes + 1 end
+        wipe(memo); memoVersion, memoSize = ns.version, 0
+    end
     local l, rk = left or "", right or "" -- nil and "" sort the same (Sort reads both as "")
     local byLeft = memo[l]
     if not byLeft then byLeft = {}; memo[l] = byLeft end
@@ -281,6 +286,7 @@ function ns.Classify(left, right)
         r = { Sort(left, right) }
         byLeft[rk] = r
         memoSize = memoSize + 1
+        ns.sorted = ns.sorted + 1
     end
     return r[1], r[2], r[3], r[4], r[5]
 end

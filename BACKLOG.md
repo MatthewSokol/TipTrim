@@ -48,7 +48,7 @@ Ideas and requests not yet scheduled. GitHub issues come first; this holds what 
   `state[tip]` instead of `comparison[tip]`. First check in game whether SetOwner keeps the old points: hover
   anything, then `/run GameTooltip:SetOwner(UIParent,"ANCHOR_NONE") print(GameTooltip:GetNumPoints())`; more than
   0 means that change does nothing. From Perf Tuning, 2026-12-21 (its level).
-- 12 P3 Get the comparison-burst saving back without the flash: the fix for Problem 2 (2.62) brings back the pass
+- 12 P2 Get the comparison-burst saving back without the flash: the fix for Problem 2 (2.62) brings back the pass
   counts from before 1.0.0 for comparisons placed many times in a frame. Measure first: a dev counter for whether
   GameTooltip's update hook always runs later in a frame where GameTooltip was just shown (OnShow). If it does,
   treat "shown this frame, not yet updated" as pending, so a hover burst waits for that hook (1 pass per tooltip),
@@ -58,6 +58,13 @@ Ideas and requests not yet scheduled. GitHub issues come first; this holds what 
   (GT1, ST8-10), all in the hover frame (why=shown; ArkInventory's slot OnEnter fills, Pawn shows, the comparison
   manager refreshes). TipTrim is 8-12% of those 184-282 ms frames (15-35 ms); the rest is the game's tooltip work and
   garbage collection. Winning the passes back saves about 10-25 ms there: worth it, not the hitches' main cause.
+  Raised to P2 (Perf Tuning's pick, 2026-12-22): long play on 1.0.1 (LagLens sessions 37-42) had TipTrim frames of
+  18-33 ms in comparison hitches (worst "33.0ms 16p GT4 ST12 59l"), worst a few minutes after a login or reload (cold
+  rules memo), so 2.53.11 looks like a fail. Backlog 7 rides along. Step 1, the counters (PR to come): f/n/s in the
+  worst frame, gtupd= and wipes= in the dev perf log (PR #65). Then, per Perf Tuning: gtupd updated = shown
+  -> 1 pass per tooltip per frame with a frame-end fallback; misses -> reuse the hide plan for a same-item, same-lines
+  refill, final flush kept immediate (2.62 stays green); n in the hundreds after a reload and worst still > ~15 ms
+  after the fix -> bring backlog 7 in; wipes 0-1 over ~2 h -> drop the two-generation memo idea.
 - 13 P4 `deferred` is counted twice in the pending path of ns.Tidy, so LagLens's count runs high: count it only when
   the tooltip wasn't already waiting. Ride along the next time ns.Tidy's branches change. From Perf Tuning,
   2026-12-21 (its level).
