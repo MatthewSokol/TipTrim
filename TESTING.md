@@ -168,5 +168,5 @@ Priorities: **[P1]** blocks the next Beta or Release, **[P2]** needed this cycle
 ### 2.63 Comparison bursts: where the time goes (backlog 12, step 1) [P2]
 
 - [ ] 2.63.1 [P2] *auto validated* The counters: frames GameTooltip was shown in and those its update ran after (dev perf log `gtupd=`), and the worst frame's passes and lines sorted afresh, counted once for a nested pass (`f`, `n`). *(tools/smoke-burst-counters.lua, tools/smoke-laglens.lua)*
-- [ ] 2.63.2 [P2] On this build, play 2.53.11 as written, starting right after a `/reload`, then hover gear at the bank and in bags for 2 minutes. `/laglens snap` after each. LagLens's TipTrim worst frame now ends in `f.. n.. s..`; the numbers go to Perf Tuning, which picks the fix from them.
+- [ ] 2.63.2 [P2] On this build, play 2.53.11 as written, starting right after a `/reload`, then hover gear at the bank and in bags for 2 minutes, then, with your bags closed, hold Shift over gear on your action bars or AutoBar for a minute. `/laglens snap` after each. LagLens's TipTrim worst frame now ends in `f.. n.. s..`; the numbers go to Perf Tuning, which picks the fix from them.
 
