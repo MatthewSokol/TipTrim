@@ -76,6 +76,16 @@ Ideas and requests not yet scheduled. GitHub issues come first; this holds what 
   about 30 lines of ore, bars and the gear made from them, with nothing hidden. TipTrim only hooks item and unit
   tooltips (Tidy.lua: TooltipDataProcessor for Item and Unit). Check which tooltip data type a node, herb or chest
   has on this client, then hook it so the ItemTree block and the other blocks apply there. From the user, 2026-12-22.
+- 17 P3 Listing audit (Mod adoption session, 2026-12-21: 43 downloads). CurseForge search needs every word to
+  match: "tooltip clutter" finds 5 addons, not TipTrim, whose text says "crowded". Lint is clean. Plan:
+  17.1 Summary and `## Notes` in the player's word: "Cleans up item tooltips cluttered by other addons: they look
+       like the game's own, and each kind of extra line waits for a Ctrl, Alt or Shift key." Then check "tooltip
+       clutter", "clean tooltips" and similar searches.
+  17.2 README feature status is stale: `feature-status.js --write`.
+  17.3 Footer "More by ViperXpyro" (Bargain Basement, Standing Orders).
+  17.4 Cross-post to Wago (Tooltip) and WoWInterface (ToolTip), already in docs/listing.md: only if the user wants.
+  CurseForge changes go through the approval checklist (wow-mod-seo's curseforge-ui.md). Full audit: the Mod
+  adoption session's listing-audit.md.
 
 ## Done
 
