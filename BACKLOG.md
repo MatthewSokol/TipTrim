@@ -72,6 +72,10 @@ Ideas and requests not yet scheduled. GitHub issues come first; this holds what 
   an earlier post call). Expect /trim perf's "late lines' addons found" and perfLog's owner= counts to drop. Rides
   along with backlog 10 (same function, Added in TipTrim/Tidy.lua). Not the cause of the bar's spikes (TipTrim spent
   under 1 ms in those 1.2 s frames). From Perf Tuning, 2026-12-21 (its level).
+- 16 P3 Trim world-object tooltips too: a mining node (Copper Vein) shows AllTheThings' full "Contains:" list,
+  about 30 lines of ore, bars and the gear made from them, with nothing hidden. TipTrim only hooks item and unit
+  tooltips (Tidy.lua: TooltipDataProcessor for Item and Unit). Check which tooltip data type a node, herb or chest
+  has on this client, then hook it so the ItemTree block and the other blocks apply there. From the user, 2026-12-22.
 
 ## Done
 
