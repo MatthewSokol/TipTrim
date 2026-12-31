@@ -42,7 +42,7 @@ ns.DEMO_MOB_LINES = MOB_LINES
 local PERF = { secs = 3725, ms = 412.6, calls = 2954, passes = 1480, passMs = 238.2, showMs = 131.0, skips = 1260,
     deferred = 214, held = 96, unclosed = 0, capped = 41, resets = 610, resetMs = 9.8, items = 702, itemMs = 21.3, hides = 655,
     hideMs = 7.9, adds = 312, owners = 38, ownerMs = 4.4, passSecs = 540, lines = 20720, worstMs = 4.8,
-    worstPasses = 3, worstAgo = 1342 }
+    worstPasses = 3, worstAgo = 1342, gtShows = 230, gtShowsUpdated = 230 }
 ns.DEMO_PERF = PERF
 local DEMO = "|cffff4040DEMO|r" -- the tour's marker, on its frames and its made-up report
 

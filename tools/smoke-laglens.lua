@@ -53,7 +53,7 @@ EXPECT("passes, resets and fills since login", r.passes == 4 and r.resets == 4 a
 EXPECT("pass and Show milliseconds apart", r.passMs == 4 and r.showMs == 4, tostring(r.passMs) .. " " .. tostring(r.showMs))
 EXPECT("ms: all of it", r.ms == 16, r.ms)
 EXPECT("LagLens.Time: once per reset, new item and pass, 16 ms", timed == 16 and calls == 12, timed .. " in " .. calls)
-EXPECT("the worst frame: 12 ms, 3 passes on GameTooltip, 4 lines, 1 s before", r.worst == "12.0ms 3p GT3 4l 1s", r.worst)
+EXPECT("the worst frame: 12 ms, 3 passes on GameTooltip, 4 lines, 1 s before", r.worst == "12.0ms 3p GT3 4l f1 n4 s2.0 1s", r.worst)
 EXPECT("lines per pass (average/most) and what started the passes", r.lines == "4.0/4" and r.causes == "sh4",
   tostring(r.lines) .. " " .. tostring(r.causes))
 EXPECT("the version, the switch and the time since load", r.ver == "v1.0.0" and r.on == true and r.up == 1 and r.offSecs == 0)
@@ -68,7 +68,7 @@ EXPECT("only short keys, numbers, booleans and strings of 80 characters at most"
 NOW = 102
 r = provided.TipTrim()
 EXPECT("reading changes nothing: the counters count from login, the same worst frame", r.passes == 4 and r.ms == 16
-  and r.worst == "12.0ms 3p GT3 4l 2s", Show(r))
+  and r.worst == "12.0ms 3p GT3 4l f1 n4 s2.0 2s", Show(r))
 EXPECT("a release build keeps no burst log: no call stack read for the frame's 3rd pass", TipTrimDB.burstLog == nil
   and stackReads == 0, stackReads)
 
@@ -93,7 +93,7 @@ local d = ns.PerfReport()
 EXPECT("each kind's own ms adds up to ms", d.passMs + d.showMs + d.resetMs + d.itemMs + d.hideMs + d.ownerMs == d.ms,
   ("%s+%s+%s+%s+%s+%s ~= %s"):format(d.passMs, d.showMs, d.resetMs, d.itemMs, d.hideMs, d.ownerMs, d.ms))
 EXPECT("so does LagLens.Time: the outer pieces only, right after each", timed == 11 and calls == 3, timed .. " in " .. calls)
-EXPECT("the worst frame of the last 30 to 60 s is still the 12 ms one", r.worst == "12.0ms 3p GT3 4l 7s", r.worst)
+EXPECT("the worst frame of the last 30 to 60 s is still the 12 ms one", r.worst == "12.0ms 3p GT3 4l f1 n4 s2.0 7s", r.worst)
 
 -- /trim perf: TipTrim's work since login with its worst frame, and /trim perf reset.
 NOW = 108
@@ -409,13 +409,13 @@ armed = true
 Refill(GameTooltip)
 NOW = 201
 r = provided2.TipTrim()
-EXPECT("the nested frame: 11 ms in 2 passes, one per tooltip", r.worst == "11.0ms 2p GT1 ST1 4l 1s", r.worst)
+EXPECT("the nested frame: 11 ms in 2 passes, one per tooltip", r.worst == "11.0ms 2p GT1 ST1 4l f0 n0 s1.0 1s", r.worst)
 NOW = 202
 r = provided2.TipTrim()
-EXPECT("read again: the same frame, a second older", r.worst == "11.0ms 2p GT1 ST1 4l 2s", r.worst)
+EXPECT("read again: the same frame, a second older", r.worst == "11.0ms 2p GT1 ST1 4l f0 n0 s1.0 2s", r.worst)
 NOW = 215 -- the next 30-second window
 r = provided2.TipTrim()
-EXPECT("in the next 30-second window it is still the worst frame", r.worst == "11.0ms 2p GT1 ST1 4l 15s", r.worst)
+EXPECT("in the next 30-second window it is still the worst frame", r.worst == "11.0ms 2p GT1 ST1 4l f0 n0 s1.0 15s", r.worst)
 NOW = 261
 r = provided2.TipTrim()
 EXPECT("over a minute later it has gone", r.worst == nil, r.worst)
