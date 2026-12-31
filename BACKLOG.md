@@ -108,6 +108,9 @@ Ideas and requests not yet scheduled. GitHub issues come first; this holds what 
   OnTooltipCleared per second while resting on a roll's icon: one or two, not one per frame; Shift still compares.
 - 20 P4 Advice entry for SimpleAddonManager: its broker or minimap button's tooltip measures all addon memory on each
   hover. Offer to switch off `SimpleAddonManager:GetDb().config.showMemoryInBrokerTtp` above the same heap limit as 18.
+- 21 P2 Two auction lists fill an item tooltip in every frame while the mouse moves down them. Fix from Perf Tuning:
+  one row a frame, refreshed once a second; it also replaces game scripts (same OK as 18 and 19). Diffs for 18, 19 and
+  21 are in Perf Tuning's tiptrim-calm patch set.
 
 ## Done
 
