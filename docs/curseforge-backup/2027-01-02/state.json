@@ -1,0 +1,82 @@
+{
+  "project": 1838986,
+  "readAt": "2027-01-02T02:16:59.779Z",
+  "name": "TipTrim: Cleaner Tooltips",
+  "slug": "tiptrim",
+  "summary": "Cleans up item tooltips crowded by other addons: they look like the game's own, and each kind of extra line waits for a Ctrl, Alt or Shift key.",
+  "defaultRelations": [],
+  "files": [
+    {
+      "childFileType": 1,
+      "dateCreated": "2026-12-21T22:06:56.103Z",
+      "displayName": "TipTrim 1.0.1",
+      "downloadUrl": "https://edge.forgecdn.net/files/10511/677/TipTrim-1.0.1.zip",
+      "downloads": 21,
+      "externalDownloads": 0,
+      "fileName": "TipTrim-1.0.1.zip",
+      "gameVersions": [
+        {
+          "ID": 17053,
+          "Label": "1.60.1"
+        }
+      ],
+      "groupingType": 0,
+      "id": 10511677,
+      "isCookingSourceFile": false,
+      "isMarkedForManualRelease": false,
+      "parentFileId": null,
+      "platforms": [],
+      "releaseType": 1,
+      "size": 116071,
+      "status": 4
+    },
+    {
+      "childFileType": 1,
+      "dateCreated": "2026-12-21T19:12:12.937Z",
+      "displayName": "TipTrim 1.0.0 (Beta)",
+      "downloadUrl": "https://edge.forgecdn.net/files/10507/895/TipTrim-1.0.0.zip",
+      "downloads": 3,
+      "externalDownloads": 0,
+      "fileName": "TipTrim-1.0.0.zip",
+      "gameVersions": [
+        {
+          "ID": 17053,
+          "Label": "1.60.1"
+        }
+      ],
+      "groupingType": 0,
+      "id": 10507895,
+      "isCookingSourceFile": false,
+      "isMarkedForManualRelease": false,
+      "parentFileId": null,
+      "platforms": [],
+      "releaseType": 2,
+      "size": 115979,
+      "status": 4
+    },
+    {
+      "childFileType": 1,
+      "dateCreated": "2026-12-19T03:49:18.180Z",
+      "displayName": "TipTrim 0.3.0 (Beta)",
+      "downloadUrl": "https://edge.forgecdn.net/files/10428/633/TipTrim-0.3.0.zip",
+      "downloads": 13,
+      "externalDownloads": 0,
+      "fileName": "TipTrim-0.3.0.zip",
+      "gameVersions": [
+        {
+          "ID": 17053,
+          "Label": "1.60.1"
+        }
+      ],
+      "groupingType": 0,
+      "id": 10428633,
+      "isCookingSourceFile": false,
+      "isMarkedForManualRelease": false,
+      "parentFileId": null,
+      "platforms": [],
+      "releaseType": 2,
+      "size": 105539,
+      "status": 4
+    }
+  ]
+}
