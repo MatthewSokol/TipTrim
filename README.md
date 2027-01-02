@@ -114,7 +114,7 @@ show more. Every key starts linked, so either side shows the blocks of both:
 - `/trim dump`: lists every line of the last item tooltip, its block and what happened to it, in chat.
 - `/trim perf`: how much time TipTrim's work and the redraw it asks for took since you logged in or reloaded (other
   addons' tooltip hooks run then too), and the most it took in one frame (`/trim perf reset` counts afresh). LagLens
-  0.3.0 or later shows that time on its timeline too.
+  1.0.0 or later shows that time on its timeline too.
 - `/trim hint off`: no grey key hint beside the item's name.
 - `/trim cursor right` (or `left`, `cursor`): the tooltip for what you point at in the world (a mob, a player, an
   object) shows beside the cursor and follows it, as MobInfo2's own window does; `/trim cursor corner` puts it back
@@ -146,9 +146,9 @@ restart the game.
 <!-- feature-status:start -->
 ## Feature status
 
-### In Beta
+### Released
 
-In the Beta version. To get Betas in the CurseForge app, right-click the addon and set its release type to Beta.
+In 1.0.1, the current release.
 
 - **Tooltip position** (settings window, `/trim cursor`): the tooltip for what you point at in the world can show at the cursor, or left or right of it, following it, instead of in the corner, as MobInfo2's own window does. Off by default. Where ElvUI's tooltip module, Leatrix Plus's tooltip anchor or TipTac places tooltips, TipTrim leaves them to it.
 - **A demo tour:** `/trim demo` walks you through every feature in about two minutes, in the real tooltip and settings window, with made-up lines from made-up addons. Nothing you change during the tour is saved, and every TipTrim frame in it says DEMO.
