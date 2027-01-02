@@ -41,3 +41,17 @@ Every change made to this project's CurseForge pages through the browser: the pl
 - **Done (2026-12-20, finished by 18:07 UTC):** sign-in checked first; social link added and General saved ("Changes saved successfully"); source set to GitHub with the repo URL and saved. Read back: social link GitHub (type 13) https://github.com/MatthewSokol/TipTrim; source host GitHub, https://github.com/MatthewSokol/TipTrim, no automatic packaging.
 - **Not done:** nothing.
 - **Validation:** pending: the validation page, checked in incognito.
+
+## 2027-01-02: description and LagLens relation (project 1838986)
+
+- **Plan:** https://claude.ai/artifact/7HSTQCUjorZvWipuGTATEA, rows 2.1, 2.2:
+  - 2.1 replace the description
+  - 2.2 LagLens (1888231) as an Optional Dependency by default
+- **Approved:** every row ticked and "Proceed with UI driven update" clicked 2027-01-02 02:16:05 UTC; what was ticked matched each row.
+- **Backup:** `docs/curseforge-backup/2027-01-02/`: description, summary, relations and newest files, read 02:16:59 UTC, before any change.
+- **Done (project id and sign-in checked first):**
+  - 2.1 description saved and read back 02:24:07 UTC: 1894 words the same as `docs/curseforge-description.md` at 0ccfd24, 10 headings, 8 pictures, no missing links.
+  - 2.2 saved and read back 02:24:46 UTC. The 1.0.1 file already had it.
+- **Not done:** nothing.
+- **Public pages:** at 02:32 UTC, signed out, the description matched word for word and the relations page listed the new ones.
+- **Validation:** https://claude.ai/artifact/PixM95DRUgK2aeUt25GbRp, section 3, pending the user's check.
